@@ -131,7 +131,9 @@ h1 .t2 { font-size: clamp(20px, 4.2vw, 46px); font-weight: 800; letter-spacing: 
 .ucard i { display: block; font-style: normal; font-size: 11px; color: #ffd27a; margin-top: 6px; letter-spacing: .06em; }
 .ucard b { display: block; margin: 6px 0; font-size: 19px; color: #fff; }
 .ucard span { font-size: 13px; line-height: 1.45; color: #b9cae6; }
-.ucard kbd { float: right; }
+.ucard { position: relative; }
+.ucard kbd { position: absolute; top: 10px; right: 10px; margin: 0; min-width: 1.5em; padding: 0 5px; }
+.ucard small { padding-right: 28px; white-space: normal; }
 #mItems { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 14px; }
 .mbtn { appearance: none; min-width: 300px; cursor: pointer; padding: 13px 26px; border-radius: 12px; border: 1px solid rgba(120, 190, 255, .4); background: rgba(40, 80, 150, .35); color: #fff; font: 800 17px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: .12em; transition: transform .12s, background .2s; }
 .mbtn:hover, .mbtn:focus-visible { background: rgba(60, 120, 220, .55); transform: translateY(-2px); outline: none; }

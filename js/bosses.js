@@ -24,6 +24,8 @@ const MINIONS = () => ['mine', 'medusa'].concat(EXTRA.leaper ? ['leaper', 'leape
 class BossBase extends Enemy {
   constructor(M, wave, o, cfg) {
     super(M, 'boss'); this.wave = wave; this.tier = o.tier || 1; this.k = 1 + 0.6 * (this.tier - 1); this.dm = 1 + 0.1 * (this.tier - 1);
+    // los 3 primeros jefes eran muy fáciles: más vida, más daño y ataques más seguidos
+    const HARD = { 'TITÁN': [1.45, 1.35, 1.28], 'GOLIAT': [1.4, 1.3, 1.25], 'MATRIARCA': [1.45, 1.3, 1.25] }[cfg.title]; this.tempo = 1; if (HARD) { this.k *= HARD[0]; this.dm *= HARD[1]; this.tempo = HARD[2]; }
     Object.assign(this, { title: cfg.title, subtitle: cfg.subtitle, accent: cfg.accent, accent2: cfg.accent2, rgb: cfg.rgb, deathColor: cfg.rgb, rageText: cfg.rage, openText: cfg.open });
     this.maxHp = this.hp = Math.round(cfg.hp * this.k); this.score = cfg.score * this.tier; this.armor = 1; this.parts = []; this.shieldLeak = 1; this.phase = 1; this.atk = 3; this.pat = 0; this.hittable = false; this.hz = new Hazards(M.G, this); this.q = [];
     M.G.ui.toast(cfg.title, 2.6, cfg.subtitle); M.G.audio.play('boss');
@@ -65,7 +67,7 @@ class BossBase extends Enemy {
   update(dt) {
     this.age += dt; this.hz.update(dt); this.runQ(dt); if (this.always) this.always(dt); if (dt > 1e-5) this.ambient(dt);
     if (this.state === 'spawn') { if (this.spawnUpdate(dt)) { this.state = 'fight'; this.hittable = true; this.G.ui.bossBar(true, this); } this.tickFlash(dt); return; }
-    this.checkPhase(); this.fight(dt); this.tickFlash(dt);
+    this.checkPhase(); this.fight(dt * this.tempo); this.tickFlash(dt);
   }
   // ambiente: chispas, humo, esporas y estela de motores según el jefe (da vida al modelo aun cuando no ataca)
   ambient(dt) {
@@ -579,7 +581,8 @@ class Leviatan extends BossBase {
   always(dt) {
     const G = this.G, P = this.group.position, ph = this.phase; this.pp.copy(P);
     // ───── movimiento de la cabeza ─────
-    const sp = this.state === 'spawn' ? 24 : (12.5 + 2.5 * ph) * (this.hp < this.maxHp * 0.12 ? 0.62 : 1);   // herido: se arrastra más lento this.u += dt * (sp / 26); this.path(this.u, this.pathP);
+    const sp = this.state === 'spawn' ? 24 : (12.5 + 2.5 * ph) * (this.hp < this.maxHp * 0.12 ? 0.62 : 1);
+    this.u += dt * (sp / 26); this.path(this.u, this.pathP);   // herido (<12% vida): se arrastra más lento
     const m = this.mode;
     if (!m) { this.offset.multiplyScalar(Math.exp(-1.1 * dt)); P.copy(this.pathP).add(this.offset); }
     else if (m === 'aim') { this.offset.multiplyScalar(Math.exp(-1.1 * dt)); P.copy(this.pathP).add(this.offset); this.dt0 -= dt; if (this.dt0 < 0.6 && !this.diveLocked) { this.diveLocked = true; this.diveT.set(clamp(G.head.x + G.player.vel.x * 0.6, -(AR - 8), AR - 8), 0.9, clamp(G.head.z + G.player.vel.z * 0.6, -(AR - 8), AR - 8)); G.fx.mark(this.diveT.x, this.diveT.z, 3.4, 1.4, [1, 0.25, 0.3]); } if (this.dt0 <= 0) { this.mode = 'plunge'; this.diveS.copy(P); this.diveDir.copy(this.diveT).sub(P).normalize(); this.struck = false; this.t2 = 0; G.audio.play('boss', { vol: 0.8 }); } }
