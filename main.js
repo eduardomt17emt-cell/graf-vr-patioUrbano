@@ -7,24 +7,16 @@ import { createGame } from './js/game.js';
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const canvas = $('scene');
-// calidad: automática según la GPU (las integradas de laptops Windows van mucho mejor con una configuración ligera); se puede forzar con ?q=baja|alta o desde Ajustes
-function detectGPU() {
-  let r = ''; try { const c = document.createElement('canvas'), gl = c.getContext('webgl2') || c.getContext('webgl'), e = gl && gl.getExtension('WEBGL_debug_renderer_info'); if (e) r = String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)); const l = gl && gl.getExtension('WEBGL_lose_context'); if (l) l.loseContext(); } catch (e) { /* sin datos */ }
-  return r;
-}
-let saved = {}; try { saved = JSON.parse(localStorage.getItem('patioUrbanoVR_ajustes') || '{}'); } catch (e) { /* sin almacenamiento */ }
-const gpu = detectGPU(), weakGPU = /intel|uhd|iris|hd graphics|swiftshader|llvmpipe|basic render|microsoft|software|mali|adreno|powervr/i.test(gpu) || (navigator.hardwareConcurrency || 8) <= 4;
-const want = (params.get('q') || saved.quality || 'auto').toLowerCase(), isLow = want.startsWith('baj') || want === 'low' || (want === 'auto' && weakGPU);
-const quality = isLow
-  ? { tier: 'low', shadow: +(params.get('shadow') || 1024), aniso: 2, motes: 160, prMax: 1.0, prMin: 0.6, aa: false, softShadow: false, gpu }
-  : { tier: 'high', shadow: +(params.get('shadow') || 2048), aniso: 8, motes: 420, prMax: Math.min(window.devicePixelRatio || 1, 2), prMin: 0.6, aa: true, softShadow: true, gpu };
-quality.pixelRatio = quality.prMax;
+// calidad: SIEMPRE arranca en ALTA; el jugador puede cambiarla a BAJA desde Ajustes (se aplica al instante) o con ?q=baja
+const lowStart = /^baj|^low/i.test(params.get('q') || '');
+const quality = { tier: 'high', shadow: +(params.get('shadow') || 2048), aniso: 8, motes: 420, prMax: Math.min(window.devicePixelRatio || 1, 2), aa: true };
+quality.pixelRatio = quality.prMax; quality.lowStart = lowStart;
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality.aa, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(quality.pixelRatio); renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = quality.softShadow ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local-floor');
 
 const scene = new THREE.Scene();

@@ -28,8 +28,8 @@ export function createGame(base) {
     cine: 0, godMode: params.has('god'), noLockNeeded: params.has('test') || navigator.webdriver === true });
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (e) { /* sin almacenamiento */ }
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);   // en Windows el ratón no tiene la aceleración del trackpad de Mac: sensibilidad base mayor
-  G.settings = { quality: saved.quality || 'auto', sens: saved.sens || (isMac ? 0.0022 : 0.0042), smoothTurn: !!saved.smoothTurn, volume: saved.volume != null ? saved.volume : 0.9 };
-  const saveSettings = () => { try { localStorage.setItem(SKEY, JSON.stringify(G.settings)); } catch (e) { /* sin almacenamiento */ } };
+  G.settings = { quality: 'alta', sens: saved.sens || (isMac ? 0.0022 : 0.0042), smoothTurn: !!saved.smoothTurn, volume: saved.volume != null ? saved.volume : 0.9 };
+  const saveSettings = () => { try { const { quality, ...rest } = G.settings; localStorage.setItem(SKEY, JSON.stringify(rest)); } catch (e) { /* sin almacenamiento */ } };
 
   /* ───── módulos ───── */
   G.audio = new GameAudio(); G.audio.vol.master = G.settings.volume;
@@ -113,7 +113,7 @@ export function createGame(base) {
   const settingsItems = () => {
     const vr = renderer.xr.isPresenting, a = [];
     if (!vr) a.push({ label: () => 'Sensibilidad  ' + (G.settings.sens / 0.0022).toFixed(1) + '×', dec: () => { G.settings.sens = Math.max(0.0007, G.settings.sens - 0.0004); saveSettings(); }, inc: () => { G.settings.sens = Math.min(0.012, G.settings.sens + 0.0004); saveSettings(); } });
-    if (!vr) a.push({ label: () => 'Calidad  ' + ({ auto: 'AUTO', alta: 'ALTA', baja: 'BAJA' })[G.settings.quality] + ' (recarga la página para aplicar)', onClick: () => { const o = ['auto', 'alta', 'baja']; G.settings.quality = o[(o.indexOf(G.settings.quality) + 1) % 3]; saveSettings(); } });
+    if (!vr) a.push({ label: () => 'Calidad  ' + (G.settings.quality === 'alta' ? 'ALTA' : 'BAJA (más fluido)'), onClick: () => G.setQuality(G.settings.quality === 'alta' ? 'baja' : 'alta') });
     a.push({ label: () => 'Volumen  ' + Math.round(G.audio.vol.master * 100) + '%', dec: () => { G.settings.volume = clamp(G.audio.vol.master - 0.1, 0, 1); G.audio.setVolume('master', G.settings.volume); saveSettings(); }, inc: () => { G.settings.volume = clamp(G.audio.vol.master + 0.1, 0, 1); G.audio.setVolume('master', G.settings.volume); saveSettings(); } });
     if (vr) a.push({ label: () => 'Giro (VR):  ' + (G.settings.smoothTurn ? 'SUAVE' : 'POR PASOS'), onClick: () => { G.settings.smoothTurn = !G.settings.smoothTurn; saveSettings(); } });
     return a;
@@ -211,15 +211,24 @@ export function createGame(base) {
   };
 
   /* ───── bucle de dibujo + resolución dinámica en PC ───── */
-  const Q = renderer.userData && renderer.userData.quality || {}, prMax = Q.prMax || Math.min(window.devicePixelRatio || 1, 2), prMin = Q.prMin || 0.6;
+  const Q = renderer.userData && renderer.userData.quality || {}, prMax = Q.prMax || Math.min(window.devicePixelRatio || 1, 2);
   let last = 0, acc = 0, nF = 0, pr = prMax;
+  const applyPR = (v) => { pr = v; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); };
+  /* Calidad (a elección del jugador, no cambia sola): ALTA = resolución completa + sombras suaves de 2048 · BAJA = sin sombras, resolución reducida y ajuste dinámico para ganar fluidez */
+  G.setQuality = (q) => {
+    G.settings.quality = q === 'baja' ? 'baja' : 'alta'; const low = G.settings.quality === 'baja', moon = G.world.lights && G.world.lights.moon;
+    renderer.shadowMap.enabled = !low; if (moon) { moon.castShadow = !low; if (moon.shadow.map) { moon.shadow.map.dispose(); moon.shadow.map = null; } }
+    scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { m.needsUpdate = true; }); });
+    applyPR(low ? Math.min(prMax, 0.8) : prMax); acc = 0; nF = 0;
+  };
   G.frame = (tms) => {
     const now = tms / 1000, raw = last ? now - last : 0.016; last = now;
     G.tick(clamp(raw, 0, 0.05)); renderer.render(scene, camera);
-    if (!renderer.xr.isPresenting && G.state !== 'menu' && raw < 0.5) {         // resolución dinámica: baja rápido si va por debajo de ~48 fps y sube despacio si sobra rendimiento
-      acc += raw; nF++; if (nF >= 40) { const avg = acc / nF; acc = 0; nF = 0; const np = avg > 0.021 ? Math.max(prMin, pr - 0.12) : avg < 0.0125 ? Math.min(prMax, pr + 0.05) : pr; if (Math.abs(np - pr) > 0.01) { pr = np; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); } }
+    if (G.settings.quality === 'baja' && !renderer.xr.isPresenting && G.state !== 'menu' && raw < 0.5) {   // solo en BAJA: resolución dinámica entre 0.5 y 0.9
+      acc += raw; nF++; if (nF >= 40) { const avg = acc / nF; acc = 0; nF = 0; const np = avg > 0.021 ? Math.max(0.5, pr - 0.1) : avg < 0.0125 ? Math.min(Math.min(prMax, 0.9), pr + 0.05) : pr; if (Math.abs(np - pr) > 0.01) applyPR(np); }
     }
   };
+  if (Q.lowStart) G.setQuality('baja');
 
   // Resumen de ajustes iniciales en la portada
   updateRecord();
