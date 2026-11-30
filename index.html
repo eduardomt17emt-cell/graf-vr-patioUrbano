@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Patio Urbano VR · Asalto Nocturno</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Shooter de oleadas en realidad virtual (WebXR) para Meta Quest 3 y PC. Actividad 3.7 de Graficación, Instituto Tecnológico de Pachuca." />
+  <meta name="theme-color" content="#050912" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050912'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%2338d4ff' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23ff7a1a'/%3E%3Cpath d='M32 6v12M32 46v12M6 32h12M46 32h12' stroke='%23ff7a1a' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+  { "imports": {
+      "three": "./assets/libs/three/three.module.min.js",
+      "three/addons/": "./assets/libs/three/addons/",
+      "cannon-es": "./assets/libs/cannon-es.js"
+  } }
+  </script>
+</head>
+<body>
+  <canvas id="scene" tabindex="-1"></canvas>
+
+  <!-- ═════════ PORTADA ═════════ -->
+  <main id="cover">
+    <div class="cv-wrap">
+      <header class="cv-head">
+        <span class="chip">GRAFICACIÓN · ACTIVIDAD 3.7</span>
+        <span class="chip alt">Desarrollo de escenarios VR con Meta Quest 3</span>
+      </header>
+
+      <section class="cv-hero">
+        <h1><span class="t1">PATIO URBANO VR</span><span class="t2">ASALTO NOCTURNO</span></h1>
+        <p class="pitch">La ciudad duerme bajo la luna y las máquinas entran al patio por seis compuertas. Dispara con <b>dos pistolas de plasma</b>, <b>agarra y lanza</b> pelotas, cajas y barriles explosivos, esquiva y sobrevive <b>20 oleadas</b> con 9 tipos de enemigos y 4 jefes. Cada oleada te deja elegir una de 4 mejoras.</p>
+        <div class="cta">
+          <button id="btnPC" class="btn primary" disabled><span>JUGAR EN PC</span><small>teclado y ratón</small></button>
+          <button id="btnVR" class="btn vr" disabled><span>ENTRAR EN VR</span><small id="vrNote">Meta Quest 3 · WebXR</small></button>
+        </div>
+        <div class="loadrow"><div class="ld-bar"><i id="ldBar"></i></div><span id="ldMsg">Cargando escenario…</span></div>
+        <p class="record" id="record"></p>
+      </section>
+
+      <section class="cv-grid">
+        <article class="card">
+          <h2>Controles · PC</h2>
+          <ul class="keys">
+            <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Moverse · <kbd>Shift</kbd> correr</span></li>
+            <li><kbd>Ratón</kbd><span>Apuntar · <b>clic izquierdo</b>: disparar (alterna las 2 pistolas)</span></li>
+            <li><kbd>Clic der.</kbd><span>Jalar / agarrar objetos · al soltar, lo lanzas</span></li>
+            <li><kbd>Espacio</kbd><span>Esquivar (instante de invulnerabilidad)</span></li>
+            <li><kbd>Q</kbd><span>Tiempo bala · <kbd>R</kbd> ventilar armas</span></li>
+            <li><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><span>Elegir mejora entre oleadas</span></li>
+            <li><kbd>P</kbd><span>Pausa · <kbd>M</kbd> silenciar</span></li>
+          </ul>
+        </article>
+        <article class="card">
+          <h2>Controles · Meta Quest 3</h2>
+          <ul class="keys">
+            <li><kbd>Palanca izq.</kbd><span>Moverse (relativo a donde miras)</span></li>
+            <li><kbd>Palanca der.</kbd><span>Girar por pasos de 30° (o suave en Pausa)</span></li>
+            <li><kbd>Gatillo</kbd><span>Disparar la pistola de esa mano</span></li>
+            <li><kbd>Grip</kbd><span>Jalar y agarrar objetos · mueve la mano y suelta para lanzar</span></li>
+            <li><kbd>A</kbd><span>Esquivar · <kbd>B</kbd> tiempo bala</span></li>
+            <li><kbd>X</kbd><span>Ventilar armas · <kbd>Y</kbd> pausa</span></li>
+            <li><kbd>Cuerpo</kbd><span>Camina en tu espacio: al llegar al límite aparece un campo azul</span></li>
+            <li><kbd>Touch</kbd><span>Usa los controles Touch (el seguimiento de manos no es compatible)</span></li>
+          </ul>
+        </article>
+        <article class="card wide">
+          <h2>Cómo se juega</h2>
+          <div class="cols">
+            <div>
+              <h3>Enemigos</h3>
+              <p><b class="c-lime">Medusa de plasma</b> nada a impulsos y lanza esferas: apunta a su núcleo cian. <b class="c-orange">Mina rodante</b> corre hacia ti y explota. <b class="c-red">Torreta</b> sale del suelo y dispara ráfagas. <b class="c-orange">Coloso</b> tiene armadura: apunta a la cabeza o al núcleo azul. Desde la oleada 6 llegan el <b class="c-lime">Saltarín</b>, el <b class="c-green">Sanador</b> (derríbalo primero), el <b class="c-cyan">Guardián</b> (su escudo frena las balas), el <b class="c-red">Francotirador</b> (te apunta con un láser) y el <b class="c-orange">Mortero</b>. Un jefe distinto cada 5 oleadas: <b class="c-purple">Titán</b>, <b class="c-orange">Goliat</b>, <b class="c-lime">Matriarca</b> y <b class="c-cyan">Leviatán</b>.</p>
+            </div>
+            <div>
+              <h3>Objetos y premios</h3>
+              <p>Los <b>barriles rojos</b> explotan, las cajas y pelotas se lanzan con fuerza. Encesta una pelota en el aro para un bonus. Los enemigos sueltan <b class="c-green">vida</b>, <b class="c-cyan">refrigerante</b>, <b class="c-blue">escudo</b> y <b class="c-purple">energía de tiempo bala</b>.</p>
+            </div>
+            <div>
+              <h3>Puntaje</h3>
+              <p>Cada baja suma puntos y alimenta el <b>combo</b> (hasta ×5). La puntería a la cabeza, los objetos lanzados y las explosiones dan bonus. Entre oleadas eliges 1 de 4 cartas de mejora (39 en total, de común a legendaria). Si mueres puedes retomar desde el inicio de esa oleada. Tu récord se guarda en este navegador.</p>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <section class="team">
+        <h2>Equipo de desarrollo</h2>
+        <div class="members">
+          <div class="member"><i>01</i><b>Martínez Trujillo Eduardo</b><span>No. de control 23200864</span></div>
+          <div class="member"><i>02</i><b>Jiménez Oropeza Gamaliel</b><span>No. de control 23200855</span></div>
+          <div class="member"><i>03</i><b>Chávez Tavera Avryl</b><span>No. de control 24200776</span></div>
+        </div>
+        <p class="inst">Ingeniería en Sistemas Computacionales · Instituto Tecnológico de Pachuca (TecNM)<br />Materia: Graficación · Docente: M.T.I. Luis Alejandro Santana Valadez</p>
+        <p class="tech">Three.js (WebXR) · cannon-es · Web Audio · Escenario con cielo nocturno, luna, estrellas y límites invisibles</p>
+      </section>
+    </div>
+  </main>
+
+  <!-- ═════════ HUD (PC) ═════════ -->
+  <div id="hud" class="hidden" aria-hidden="true">
+    <div id="vig"></div>
+    <div id="dmgDir"><i></i></div>
+    <div id="hudTop">
+      <div id="hudWave"><small>OLEADA</small><b id="hWave">1</b><span id="hLeft"></span></div>
+      <div id="hudScore"><b id="hScore">0</b><div class="combo"><span id="hMult">×1</span><div class="cbar"><i id="hCombo"></i></div></div><small id="hBest"></small></div>
+    </div>
+    <div id="bossBar" class="hidden"><span id="bbName">TITÁN</span><small id="bbSub"></small><div class="bar"><i id="bbHp"></i></div><div id="bbSh"><i></i><i></i><i></i><i></i></div></div>
+    <div id="toast"><b></b><small></small></div>
+    <div id="hint"></div>
+    <div id="crosshair"><i></i><i></i><i></i><i></i><b id="hitmark"></b></div>
+    <div id="hudBL">
+      <div class="meter hp"><i id="hHp"></i><i id="hSh" class="sh"></i><span id="hHpTxt">100</span></div>
+      <div class="mini"><span>TIEMPO BALA <kbd>Q</kbd></span><div class="bar"><i id="hEn"></i></div></div>
+    </div>
+    <div id="hudBR">
+      <div class="gun"><span>PISTOLA IZQ.</span><div class="bar heat"><i id="hHeatL"></i></div></div>
+      <div class="gun"><span>PISTOLA DER.</span><div class="bar heat"><i id="hHeatR"></i></div></div>
+      <div class="mini"><span>ESQUIVAR <kbd>ESPACIO</kbd></span><div class="bar"><i id="hDash"></i></div></div>
+    </div>
+    <canvas id="radar" width="176" height="176"></canvas>
+  </div>
+
+  <!-- ═════════ MENÚ (pausa, mejoras, fin) ═════════ -->
+  <div id="menu" class="hidden"><div class="mpanel"><h2 id="mTitle"></h2><div id="mLines"></div><div id="mCards"></div><div id="mItems"></div><p id="mFoot"></p></div></div>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>

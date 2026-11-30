@@ -1,0 +1,112 @@
+// player.js — jugador en 1ª persona: movimiento (PC y VR), esquiva, vida/escudo, tiempo bala y colisiones con el escenario.
+import * as THREE from 'three';
+import { CFG } from './config.js';
+import { clamp, damp, deg } from './util.js';
+
+const UP = new THREE.Vector3(0, 1, 0);
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
+
+export class Player {
+  constructor(G) {
+    this.G = G; this.vel = new THREE.Vector3(); this.reset();
+  }
+  reset() {
+    const G = this.G;
+    this.hpMax = CFG.HP_MAX; this.hp = this.hpMax; this.shield = 0; this.shieldMax = 100; this.alive = true;
+    this.yaw = CFG.START_YAW; this.pitch = 0; this.iframes = 0; this.dashT = 0; this.dashCd = 0; this.dashVel = new THREE.Vector3();
+    this.energy = 100; this.slow = false; this.stepDist = 0; this.heartT = 0; this.bob = 0; this.vel.set(0, 0, 0);
+    this.regenMult = 1; this.drainMult = 1; this.dashCdMult = 1;
+    this.stats = { dmgTaken: 0, shots: 0, hits: 0, headshots: 0, thrownKills: 0, dashes: 0 };
+    G.rig.position.set(CFG.START[0], 0, CFG.START[1]); G.rig.rotation.set(0, this.yaw, 0); G.camera.rotation.set(0, 0, 0); G.camera.position.set(0, CFG.EYE_H, 0);
+    G.timeScale = 1;
+  }
+
+  /* posición de la cabeza (cámara) en el mundo */
+  headXZ(out) { this.G.camera.getWorldPosition(out); return out; }
+
+  update(dt, rdt, s) {
+    const G = this.G, rig = G.rig, cam = G.camera, vr = G.renderer.xr.isPresenting;
+    this.iframes = Math.max(0, this.iframes - rdt); this.dashCd = Math.max(0, this.dashCd - rdt);
+    if (!this.alive) return;
+
+    /* ── giro ── */
+    if (!vr) {
+      this.yaw -= (s.lookDX || 0) * G.settings.sens; this.pitch = clamp(this.pitch - (s.lookDY || 0) * G.settings.sens, -1.45, 1.45);
+      rig.rotation.y = this.yaw; cam.rotation.x = this.pitch;
+    } else {
+      if (s.turnSnap) this.rotateAroundHead(deg(CFG.SNAP_DEG) * s.turnSnap);
+      if (s.turnSmooth) this.rotateAroundHead(-s.turnSmooth * deg(CFG.SMOOTH_TURN_DEG) * rdt);
+      this.yaw = rig.rotation.y;
+    }
+
+    /* ── dirección de movimiento relativa a la mirada ── */
+    cam.getWorldDirection(_a); _a.y = 0; if (_a.lengthSq() < 1e-6) _a.set(0, 0, -1); _a.normalize();
+    const fwd = _a, right = _b.set(-fwd.z, 0, fwd.x);                                                    // derecha = (−fz, 0, fx)
+    const mx = s.move.x, mz = s.move.z, mag = Math.min(1, Math.hypot(mx, mz));
+    this.mire = Math.max(0, (this.mire || 0) - rdt); const speed = (s.sprint ? CFG.SPRINT : CFG.WALK) * G.perks.speed * (this.mire > 0 ? 0.5 : 1);     // 'mire' = pegado en una telaraña
+    _c.set(0, 0, 0).addScaledVector(fwd, -mz).addScaledVector(right, mx);
+    if (_c.lengthSq() > 1e-6) _c.normalize().multiplyScalar(speed * mag);
+    this.vel.x = damp(this.vel.x, _c.x, 14, rdt); this.vel.z = damp(this.vel.z, _c.z, 14, rdt);
+
+    /* ── esquiva (dash) ── */
+    if (s.dash && this.dashCd <= 0) {
+      const dir = _c.lengthSq() > 0.01 ? _c.clone().normalize() : fwd.clone();
+      this.dashVel.copy(dir).multiplyScalar(CFG.DASH_DIST / 0.14); this.dashT = 0.14; this.dashCd = CFG.DASH_CD * this.dashCdMult; this.iframes = 0.45 + G.perks.ghost; this.stats.dashes++; G.abilities.onDash();
+      G.audio.play('dash'); G.input.hapticBoth(0.4, 60); G.fx.sparks(G.head, 8, { speed: 3, color: [0.4, 0.8, 1], size: 0.05, life: 0.4, grav: 0, spread: 1 });
+    }
+    let dx = this.vel.x * rdt, dz = this.vel.z * rdt;
+    if (this.dashT > 0) { this.dashT -= rdt; dx += this.dashVel.x * rdt; dz += this.dashVel.z * rdt; }
+    rig.position.x += dx; rig.position.z += dz;
+
+    /* ── colisiones: se resuelve contra la CABEZA (en VR el jugador también camina en su sala) ── */
+    cam.getWorldPosition(G.head); const p = { x: G.head.x, z: G.head.z };
+    const hit = G.world.resolve(p, CFG.PLAYER_R);
+    rig.position.x += p.x - G.head.x; rig.position.z += p.z - G.head.z;
+    if (hit && mag > 0.1 && G.time - (this._wallT || 0) > 0.5) { this._wallT = G.time; G.world.field.uniforms.uPulse.value = 0.8; G.input.hapticBoth(0.12, 35); G.audio.play('ui', { vol: 0.4 }); }
+    rig.updateMatrixWorld(true); cam.getWorldPosition(G.head);
+
+    /* ── bamboleo de cámara y pasos (solo PC) ── */
+    const spd = Math.hypot(this.vel.x, this.vel.z);
+    if (!vr) {
+      this.bob += spd * rdt * 2.2; cam.position.y = CFG.EYE_H + Math.sin(this.bob * 2.0) * 0.022 * (spd / CFG.WALK) + (this.dashT > 0 ? -0.18 : 0);
+      cam.position.x = Math.sin(this.bob) * 0.012 * (spd / CFG.WALK);
+    }
+    this.stepDist += spd * rdt; if (this.stepDist > 1.9) { this.stepDist = 0; G.audio.play('step', { vol: 0.5 }); }
+
+    /* ── tiempo bala ── */
+    if (s.slowmo) { if (this.slow) this.setSlow(false); else if (this.energy > 12) this.setSlow(true); }
+    if (this.slow) { this.energy -= 24 * this.drainMult * rdt; if (this.energy <= 0) { this.energy = 0; this.setSlow(false); } } else this.energy = Math.min(100, this.energy + 3.2 * this.regenMult * rdt);
+
+    /* ── latido con poca vida ── */
+    if (this.hp < 30) { this.heartT -= rdt; if (this.heartT <= 0) { this.heartT = 0.95; G.audio.play('heart', { vol: 0.9 }); G.input.hapticBoth(0.18, 60); } }
+  }
+
+  setSlow(v) { this.slow = v; this.G.timeScale = v ? 0.38 : 1; this.G.audio.play(v ? 'charge' : 'ui', { dur: 0.4, vol: 0.7 }); this.G.ui.toast(v ? 'TIEMPO BALA' : '', 0.8); }
+
+  rotateAroundHead(ang) {
+    const G = this.G, rig = G.rig; G.camera.getWorldPosition(_a);
+    _b.copy(rig.position).sub(_a); _b.applyAxisAngle(UP, ang); rig.position.copy(_a).add(_b); rig.position.y = 0; rig.rotation.y += ang;
+  }
+
+  hurt(amount, from) {
+    const G = this.G;
+    if (!this.alive || this.iframes > 0 || G.state !== 'playing' || G.godMode) return false;
+    amount = G.abilities.modHurt(amount); this.stats.dmgTaken += amount; let d = amount;
+    if (this.shield > 0) { const ab = Math.min(this.shield, d); this.shield -= ab; d -= ab; G.audio.play('shieldHit'); }
+    this.hp -= d; this.iframes = 0.32;
+    G.fx.hurt = 1; G.fx.shakeAmt = Math.max(G.fx.shakeAmt, G.renderer.xr.isPresenting ? 0 : 0.4); G.audio.play('hurt'); G.input.hapticBoth(0.85, 140);
+    G.ui.damageFrom(from);
+    if (this.hp <= 0) { if (G.abilities.tryRevive()) return true; this.hp = 0; this.alive = false; G.gameOver(); return true; }
+    G.abilities.onHurt(amount, from);
+    return true;
+  }
+  heal(n) { this.hp = Math.min(this.hpMax, this.hp + n); }
+  addShield(n) { this.shield = Math.min(this.shieldMax, this.shield + n); }
+
+  // empuje por explosión cercana
+  nudge(pos, radius) {
+    const G = this.G, d = G.head.distanceTo(pos); if (d > radius || !this.alive) return;
+    _a.copy(G.head).sub(pos); _a.y = 0; if (_a.lengthSq() < 1e-4) return; _a.normalize().multiplyScalar(clamp(1 - d / radius, 0, 1) * 7.5);
+    this.vel.x += _a.x; this.vel.z += _a.z;
+  }
+}

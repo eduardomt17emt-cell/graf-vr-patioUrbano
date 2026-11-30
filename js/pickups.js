@@ -1,0 +1,101 @@
+// pickups.js — recolectables que sueltan los enemigos: vida, refrigerante, escudo y energía de tiempo bala.
+// Un InstancedMesh por tipo + halos con billboards (muy pocas llamadas de dibujo). Se atraen hacia el jugador.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as TX from './textures.js';
+import { Billboards } from './billboards.js';
+import { clamp, R, TAU } from './util.js';
+
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _h = new THREE.Vector3();
+
+const TYPES = {
+  health:  { glow: [0.25, 1, 0.45], label: '+VIDA', col: '#6dff8d' },
+  coolant: { glow: [0.3, 0.9, 1], label: 'REFRIGERANTE', col: '#7fe9ff' },
+  shield:  { glow: [0.35, 0.55, 1], label: '+ESCUDO', col: '#7aa2ff' },
+  energy:  { glow: [0.8, 0.4, 1], label: '+TIEMPO BALA', col: '#cf8dff' },
+};
+const CAP = 10;
+
+function mk(parts) {
+  const gs = parts.map(([geo, pal, x = 0, y = 0, z = 0]) => { let g = geo.clone(); g.translate(x, y, z); TX.paint(g, pal); g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); return g; });
+  return mergeGeometries(gs, false);
+}
+function geometry(kind) {
+  const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  if (kind === 'health') return mk([[B(0.34, 0.34, 0.14), 'white'], [B(0.1, 0.26, 0.16), 'green'], [B(0.26, 0.1, 0.16), 'green']]);
+  if (kind === 'coolant') return mk([[new THREE.CylinderGeometry(0.1, 0.1, 0.3, 12), 'eyeCyan'], [new THREE.CylinderGeometry(0.115, 0.115, 0.05, 12), 'metalLight', 0, 0.16, 0], [new THREE.CylinderGeometry(0.115, 0.115, 0.05, 12), 'metalLight', 0, -0.16, 0], [new THREE.TorusGeometry(0.17, 0.012, 6, 20).rotateX(Math.PI / 2), 'neon']]);
+  if (kind === 'shield') return mk([[new THREE.OctahedronGeometry(0.2, 0), 'blue'], [new THREE.TorusGeometry(0.26, 0.014, 6, 24).rotateX(Math.PI / 2), 'neon']]);
+  return mk([[new THREE.IcosahedronGeometry(0.17, 0), 'purple'], [new THREE.TorusGeometry(0.25, 0.012, 6, 24), 'pink']]);
+}
+
+export class Pickups {
+  constructor(G) {
+    this.G = G; this.items = []; this.kinds = {};
+    this.glow = new Billboards(CAP * 4 + 4, { renderOrder: 12 }); G.scene.add(this.glow.mesh);
+    for (const k of Object.keys(TYPES)) {
+      const im = new THREE.InstancedMesh(geometry(k), G.world.palMat, CAP); im.castShadow = true; im.frustumCulled = false; im.count = 0; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); G.scene.add(im);
+      this.kinds[k] = { im, n: 0, glowBase: -1 };
+    }
+    this.pool = []; let gi = 0;
+    for (const k of Object.keys(TYPES)) for (let i = 0; i < CAP; i++) { const g = this.glow.add(0, -200, 0, 0, 0, 0, 0, 0, 0); this.pool.push({ k, idx: i, g, on: false }); gi++; }
+    this.clear();
+  }
+
+  clear() { for (const it of this.items) this._hide(it); this.items.length = 0; this._rebuild(); }
+  _hide(it) { this.glow.set(it.slot.g, 0, -200, 0, 0, 0, 0, 0, 0, 0); it.slot.on = false; }
+
+  // Suelta objetos al morir un enemigo
+  drop(e, p) {
+    const G = this.G, hpLow = 1 - G.player.hp / G.player.hpMax;
+    if (e.type === 'boss') { for (const k of ['health', 'health', 'shield', 'coolant', 'energy']) this.spawn(k, p); return; }
+    if (e.type === 'chain') return;
+    let pr = { health: 0.07 + hpLow * 0.2, coolant: 0.08, shield: 0.05 + (G.player.shield < 20 ? 0.03 : 0), energy: 0.08 };
+    const mul = { brute: 3.2, guardian: 3.4, artillery: 3.2, turret: 2.2, sniper: 2.4, medic: 2.2, leaper: 1.3, mine: 0.8 }[e.type] || 1;
+    for (const k of Object.keys(pr)) if (R.f() < pr[k] * mul * G.perks.luck) this.spawn(k, p);
+  }
+
+  spawn(kind, p) {
+    const slots = this.pool.filter((s) => s.k === kind && !s.on); if (!slots.length) return;
+    const slot = slots[0]; slot.on = true;
+    const it = { kind, slot, x: p.x, y: Math.max(0.5, p.y), z: p.z, vx: R.range(-1.6, 1.6), vy: R.range(2.2, 4), vz: R.range(-1.6, 1.6), age: 0, life: 16, spin: R.range(0, TAU) };
+    this.items.push(it); this._rebuild();
+  }
+
+  _rebuild() { for (const k in this.kinds) this.kinds[k].n = 0; for (const it of this.items) { const K = this.kinds[it.kind]; it.i = K.n++; } for (const k in this.kinds) this.kinds[k].im.count = this.kinds[k].n; }
+
+  collect(it) {
+    const G = this.G, t = TYPES[it.kind], P = G.player; _h.set(it.x, it.y + 0.2, it.z);
+    if (it.kind === 'health') { P.heal(28); G.audio.play('heal', { vol: 0.9 }); }
+    else if (it.kind === 'coolant') { G.weapons.coolDown(); G.audio.play('vent', { vol: 0.7 }); }
+    else if (it.kind === 'shield') { P.addShield(45); G.audio.play('pickup', { vol: 0.9 }); }
+    else { P.energy = Math.min(100, P.energy + 55); G.audio.play('pickup', { vol: 0.9, pitch: 1.3 }); }
+    G.fx.popup(t.label, _h, t.col, 0.85); G.fx.ring(_h, 0.2, 1.6, t.glow, 0.4); G.fx.sparks(_h, 10, { speed: 3, color: t.glow, size: 0.05, life: 0.5, grav: 0 });
+    G.input.hapticBoth(0.35, 60); this._hide(it); it.dead = true;
+  }
+
+  update(dt, time) {
+    const G = this.G, head = G.head, hands = G.input.vr ? G.input.hands : null; let changed = false;
+    for (const it of this.items) {
+      it.age += dt; it.life -= dt;
+      if (it.age < 0.9 || it.y > 0.62) {                                    // caída con rebote
+        it.vy -= 9.8 * dt; it.x += it.vx * dt; it.z += it.vz * dt; it.y += it.vy * dt;
+        if (it.y < 0.55) { it.y = 0.55; it.vy = Math.abs(it.vy) * 0.35; it.vx *= 0.6; it.vz *= 0.6; if (it.vy < 0.6) it.vy = 0; }
+      }
+      const base = it.y + (it.age > 0.9 ? Math.sin(time * 2.4 + it.spin) * 0.08 : 0);
+      // atracción hacia el jugador
+      const dx = head.x - it.x, dz = head.z - it.z, dy = (head.y - 0.5) - it.y, d = Math.hypot(dx, dy, dz);
+      const MR = 4.2 * G.perks.magnet; if (it.age > 0.6 && d < MR && G.player.alive) { const sp = (1 - d / MR) * 9 + 1 + (G.perks.magnet > 1 ? 4 : 0); it.x += dx / d * sp * dt; it.z += dz / d * sp * dt; it.y += dy / d * sp * dt * 0.8; }
+      let take = d < 0.85 && it.age > 0.45;
+      if (!take && hands) for (const H of hands) if (H.present && Math.hypot(H.pos.x - it.x, H.pos.y - it.y, H.pos.z - it.z) < 0.4) take = true;
+      if (take && G.player.alive) { this.collect(it); changed = true; continue; }
+      if (it.life <= 0) { this._hide(it); it.dead = true; changed = true; continue; }
+      const K = this.kinds[it.kind], blink = it.life < 3.2 && Math.sin(time * 22) > 0 ? 0.0 : 1.0, sc = (blink ? 1 : 0.0) * clamp(it.age * 5, 0, 1);
+      _e.set(Math.sin(time * 1.3 + it.spin) * 0.25, time * 1.8 + it.spin, 0); _q.setFromEuler(_e); _p.set(it.x, base, it.z); _s.set(sc, sc, sc); _m.compose(_p, _q, _s);
+      K.im.setMatrixAt(it.i, _m); const c = TYPES[it.kind].glow;
+      this.glow.set(it.slot.g, it.x, base, it.z, 0.62 * sc, c[0], c[1], c[2], 0.75 + 0.2 * Math.sin(time * 5 + it.spin), 0);
+    }
+    if (changed) { this.items = this.items.filter((i) => !i.dead); this._rebuild(); }
+    for (const k in this.kinds) this.kinds[k].im.instanceMatrix.needsUpdate = true;
+    this.glow.update(time);
+  }
+}

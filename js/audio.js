@@ -1,0 +1,143 @@
+// audio.js — música de fondo (2 pistas con crossfade) + efectos de sonido sintetizados con WebAudio
+// (posicionales con HRTF: se escuchan de dónde vienen). Sin archivos extra: los efectos se generan en el código.
+import { clamp } from './util.js';
+
+export class GameAudio {
+  constructor() {
+    this.ctx = null; this.ok = false; this.muted = false; this.vol = { master: 0.9, sfx: 1.0, music: 0.55 };
+    this.last = {}; this.music = {}; this.musicWant = 'off';
+  }
+
+  /* Debe llamarse dentro de un gesto del usuario (clic / entrar a VR) */
+  async init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') await this.ctx.resume().catch(() => {}); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    const c = this.ctx = new AC({ latencyHint: 'interactive' });
+    this.master = c.createGain(); this.master.gain.value = this.vol.master;
+    const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.18;
+    this.sfx = c.createGain(); this.sfx.gain.value = this.vol.sfx; this.mus = c.createGain(); this.mus.gain.value = this.vol.music;
+    this.sfx.connect(comp); comp.connect(this.master); this.mus.connect(this.master); this.master.connect(c.destination);
+    // ruido y reverberación (eco del patio)
+    const nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.noiseBuf = nb;
+    const len = Math.floor(c.sampleRate * 1.9), ir = c.createBuffer(2, len, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const dd = ir.getChannelData(ch); for (let i = 0; i < len; i++) dd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+    this.rev = c.createConvolver(); this.rev.buffer = ir; this.revGain = c.createGain(); this.revGain.gain.value = 0.55; this.rev.connect(this.revGain); this.revGain.connect(comp);
+    // música (streaming; se enruta por WebAudio para el crossfade)
+    for (const [k, src] of [['calm', 'assets/audio/musica_calma.mp3'], ['combat', 'assets/audio/musica_combate.mp3']]) {
+      const a = new Audio(src); a.loop = true; a.preload = 'auto'; a.crossOrigin = 'anonymous';
+      const g = c.createGain(); g.gain.value = 0;
+      try { c.createMediaElementSource(a).connect(g); g.connect(this.mus); } catch (e) { /* ya enlazado */ }
+      this.music[k] = { a, g, playing: false };
+    }
+    this.ok = true; if (c.state === 'suspended') await c.resume().catch(() => {});
+    this.setMusic(this.musicWant);
+  }
+
+  setVolume(k, v) { this.vol[k] = v; if (!this.ok) return; const n = { master: this.master, sfx: this.sfx, music: this.mus }[k]; n.gain.setTargetAtTime(this.muted ? 0 : v, this.ctx.currentTime, 0.05); }
+  toggleMute() { this.muted = !this.muted; if (this.ok) this.master.gain.setTargetAtTime(this.muted ? 0 : this.vol.master, this.ctx.currentTime, 0.05); return this.muted; }
+
+  setMusic(which, fade = 1.6) {
+    this.musicWant = which; if (!this.ok) return; const t = this.ctx.currentTime;
+    for (const [k, m] of Object.entries(this.music)) {
+      const target = which === k ? 1 : 0;
+      if (target && !m.playing) { m.a.currentTime = m.a.currentTime || 0; m.a.play().then(() => { m.playing = true; }).catch(() => {}); m.playing = true; }
+      m.g.gain.cancelScheduledValues(t); m.g.gain.setValueAtTime(m.g.gain.value, t); m.g.gain.linearRampToValueAtTime(target, t + fade);
+      if (!target) setTimeout(() => { if (this.musicWant !== k && m.playing) { m.a.pause(); m.playing = false; } }, fade * 1000 + 200);
+    }
+  }
+  pauseAll(p) { if (!this.ok) return; if (p) { this.ctx.suspend(); Object.values(this.music).forEach((m) => m.a.pause()); } else { this.ctx.resume(); Object.values(this.music).forEach((m, i) => { if (m.g.gain.value > 0.01) m.a.play().catch(() => {}); }); } }
+
+  listener(pos, fwd, up) {
+    if (!this.ok) return; const L = this.ctx.listener, t = this.ctx.currentTime;
+    if (L.positionX) { L.positionX.setValueAtTime(pos.x, t); L.positionY.setValueAtTime(pos.y, t); L.positionZ.setValueAtTime(pos.z, t); L.forwardX.setValueAtTime(fwd.x, t); L.forwardY.setValueAtTime(fwd.y, t); L.forwardZ.setValueAtTime(fwd.z, t); L.upX.setValueAtTime(up.x, t); L.upY.setValueAtTime(up.y, t); L.upZ.setValueAtTime(up.z, t); }
+    else { L.setPosition(pos.x, pos.y, pos.z); L.setOrientation(fwd.x, fwd.y, fwd.z, up.x, up.y, up.z); }
+  }
+
+  /* ───────── primitivas ───────── */
+  _out(opt) {                                   // destino: panner posicional o bus directo
+    const c = this.ctx; let dest = this.sfx;
+    if (opt && opt.pos) {
+      const p = c.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 1.6; p.rolloffFactor = opt.roll || 1.15; p.maxDistance = 90;
+      if (p.positionX) { p.positionX.value = opt.pos.x; p.positionY.value = opt.pos.y; p.positionZ.value = opt.pos.z; } else p.setPosition(opt.pos.x, opt.pos.y, opt.pos.z);
+      p.connect(this.sfx); dest = p;
+    }
+    return dest;
+  }
+  _osc(dest, type, f0, f1, t0, dur, g, { a = 0.004, curve = 'exp', detune = 0 } = {}) {
+    const c = this.ctx, o = c.createOscillator(), v = c.createGain(); o.type = type; o.detune.value = detune;
+    o.frequency.setValueAtTime(Math.max(1, f0), t0); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t0 + dur);
+    v.gain.setValueAtTime(0.0001, t0); v.gain.linearRampToValueAtTime(g, t0 + a); v.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(v); v.connect(dest); o.start(t0); o.stop(t0 + dur + 0.05); return o;
+  }
+  _noise(dest, type, f0, f1, Q, t0, dur, g, { a = 0.003 } = {}) {
+    const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), v = c.createGain(); s.buffer = this.noiseBuf; s.loop = true;
+    f.type = type; f.Q.value = Q; f.frequency.setValueAtTime(Math.max(20, f0), t0); if (f1 !== f0) f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
+    v.gain.setValueAtTime(0.0001, t0); v.gain.linearRampToValueAtTime(g, t0 + a); v.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    s.connect(f); f.connect(v); v.connect(dest); s.start(t0, Math.random()); s.stop(t0 + dur + 0.05);
+  }
+  _send(dest, amount) { const g = this.ctx.createGain(); g.gain.value = amount; return g; }
+
+  /* ───────── efectos ───────── */
+  play(name, opt = {}) {
+    if (!this.ok || this.ctx.state !== 'running') return;
+    const c = this.ctx, now = c.currentTime, lim = LIMIT[name] || 0.02;
+    if (now - (this.last[name] || -9) < lim) return; this.last[name] = now;
+    const vol = (opt.vol === undefined ? 1 : opt.vol), pitch = opt.pitch || 1, d = this._out(opt), t = now + 0.005, rnd = (a, b) => a + Math.random() * (b - a);
+    const o = (type, f0, f1, dur, g, ex) => this._osc(d, type, f0 * pitch, f1 * pitch, t, dur, g * vol, ex);
+    const n = (type, f0, f1, Q, dur, g, ex) => this._noise(d, type, f0, f1, Q, t, dur, g * vol, ex);
+    const rv = (amt) => { if (!this.rev) return; const s = c.createGain(); s.gain.value = amt * vol; d.connect && 0; };
+    switch (name) {
+      case 'shoot': { const j = rnd(0.94, 1.06); o('sawtooth', 1500 * j, 190, 0.1, 0.20); o('square', 700 * j, 95, 0.12, 0.16); n('bandpass', 4200, 900, 0.9, 0.06, 0.26); o('sine', 90, 45, 0.12, 0.28); break; }
+      case 'shootBig': { o('sawtooth', 900, 70, 0.28, 0.3); o('square', 420, 55, 0.3, 0.2); n('lowpass', 2600, 160, 0.7, 0.3, 0.4); break; }
+      case 'overheat': { o('square', 880, 880, 0.12, 0.2); this._osc(d, 'square', 660, 660, t + 0.15, 0.14, 0.2 * vol); n('highpass', 5200, 2600, 0.7, 0.6, 0.25); break; }
+      case 'lock': n('highpass', 4800, 4800, 0.8, 0.025, 0.2); o('square', 180, 120, 0.04, 0.08); break;
+      case 'vent': n('highpass', 6000, 1800, 0.6, 0.55, 0.28); o('sine', 900, 380, 0.45, 0.07); break;
+      case 'hit': o('sine', 1700, 1100, 0.045, 0.2); n('bandpass', 3200, 2000, 1.2, 0.03, 0.14); break;
+      case 'headshot': o('sine', 2300, 2300, 0.16, 0.22); this._osc(d, 'sine', 3450, 3450, t, 0.2, 0.12 * vol); n('bandpass', 5000, 3000, 1.5, 0.05, 0.12); break;
+      case 'armor': o('triangle', 800, 620, 0.06, 0.15); n('bandpass', 2200, 1400, 3, 0.05, 0.1); break;
+      case 'kill': o('sine', 220, 45, 0.3, 0.45); n('lowpass', 2400, 220, 0.8, 0.34, 0.5); n('highpass', 5000, 2000, 0.6, 0.12, 0.12); break;
+      case 'boom': { o('sine', 120, 32, 0.7, 0.8); n('lowpass', 1600, 70, 0.7, 0.9, 0.8); n('bandpass', 3000, 500, 0.6, 0.25, 0.28); break; }
+      case 'bigBoom': { o('sine', 95, 24, 1.3, 1.0); n('lowpass', 1200, 50, 0.7, 1.4, 1.0); n('bandpass', 2400, 300, 0.5, 0.5, 0.4); this._tail(d, vol); break; }
+      case 'hurt': o('sine', 130, 48, 0.28, 0.7); n('lowpass', 500, 120, 0.7, 0.28, 0.5); o('sawtooth', 220, 90, 0.18, 0.18); break;
+      case 'shieldHit': o('triangle', 1200, 300, 0.2, 0.3); n('bandpass', 2600, 800, 2, 0.15, 0.2); break;
+      case 'heart': o('sine', 62, 42, 0.14, 0.9); this._osc(d, 'sine', 58, 40, t + 0.2, 0.16, 0.7 * vol); break;
+      case 'pickup': [660, 880, 1320].forEach((f, i) => this._osc(d, 'triangle', f, f, t + i * 0.06, 0.2, 0.2 * vol)); break;
+      case 'heal': [523, 659, 784, 1046].forEach((f, i) => this._osc(d, 'sine', f, f, t + i * 0.07, 0.3, 0.2 * vol)); break;
+      case 'grab': n('bandpass', 900, 500, 1.5, 0.08, 0.2); o('sine', 320, 520, 0.08, 0.16); break;
+      case 'pull': o('sine', 180, 780, 0.38, 0.14); o('triangle', 90, 390, 0.38, 0.1); break;
+      case 'throw': n('bandpass', 400, 2200, 0.9, 0.26, 0.3); break;
+      case 'bounce': o('sine', 170, 70, 0.12, 0.5); break;
+      case 'crate': n('lowpass', 1400, 200, 0.8, 0.15, 0.5); o('sine', 120, 60, 0.12, 0.4); break;
+      case 'barrelHit': o('square', 320, 240, 0.12, 0.16); n('bandpass', 1500, 500, 5, 0.18, 0.32); o('sine', 100, 55, 0.14, 0.4); break;
+      case 'cone': n('bandpass', 1900, 1300, 2, 0.05, 0.25); break;
+      case 'propHit': o('sine', 150, 50, 0.2, 0.6); n('lowpass', 1500, 250, 0.9, 0.16, 0.5); break;
+      case 'dash': n('highpass', 800, 5200, 0.7, 0.22, 0.3); o('sine', 260, 900, 0.18, 0.12); break;
+      case 'orb': o('sine', 540, 170, 0.2, 0.28); o('sine', 548, 175, 0.2, 0.18, { detune: 15 }); n('bandpass', 1800, 600, 1.2, 0.1, 0.1); break;
+      case 'turret': o('square', 1000, 280, 0.08, 0.22); n('highpass', 3200, 1800, 0.7, 0.06, 0.16); break;
+      case 'orbHit': o('sine', 950, 160, 0.14, 0.3); n('bandpass', 2400, 900, 1, 0.08, 0.14); break;
+      case 'charge': o('sine', 260, 1500, opt.dur || 0.6, 0.18); o('sawtooth', 130, 760, opt.dur || 0.6, 0.07); break;
+      case 'wave': { [110, 165, 220].forEach((f) => { const os = this._osc(d, 'sawtooth', f, f * 1.01, t, 1.5, 0.12 * vol, { a: 0.5 }); }); n('lowpass', 300, 1800, 0.8, 1.4, 0.2, { a: 0.6 }); break; }
+      case 'clear': [440, 554, 659, 880, 1109].forEach((f, i) => { this._osc(d, 'triangle', f, f, t + i * 0.09, 0.5, 0.2 * vol); this._osc(d, 'sine', f * 2, f * 2, t + i * 0.09, 0.4, 0.06 * vol); }); break;
+      case 'boss': for (let k = 0; k < 3; k++) { this._osc(d, 'sawtooth', 380, 720, t + k * 0.55, 0.5, 0.16 * vol); this._osc(d, 'sawtooth', 720, 380, t + k * 0.55 + 0.27, 0.27, 0.14 * vol); } break;
+      case 'ui': o('sine', 880, 880, 0.05, 0.14); break;
+      case 'click': o('triangle', 520, 780, 0.09, 0.22); o('sine', 1040, 1560, 0.09, 0.1); break;
+      case 'start': [262, 330, 392, 523].forEach((f, i) => this._osc(d, 'triangle', f, f, t + i * 0.08, 0.4, 0.22 * vol)); n('lowpass', 400, 2400, 0.7, 0.5, 0.2); break;
+      case 'hoop': n('bandpass', 2600, 1800, 0.8, 0.34, 0.3, { a: 0.02 }); [988, 1318, 1568].forEach((f, i) => this._osc(d, 'sine', f, f, t + 0.05 + i * 0.07, 0.5, 0.18 * vol)); break;
+      case 'portal': o('sine', 110, 420, 0.7, 0.3); n('bandpass', 260, 1400, 1.4, 0.7, 0.26, { a: 0.1 }); break;
+      case 'deploy': o('square', 90, 55, 0.5, 0.18); n('lowpass', 1200, 200, 1, 0.5, 0.32); break;
+      case 'step': n('lowpass', 480 * rnd(0.8, 1.2), 160, 0.7, 0.09, 0.2); break;
+      case 'shatter': n('highpass', 5200, 2000, 0.8, 0.4, 0.34); o('sine', 1900, 380, 0.26, 0.2); n('bandpass', 3400, 1200, 1.4, 0.2, 0.2); break;
+      case 'strike': o('sine', 70, 28, 0.9, 0.9); n('lowpass', 2200, 90, 0.8, 0.8, 0.9); n('highpass', 4000, 1200, 0.6, 0.35, 0.3); this._tail(d, vol); break;
+      case 'lose': [392, 330, 262, 196].forEach((f, i) => this._osc(d, 'sawtooth', f, f * 0.97, t + i * 0.24, 0.6, 0.16 * vol)); n('lowpass', 800, 100, 0.7, 1.2, 0.2); break;
+      case 'win': [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => { this._osc(d, 'triangle', f, f, t + i * 0.1, 0.8, 0.2 * vol); }); break;
+      default: break;
+    }
+  }
+  _tail(d, vol) {                              // cola reverberante para explosiones grandes
+    if (!this.rev) return; const c = this.ctx, g = c.createGain(); g.gain.value = 0.5 * vol;
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), v = c.createGain(); s.buffer = this.noiseBuf; f.type = 'lowpass'; f.frequency.value = 700; v.gain.setValueAtTime(0.0001, c.currentTime); v.gain.linearRampToValueAtTime(0.3 * vol, c.currentTime + 0.05); v.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.7);
+    s.connect(f); f.connect(v); v.connect(this.rev); s.start(c.currentTime, Math.random()); s.stop(c.currentTime + 0.8);
+  }
+}
+
+const LIMIT = { shoot: 0.045, hit: 0.03, headshot: 0.05, kill: 0.04, bounce: 0.06, crate: 0.08, step: 0.2, heart: 0.5, armor: 0.06, orb: 0.06, turret: 0.05, ui: 0.04, cone: 0.1 };
