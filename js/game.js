@@ -27,7 +27,8 @@ export function createGame(base) {
   Object.assign(G, { head: new THREE.Vector3(0, CFG.EYE_H, CFG.START[1]), _v1: new THREE.Vector3(), time: 0, rtime: 0, timeScale: 1, state: 'menu', wave: 0, upgrades: {},
     cine: 0, godMode: params.has('god'), noLockNeeded: params.has('test') || navigator.webdriver === true });
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (e) { /* sin almacenamiento */ }
-  G.settings = { sens: saved.sens || 0.0022, smoothTurn: !!saved.smoothTurn, volume: saved.volume != null ? saved.volume : 0.9 };
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);   // en Windows el ratón no tiene la aceleración del trackpad de Mac: sensibilidad base mayor
+  G.settings = { quality: saved.quality || 'auto', sens: saved.sens || (isMac ? 0.0022 : 0.0042), smoothTurn: !!saved.smoothTurn, volume: saved.volume != null ? saved.volume : 0.9 };
   const saveSettings = () => { try { localStorage.setItem(SKEY, JSON.stringify(G.settings)); } catch (e) { /* sin almacenamiento */ } };
 
   /* ───── módulos ───── */
@@ -111,7 +112,8 @@ export function createGame(base) {
   const updateRecord = () => { const r = document.getElementById('record'); if (r) r.textContent = G.score.best ? 'RÉCORD LOCAL: ' + fmt(G.score.best) + ' pts · oleada ' + G.score.bestWave : ''; };
   const settingsItems = () => {
     const vr = renderer.xr.isPresenting, a = [];
-    if (!vr) a.push({ label: () => 'Sensibilidad  ' + (G.settings.sens / 0.0022).toFixed(1) + '×', dec: () => { G.settings.sens = Math.max(0.0007, G.settings.sens - 0.0003); saveSettings(); }, inc: () => { G.settings.sens = Math.min(0.0065, G.settings.sens + 0.0003); saveSettings(); } });
+    if (!vr) a.push({ label: () => 'Sensibilidad  ' + (G.settings.sens / 0.0022).toFixed(1) + '×', dec: () => { G.settings.sens = Math.max(0.0007, G.settings.sens - 0.0004); saveSettings(); }, inc: () => { G.settings.sens = Math.min(0.012, G.settings.sens + 0.0004); saveSettings(); } });
+    if (!vr) a.push({ label: () => 'Calidad  ' + ({ auto: 'AUTO', alta: 'ALTA', baja: 'BAJA' })[G.settings.quality] + ' (recarga la página para aplicar)', onClick: () => { const o = ['auto', 'alta', 'baja']; G.settings.quality = o[(o.indexOf(G.settings.quality) + 1) % 3]; saveSettings(); } });
     a.push({ label: () => 'Volumen  ' + Math.round(G.audio.vol.master * 100) + '%', dec: () => { G.settings.volume = clamp(G.audio.vol.master - 0.1, 0, 1); G.audio.setVolume('master', G.settings.volume); saveSettings(); }, inc: () => { G.settings.volume = clamp(G.audio.vol.master + 0.1, 0, 1); G.audio.setVolume('master', G.settings.volume); saveSettings(); } });
     if (vr) a.push({ label: () => 'Giro (VR):  ' + (G.settings.smoothTurn ? 'SUAVE' : 'POR PASOS'), onClick: () => { G.settings.smoothTurn = !G.settings.smoothTurn; saveSettings(); } });
     return a;
@@ -209,12 +211,13 @@ export function createGame(base) {
   };
 
   /* ───── bucle de dibujo + resolución dinámica en PC ───── */
-  let last = 0, acc = 0, nF = 0, pr = Math.min(window.devicePixelRatio || 1, 2); const prMax = pr;
+  const Q = renderer.userData && renderer.userData.quality || {}, prMax = Q.prMax || Math.min(window.devicePixelRatio || 1, 2), prMin = Q.prMin || 0.6;
+  let last = 0, acc = 0, nF = 0, pr = prMax;
   G.frame = (tms) => {
     const now = tms / 1000, raw = last ? now - last : 0.016; last = now;
     G.tick(clamp(raw, 0, 0.05)); renderer.render(scene, camera);
-    if (!renderer.xr.isPresenting && G.state !== 'menu') {
-      acc += raw; nF++; if (nF >= 90) { const avg = acc / nF; acc = 0; nF = 0; const np = avg > 0.024 ? Math.max(0.6, pr - 0.15) : avg < 0.0135 ? Math.min(prMax, pr + 0.1) : pr; if (Math.abs(np - pr) > 0.01) { pr = np; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); } }
+    if (!renderer.xr.isPresenting && G.state !== 'menu' && raw < 0.5) {         // resolución dinámica: baja rápido si va por debajo de ~48 fps y sube despacio si sobra rendimiento
+      acc += raw; nF++; if (nF >= 40) { const avg = acc / nF; acc = 0; nF = 0; const np = avg > 0.021 ? Math.max(prMin, pr - 0.12) : avg < 0.0125 ? Math.min(prMax, pr + 0.05) : pr; if (Math.abs(np - pr) > 0.01) { pr = np; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); } }
     }
   };
 

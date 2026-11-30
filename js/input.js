@@ -10,7 +10,7 @@ const _v = new THREE.Vector3(), _q = new THREE.Quaternion();
 export class Input {
   constructor(G) {
     this.G = G; const { renderer, rig, camera } = G;
-    this.keys = new Set(); this.mouse = { dx: 0, dy: 0, left: false, right: false, locked: false };
+    this.keys = new Set(); this.mouse = { dx: 0, dy: 0, left: false, right: false, locked: false, clickQ: false, rclickQ: false };
     this.sens = 0.0022;
     /* VR: controles (espacio del rayo) y empuñaduras */
     this.ctrl = [renderer.xr.getController(0), renderer.xr.getController(1)];
@@ -36,12 +36,16 @@ export class Input {
     /* PC */
     const cv = G.canvas;
     addEventListener('keydown', (e) => this._key(e, true)); addEventListener('keyup', (e) => this._key(e, false));
-    cv.addEventListener('mousedown', (e) => { if (e.button === 0) this.mouse.left = true; if (e.button === 2) this.mouse.right = true; if (G.wantsLock() && !this.mouse.locked) this.lock(); });
+    addEventListener('mousedown', (e) => {                                       // en window (no solo en el canvas) para que ninguna capa de la interfaz se coma el clic
+      if (e.target && e.target.closest && e.target.closest('button, a, input, select, textarea')) return;
+      if (e.button === 0) { this.mouse.left = true; if (this.mouse.locked) this.mouse.clickQ = true; } if (e.button === 2) { this.mouse.right = true; if (this.mouse.locked) this.mouse.rclickQ = true; }
+      if (G.wantsLock() && !this.mouse.locked) this.lock();
+    });
     addEventListener('mouseup', (e) => { if (e.button === 0) this.mouse.left = false; if (e.button === 2) this.mouse.right = false; });
     cv.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('mousemove', (e) => { if (this.mouse.locked) { this.mouse.dx += e.movementX || 0; this.mouse.dy += e.movementY || 0; } this.pointer = { x: e.clientX, y: e.clientY }; });
     document.addEventListener('pointerlockchange', () => { const was = this.mouse.locked; this.mouse.locked = document.pointerLockElement === cv; if (was && !this.mouse.locked) G.onLockLost && G.onLockLost(); });
-    addEventListener('blur', () => { this.keys.clear(); this.mouse.left = this.mouse.right = false; });
+    addEventListener('blur', () => { this.keys.clear(); this.mouse.left = this.mouse.right = this.mouse.clickQ = this.mouse.rclickQ = false; });
     this.pointer = { x: innerWidth / 2, y: innerHeight / 2 };
   }
 
@@ -49,9 +53,9 @@ export class Input {
     return { move: { x: 0, z: 0 }, turnSnap: 0, turnSmooth: 0, sprint: false, fire: [false, false], firePressed: [false, false], grab: [false, false], grabPressed: [false, false], grabReleased: [false, false],
       dash: false, vent: false, slowmo: false, pause: false, pick: -1, stickClick: false };
   }
-  lock() {                                                                  // captura del ratón; si el navegador la rechaza (p. ej. por pedirla muy seguido) no pasa nada
-    const c = this.G.canvas, plain = () => { try { const r = c.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* sin captura */ } };
-    try { const r = c.requestPointerLock({ unadjustedMovement: true }); if (r && r.catch) r.catch(plain); } catch (e) { plain(); }
+  lock(tries = 0) {                                                         // captura del ratón (movimiento normal del sistema: el "crudo" en Windows hacía la cámara muy lenta); si el navegador la rechaza, reintenta
+    const c = this.G.canvas, retry = () => { if (tries < 3) setTimeout(() => { if (this.G.wantsLock() && !this.mouse.locked && !document.pointerLockElement) this.lock(tries + 1); }, 450); };
+    try { const r = c.requestPointerLock(); if (r && r.catch) r.catch(retry); } catch (e) { retry(); }
   }
   unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
 
@@ -89,8 +93,8 @@ export class Input {
     s.move.z = (K.has('KeyS') || K.has('ArrowDown') ? 1 : 0) - (K.has('KeyW') || K.has('ArrowUp') ? 1 : 0);
     s.sprint = K.has('ShiftLeft') || K.has('ShiftRight');
     const locked = this.mouse.locked || G.noLockNeeded;
-    s.fire[1] = this.mouse.left && locked; s.fire[0] = false;       // clic izq. dispara (alterna ambas pistolas en weapons)
-    s.grab[1] = (this.mouse.right || K.has('KeyE')) && locked; s.grab[0] = false;
+    s.fire[1] = (this.mouse.left || this.mouse.clickQ) && locked; s.fire[0] = false; this.mouse.clickQ = false;   // clickQ: un clic muy rápido (baja-sube entre dos cuadros) también cuenta       // clic izq. dispara (alterna ambas pistolas en weapons)
+    s.grab[1] = (this.mouse.right || this.mouse.rclickQ || K.has('KeyE')) && locked; s.grab[0] = false; this.mouse.rclickQ = false;
     s.dash = this.pressed('Space'); s.vent = this.pressed('KeyR'); s.slowmo = this.pressed('KeyQ') || this.pressed('KeyF'); s.pause = this.pressed('KeyP') || this.pressed('Escape');
     if (this.pressed('Digit1')) s.pick = 0; else if (this.pressed('Digit2')) s.pick = 1; else if (this.pressed('Digit3')) s.pick = 2; else if (this.pressed('Digit4')) s.pick = 3;
     if (this.pressed('KeyM')) G.audio.toggleMute();
