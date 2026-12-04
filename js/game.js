@@ -28,8 +28,9 @@ export function createGame(base) {
     cine: 0, godMode: params.has('god'), noLockNeeded: params.has('test') || navigator.webdriver === true });
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (e) { /* sin almacenamiento */ }
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);   // en Windows el ratón no tiene la aceleración del trackpad de Mac: sensibilidad base mayor
-  G.settings = { quality: 'alta', sens: saved.sens || (isMac ? 0.0022 : 0.0042), smoothTurn: !!saved.smoothTurn, volume: saved.volume != null ? saved.volume : 0.9 };
-  const saveSettings = () => { try { const { quality, ...rest } = G.settings; localStorage.setItem(SKEY, JSON.stringify(rest)); } catch (e) { /* sin almacenamiento */ } };
+  // giro SUAVE por defecto en VR (el giro por pasos de 30° "salta" y marea)
+  G.settings = { quality: 'alta', sens: saved.sens || (isMac ? 0.0022 : 0.0042), smoothTurn: saved.turnPref ? saved.turnPref === 'smooth' : true, volume: saved.volume != null ? saved.volume : 0.9 };
+  const saveSettings = () => { try { const { quality, smoothTurn, ...rest } = G.settings; rest.turnPref = smoothTurn ? 'smooth' : 'snap'; localStorage.setItem(SKEY, JSON.stringify(rest)); } catch (e) { /* sin almacenamiento */ } };
 
   /* ───── módulos ───── */
   G.audio = new GameAudio(); G.audio.vol.master = G.settings.volume;

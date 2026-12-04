@@ -122,7 +122,7 @@ export class Input {
         const a = !!(b[4] && b[4].pressed), bb = !!(b[5] && b[5].pressed);
         if (a && !pv.a) s.dash = true; if (bb && !pv.b) s.slowmo = true; pv.a = a; pv.b = bb;
         // giro por pasos (o suave)
-        if (G.settings.smoothTurn) s.turnSmooth = Math.abs(sx) > 0.25 ? sx : 0;
+        if (G.settings.smoothTurn) { const a = Math.abs(sx), v = a > 0.18 ? Math.pow((a - 0.18) / 0.82, 1.35) : 0; s.turnSmooth = Math.sign(sx) * v; }   // giro continuo con zona muerta y curva progresiva: sin saltos ni tirones
         else { if (!this.snapLatch && Math.abs(sx) > 0.7) { s.turnSnap = sx > 0 ? -1 : 1; this.snapLatch = true; } else if (Math.abs(sx) < 0.3) this.snapLatch = false; }
       }
     }

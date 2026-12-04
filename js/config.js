@@ -16,7 +16,7 @@ export const CFG = {
   DASH_DIST: 5.0,
   DASH_CD: 1.4,
   SNAP_DEG: 30,             // giro por pasos en VR
-  SMOOTH_TURN_DEG: 110,     // grados/seg giro suave (opcional)
+  SMOOTH_TURN_DEG: 120,     // grados/seg a tope de joystick (giro suave, el predeterminado en VR)
 
   // Armas
   BULLET_SPEED: 95,         // m/s: velocidad de las balas de plasma (se ven volar)
