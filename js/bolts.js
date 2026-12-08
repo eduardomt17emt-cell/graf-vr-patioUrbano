@@ -47,7 +47,7 @@ export class Bolts {
     if (_d.lengthSq() < 1e-6) _d.copy(d); _d.normalize();
     // 3) despega
     b.live = true; b.dying = 0; b.fresh = true; b.pos.copy(muz); b.dir.copy(_d); b.ignore.clear(); b.color = color; b.speed = speed; b.travel = 0; b.dust = 0;
-    b.pierce = W.pierce; b.dmg = CFG.DMG * W.dmgMult * dmgScale; b.hand = hand; b.big = W.pierce > 0 || W.explosive > 0;
+    b.pierce = W.pierce; b.dmg = CFG.DMG * W.dmgMult * dmgScale; b.hand = hand; b.big = W.pierce > 0 || W.explosive > 0; b.wid = 'pistol';
     b.grace = (tw < 0 || tw > GRACE + 0.6) ? GRACE : 0;                                 // el primer tramo no choca con lo que esté pegado al jugador
     this.flying++;
     return true;
@@ -104,8 +104,8 @@ export class Bolts {
       if (kind === 0) { b.pos.addScaledVector(b.dir, L); b.travel += L; b.dust += L; if (b.travel > CFG.RANGE || b.pos.y > 80) { b.dying = 0.001; return false; } return true; }
       b.pos.addScaledVector(b.dir, t); b.travel += t; b.dust += t; L -= t;
       if (kind === 1) {
-        G.player.stats.hits++;
-        G.enemies.damage(he.e, b.dmg, b.pos, { kind: 'bullet', zone: he.zone, mult: he.mult, part: he.part, dir: b.dir, hand: b.hand });
+        G.player.stats.hits++; if (!he.e.isOrb) G.stats.hit(b.wid);
+        G.enemies.damage(he.e, b.dmg, b.pos, { kind: 'bullet', zone: he.zone, mult: he.mult, part: he.part, dir: b.dir, hand: b.hand, wid: b.wid });
         if (W.explosive) G.physics.explode(b.pos, 2.4, 22 * W.explosive, { big: false, playerScale: 0 });
         if (G.perks.arc && dmgOk(he.e)) G.abilities.onBulletHit(b, he.e);
         if (b.pierce > 0) { b.pierce--; b.ignore.add(he.e); b.pos.addScaledVector(b.dir, 0.06); L -= 0.06; continue; }

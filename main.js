@@ -39,7 +39,7 @@ try {
   window.__game = Object.assign(G, { THREE });
 
   /* portada: botones */
-  $('btnPC').disabled = false; $('btnPC').onclick = () => G.startPC();
+  $('btnPC').disabled = false; $('btnPC').onclick = () => G.startPC(); G.coverButtons();
   const note = $('vrNote'), vrb = $('btnVR');
   vrb.onclick = () => G.startVR();
   if (navigator.xr && navigator.xr.isSessionSupported) {

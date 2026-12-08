@@ -131,7 +131,7 @@ export class Weapons {
     if (w.venting > 0) return false;
     if (w.lock > 0) { if (pressed) { G.audio.play('lock'); G.input.haptic(i, 0.15, 25); } return false; }
     if (w.cd > 0) return false;
-    w.cd = CFG.FIRE_RATE / this.rateMult; w.heat += CFG.HEAT_PER_SHOT; w.recoil = 1; w.glow = 1; G.player.stats.shots++;
+    w.cd = CFG.FIRE_RATE / this.rateMult; w.heat += CFG.HEAT_PER_SHOT; w.recoil = 1; w.glow = 1; G.player.stats.shots++; G.stats.shot('pistol', 1 + G.perks.multishot);
     if (w.heat >= 100) { w.heat = 100; w.lock = CFG.HEAT_LOCK * G.perks.lockMult; G.abilities.onOverheat(); G.audio.play('overheat'); G.input.haptic(i, 0.7, 150); G.ui.toast('SOBRECALENTADO', 0.8); G.fx.puff(w.muzzle.getWorldPosition(_e), 0.5, 0.9, [0.5, 0.52, 0.56], 1.2); }
     const muz = this.aim(i, _o, _d).clone(), spread = 0.0025 + (w.heat / 100) * 0.011;
     _d.x += R.range(-1, 1) * spread; _d.y += R.range(-1, 1) * spread; _d.z += R.range(-1, 1) * spread; _d.normalize();

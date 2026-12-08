@@ -58,15 +58,16 @@ class BossBase extends Enemy {
     if (this.onPartBreak) this.onPartBreak(p); if (!this.alive() && this.openText) G.ui.toast(this.openText, 1.3);
   }
   partGlow(p, size, c, a) { if (p.gi >= 0 && !p.dead) this.M.glow.set(p.gi, p.c.x, p.c.y, p.c.z, size, c[0], c[1], c[2], a, 0); }
+  // fases al 66% y 33% de vida; solo avanzan (si un sanador lo cura, no vuelve a la fase anterior)
   checkPhase() {
-    const f = this.hp / this.maxHp, ph = f > 0.66 ? 1 : f > 0.33 ? 2 : 3; if (ph === this.phase) return; this.phase = ph; const G = this.G;
-    G.ui.toast(this.rageText, 1.6); G.audio.play('boss'); G.fx.ring(this.center(_t), 1, 14, this.rgb, 0.9); if (this.onPhase) this.onPhase(ph);
+    const f = this.hp / this.maxHp, ph = f > 0.66 ? 1 : f > 0.33 ? 2 : 3; if (ph <= this.phase) return; this.phase = ph; const G = this.G;
+    G.ui.bossPhase(ph, this); G.audio.play('boss'); G.fx.ring(this.center(_t), 1, 14, this.rgb, 0.9); if (this.onPhase) this.onPhase(ph);
   }
   later(t, fn) { this.q.push({ t, fn }); }
   runQ(dt) { for (let i = this.q.length - 1; i >= 0; i--) { const e = this.q[i]; e.t -= dt; if (e.t <= 0) { this.q.splice(i, 1); e.fn(); } } }
   update(dt) {
     this.age += dt; this.hz.update(dt); this.runQ(dt); if (this.always) this.always(dt); if (dt > 1e-5) this.ambient(dt);
-    if (this.state === 'spawn') { if (this.spawnUpdate(dt)) { this.state = 'fight'; this.hittable = true; this.G.ui.bossBar(true, this); } this.tickFlash(dt); return; }
+    if (this.state === 'spawn') { if (this.spawnUpdate(dt)) { this.state = 'fight'; this.hittable = true; this.G.ui.bossBar(true, this); this.G.stats.bossFight(this); } this.tickFlash(dt); return; }
     this.checkPhase(); this.fight(dt * this.tempo); this.tickFlash(dt);
   }
   // ambiente: chispas, humo, esporas y estela de motores según el jefe (da vida al modelo aun cuando no ataca)

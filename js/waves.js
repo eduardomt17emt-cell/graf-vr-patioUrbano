@@ -130,7 +130,7 @@ export class Waves {
   clear() {
     const G = this.G, n = G.wave; this.phase = 'clear'; this.t = 2.0;
     const perfect = G.player.stats.dmgTaken === this.dmg0, base = 250 * n;
-    G.score.add(base, null, '', true); if (perfect) G.score.add(500, null, '', true);
+    G.score.add(base, null, '', true); if (perfect) G.score.add(500, null, '', true); G.progress.onWaveClear(n, perfect);
     G.player.heal(20); G.audio.play('clear'); G.audio.setMusic('calm', 2.0);
     G.ui.toast(n >= FINAL_WAVE && !G.endless ? '¡ZONA ASEGURADA!' : 'OLEADA ' + n + ' SUPERADA', 2.2, '+' + base + ' pts' + (perfect ? ' · SIN DAÑO +500' : ''));
     if (this.bossWave) G.player.addShield(30);

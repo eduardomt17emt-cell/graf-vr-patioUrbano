@@ -7,6 +7,7 @@ import { LAYOUT } from './world.js';
 import * as TX from './textures.js';
 import { clamp, R, TAU, deg, seeded } from './util.js';
 
+const BARREL_SRC = { type: 'barrel', label: 'Barriles' };
 const KINDS = {
   ball:   { n: 16, mass: 0.62, r: 0.125, hit: 14, speedHit: 1.1 },
   crate:  { n: 20, mass: 6.0, r: 0.4, hit: 26, speedHit: 3.2 },
@@ -272,7 +273,7 @@ export class Physics {
     for (const p of this.props) {
       const b = p.body;
       if (p.dead) { if (time > p.respawnAt) this.respawn(p); continue; }
-      if (p.fuse > 0 && (p.fuse -= gdt) <= 0 && p.kind === 'barrel') { p.fuse = 0; v.set(b.position.x, b.position.y + 0.3, b.position.z); this.killProp(p); this.explode(v, 6.0 * Math.sqrt(this.boomMult), 190 * this.boomMult, { fromBarrel: p }); G.score.add(25, v, 'barril'); continue; }
+      if (p.fuse > 0 && (p.fuse -= gdt) <= 0 && p.kind === 'barrel') { p.fuse = 0; v.set(b.position.x, b.position.y + 0.3, b.position.z); this.killProp(p); const ps = G.srcE; G.srcE = BARREL_SRC; this.explode(v, 6.0 * Math.sqrt(this.boomMult), 190 * this.boomMult, { fromBarrel: p }); G.srcE = ps; G.score.add(25, v, 'barril'); continue; }
       p.cool -= gdt;
       if (b.position.y < -2 || Math.hypot(b.position.x, b.position.z) > CFG.WALL_R + 2) this.respawn(p);
       if (p.held) continue;

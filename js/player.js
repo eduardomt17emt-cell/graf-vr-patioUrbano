@@ -14,7 +14,7 @@ export class Player {
     const G = this.G;
     this.hpMax = CFG.HP_MAX; this.hp = this.hpMax; this.shield = 0; this.shieldMax = 100; this.alive = true;
     this.yaw = CFG.START_YAW; this.pitch = 0; this.iframes = 0; this.dashT = 0; this.dashCd = 0; this.dashVel = new THREE.Vector3();
-    this.energy = 100; this.slow = false; this.stepDist = 0; this.heartT = 0; this.bob = 0; this.vel.set(0, 0, 0);
+    this.energy = 100; this.slow = false; this.stepDist = 0; this.heartT = 0; this.bob = 0; this.vel.set(0, 0, 0); this.turnRate = 0; this.mire = 0;
     this.regenMult = 1; this.drainMult = 1; this.dashCdMult = 1;
     this.stats = { dmgTaken: 0, shots: 0, hits: 0, headshots: 0, thrownKills: 0, dashes: 0 };
     G.rig.position.set(CFG.START[0], 0, CFG.START[1]); G.rig.rotation.set(0, this.yaw, 0); G.camera.rotation.set(0, 0, 0); G.camera.position.set(0, CFG.EYE_H, 0);
@@ -30,12 +30,15 @@ export class Player {
     if (!this.alive) return;
 
     /* ── giro ── */
+    this.turnRate = 0;
     if (!vr) {
-      this.yaw -= (s.lookDX || 0) * G.settings.sens; this.pitch = clamp(this.pitch - (s.lookDY || 0) * G.settings.sens, -1.45, 1.45);
+      const sy = (G.settings.sensY || G.settings.sens) * (G.settings.invertY ? -1 : 1);
+      this.yaw -= (s.lookDX || 0) * G.settings.sens; this.pitch = clamp(this.pitch - (s.lookDY || 0) * sy, -1.45, 1.45);
       rig.rotation.y = this.yaw; cam.rotation.x = this.pitch;
     } else {
-      if (s.turnSnap) this.rotateAroundHead(deg(CFG.SNAP_DEG) * s.turnSnap);
-      if (s.turnSmooth) this.rotateAroundHead(-s.turnSmooth * deg(CFG.SMOOTH_TURN_DEG) * rdt);
+      rig.position.y = G.settings.heightOff || 0;                                                        // modo sentado / ajuste de altura
+      if (s.turnSnap) { this.rotateAroundHead(deg(G.settings.snapDeg || CFG.SNAP_DEG) * s.turnSnap); this.turnRate = 160; }
+      if (s.turnSmooth) { const v = s.turnSmooth * (G.settings.turnSpeed || CFG.SMOOTH_TURN_DEG); this.rotateAroundHead(-deg(v) * rdt); this.turnRate = v; }
       this.yaw = rig.rotation.y;
     }
 
@@ -85,17 +88,22 @@ export class Player {
 
   rotateAroundHead(ang) {
     const G = this.G, rig = G.rig; G.camera.getWorldPosition(_a);
-    _b.copy(rig.position).sub(_a); _b.applyAxisAngle(UP, ang); rig.position.copy(_a).add(_b); rig.position.y = 0; rig.rotation.y += ang;
+    const y = rig.position.y; _b.copy(rig.position).sub(_a); _b.applyAxisAngle(UP, ang); rig.position.copy(_a).add(_b); rig.position.y = y; rig.rotation.y += ang;
   }
 
   hurt(amount, from) {
     const G = this.G;
     if (!this.alive || this.iframes > 0 || G.state !== 'playing' || G.godMode) return false;
-    amount = G.abilities.modHurt(amount); this.stats.dmgTaken += amount; let d = amount;
+    amount = G.abilities.modHurt(amount * (G.enemyDmg || 1)); this.stats.dmgTaken += amount; let d = amount;
+    if (G.stats) G.stats.takenDmg(Math.min(amount, Math.max(0, this.hp) + this.shield), G.srcE);
+    if (G.srcE && G.srcE.onDealt) G.srcE.onDealt(amount);                                                // élite vampírico
     if (this.shield > 0) { const ab = Math.min(this.shield, d); this.shield -= ab; d -= ab; G.audio.play('shieldHit'); }
     this.hp -= d; this.iframes = 0.32;
-    G.fx.hurt = 1; G.fx.shakeAmt = Math.max(G.fx.shakeAmt, G.renderer.xr.isPresenting ? 0 : 0.4); G.audio.play('hurt'); G.input.hapticBoth(0.85, 140);
-    G.ui.damageFrom(from);
+    G.fx.hurt = 1; G.fx.shakeAmt = Math.max(G.fx.shakeAmt, G.renderer.xr.isPresenting ? 0 : 0.4); G.audio.play('hurt');
+    // vibración: más fuerte en la mano del lado de donde vino el golpe
+    if (from && from.x !== undefined) { G.camera.getWorldDirection(_c); const rx = -_c.z, rz = _c.x, dx = from.x - G.head.x, dz = from.z - G.head.z, l = Math.hypot(dx, dz) || 1, side = (dx * rx + dz * rz) / l / (Math.hypot(rx, rz) || 1); G.input.haptic(0, 0.55 + 0.4 * Math.max(0, -side), 140); G.input.haptic(1, 0.55 + 0.4 * Math.max(0, side), 140); }
+    else G.input.hapticBoth(0.85, 140);
+    G.ui.damageFrom(from, false, amount);
     if (this.hp <= 0) { if (G.abilities.tryRevive()) return true; this.hp = 0; this.alive = false; G.gameOver(); return true; }
     G.abilities.onHurt(amount, from);
     return true;

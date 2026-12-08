@@ -336,6 +336,7 @@ export class Enemies {
     for (let i = 0; i < this.NORB; i++) { const o = new Orb(); o.hi = this.orbBB.add(0, -200, 0, 0, 0, 0, 0, 0, 0); o.ci = this.orbBB.add(0, -200, 0, 0, 0, 0, 0, 0, 1); this.orbs.push(o); }
     this.kills = 0; this.killsByType = {};
   }
+  resetCounters() { this.kills = 0; this.killsByType = {}; }
   get count() { return this.list.length; }
   allocGlow() { return this.glowFree.length ? this.glowFree.pop() : -1; }
 
@@ -361,7 +362,7 @@ export class Enemies {
   orb(origin, dir, speed, dmg, color, r = 0.2, opts = null) {
     const o = this.orbs.find((x) => x.dead); if (!o) return null;
     o.dead = false; o.pos.copy(origin); o.vel.copy(dir).multiplyScalar(speed); o.dmg = dmg; o.r = r; o.color = color; o.life = (opts && opts.life) || 7; o.hp = 1;
-    o.style = (opts && opts.style) || 'plasma'; o.ph = Math.random() * 6.28; if (!(opts && opts.nofx)) this.muzzle(o, origin, dir); o.seek = (opts && opts.seek) || 0; o.grav = (opts && opts.grav) || 0; o.boom = (opts && opts.boom) || 0; o.onEnd = (opts && opts.onEnd) || null; return o;
+    o.style = (opts && opts.style) || 'plasma'; o.ph = Math.random() * 6.28; o.srcE = this.G.srcE || null; if (!(opts && opts.nofx)) this.muzzle(o, origin, dir); o.seek = (opts && opts.seek) || 0; o.grav = (opts && opts.grav) || 0; o.boom = (opts && opts.boom) || 0; o.onEnd = (opts && opts.onEnd) || null; return o;
   }
   // fogonazo de salida según el tipo de proyectil (cada arma se ve y se siente distinta)
   muzzle(o, p, d) {
@@ -384,7 +385,7 @@ export class Enemies {
     if (!fx) return; const G = this.G;
     if (o.boom) {                                                                // explota: daño por distancia al jugador
       G.fx.explosion(o.pos, o.boom / 3.6, { color: o.color, shake: 0.3 }); G.audio.play('boom', { pos: o.pos, vol: 0.9 }); G.fx.shockwave(o.pos.x, o.pos.z, o.boom, o.color, 0.45);
-      const d = G.head.distanceTo(o.pos); if (G.player.alive && d < o.boom + 0.3) G.player.hurt(o.dmg * clamp(1.2 - d / o.boom, 0.35, 1), o.pos);
+      const d = G.head.distanceTo(o.pos), ps = G.srcE; G.srcE = o.srcE; if (G.player.alive && d < o.boom + 0.3) G.player.hurt(o.dmg * clamp(1.2 - d / o.boom, 0.35, 1), o.pos); G.srcE = ps;
       G.physics.explode(o.pos, o.boom, 0, { big: false, playerScale: 0 });
     } else if (o.style === 'bullet') { G.fx.sparks(o.pos, 6, { speed: 6, color: [1, 0.85, 0.4], size: 0.035, life: 0.3, grav: 9 }); G.fx.flare(o.pos, 0.45, [1, 0.8, 0.4], 0.07, 3); G.audio.play('orbHit', { pos: o.pos, vol: 0.5, pitch: 1.5 });
     } else if (o.style === 'slug') { G.fx.sparks(o.pos, 14, { speed: 8, color: o.color, size: 0.05, life: 0.45, grav: 3 }); G.fx.flare(o.pos, 1.5, o.color, 0.16, 3); G.fx.ring(o.pos, 0.2, 1.8, o.color, 0.3); G.audio.play('orbHit', { pos: o.pos, vol: 0.9, pitch: 0.7 });
@@ -439,11 +440,12 @@ export class Enemies {
     dmg = e.filterDamage(dmg, info, point, crit);                           // escudos / partes de jefes
     if (dmg <= 0) { if (info.kind === 'bullet') G.ui.hitMarker(false); return; }
     if (!crit) dmg *= e.armor;
+    if (G.stats) G.stats.dealtDmg(info.wid || info.kind, Math.min(dmg, Math.max(0, e.hp)));
     e.hp -= dmg; e.setFlash();
     if (info.kind === 'bullet') {
       if (e.hp > 0) G.abilities.afterHit(e);
       G.audio.play(crit ? 'headshot' : (e.armor < 0.6 && !crit ? 'armor' : 'hit'), { pos: point, vol: 0.8 }); G.fx.sparks(point, crit ? 9 : 5, { speed: 4, color: crit ? [1, 0.95, 0.5] : [1, 0.6, 0.3], dir: info.dir ? _v.copy(info.dir).negate() : null, spread: 0.8, life: 0.3, size: 0.05 });
-      G.input.haptic(info.hand === undefined ? 1 : info.hand, 0.2, 20); if (crit) { G.player.stats.headshots++; G.fx.popup(Math.round(dmg) + '', _t.copy(point).add(_s.set(0, 0.25, 0)), '#ffe36a', 0.8); }
+      G.input.haptic(info.hand === undefined ? 1 : info.hand, 0.2, 20); if (crit) { G.player.stats.headshots++; G.progress.onCrit(); G.fx.popup(Math.round(dmg) + '', _t.copy(point).add(_s.set(0, 0.25, 0)), '#ffe36a', 0.8); }
       G.ui.hitMarker(false, crit);
     } else if (info.kind === 'prop') { G.fx.sparks(point, 12, { speed: 5, color: [1, 0.7, 0.3], life: 0.4, size: 0.06 }); G.fx.popup(Math.round(dmg) + '', _t.copy(point).add(_s.set(0, 0.3, 0)), '#ffb86a', 0.9); G.ui.hitMarker(false); }
     else if (info.kind === 'ability') { G.fx.popup(Math.round(dmg) + '', _t.copy(point).add(_s.set(0, 0.3, 0)), info.color || '#8fe9ff', 0.7); }
@@ -453,7 +455,7 @@ export class Enemies {
   // daño continuo (fuego): sin chispas ni sonidos; los jefes con escudo no lo reciben
   damageDot(e, dmg) {
     if (e.dead || !e.hittable) return; if (e.type === 'boss') { if (e.shieldsUp && e.shieldsUp()) return; dmg *= 0.3; }
-    e.hp -= dmg; if (e.hp <= 0) this.kill(e, { kind: 'burn' }, e.center(_t)); else if (e.type === 'boss') this.G.ui.bossBar(true, e);
+    if (this.G.stats) this.G.stats.dealtDmg('burn', Math.min(dmg, Math.max(0, e.hp))); e.hp -= dmg; if (e.hp <= 0) this.kill(e, { kind: 'burn' }, e.center(_t)); else if (e.type === 'boss') this.G.ui.bossBar(true, e);
   }
 
   kill(e, info, point) {
@@ -466,6 +468,7 @@ export class Enemies {
     if (!e.deathFx && e.type !== 'boss') G.fx.sparks(p, big ? 36 : 20, { speed: 7, color: [1, 0.6, 0.25], size: 0.08, life: 0.9, grav: 9 });
     this.kills++; this.killsByType[e.type] = (this.killsByType[e.type] || 0) + 1;
     const head = !!(info && (info.weak || info.zone === 'head' || info.zone === 'core' || info.zone === 'lente' || info.zone === 'ojo'));
+    if (info && info.kind !== 'chain') { G.stats.kill(e, info.wid); G.progress.onKill(e, info, info.wid); } if (e.type === 'boss') G.stats.bossDown(e);
     G.score.kill(e, p, info || {}, head);
     G.pickups.drop(e, p); G.player.energy = Math.min(100, G.player.energy + (e.type === 'boss' ? 40 : 4));
     G.abilities.onKill(e, p, info || {});
@@ -537,7 +540,7 @@ export class Enemies {
   update(dt, gdt) {
     const G = this.G;
     for (const e of [...this.list]) {
-      if (e.dead) continue; const P = e.group.position, px = P.x, py = P.y, pz = P.z;
+      if (e.dead) continue; const P = e.group.position, px = P.x, py = P.y, pz = P.z; G.srcE = e;
       if (e.burn > 0) { e.burn -= gdt; this.damageDot(e, e.burnDps * gdt); if (e.dead) continue; if (Math.random() < gdt * 14) { const c = e.center(_t); G.fx.add.emit(c.x + R.range(-0.4, 0.4) * e.radius, c.y + R.range(-0.2, 0.5) * e.radius, c.z + R.range(-0.4, 0.4) * e.radius, 0, 1.4, 0, 0.5, 0.14, 0.02, 1, 0.45, 0.1, 0.8, -0.4, 1, 1); } }
       if (e.stun > 0 && e.type !== 'brute' && !e.stunImmune) { e.stun -= gdt; e.update(0); } else e.update(gdt);
       if (e.dead) continue;
@@ -554,11 +557,12 @@ export class Enemies {
       o.pos.add(_v); o.life -= gdt; if (o.life <= 0 || o.pos.y < 0.05) { this.destroyOrb(o, o.pos.y < 0.05 || !!o.boom); continue; }
       // golpe al jugador
       if (G.state === 'playing' && G.player.alive) {                    // cápsula vertical: cabeza + torso
+        G.srcE = o.srcE;
         const hy = clamp(o.pos.y, G.head.y - 0.75, G.head.y), dx = o.pos.x - G.head.x, dy = o.pos.y - hy, dz = o.pos.z - G.head.z, rr = 0.28 + o.r;
         if (dx * dx + dy * dy + dz * dz < rr * rr) { if (o.boom) { this.destroyOrb(o); continue; } G.player.hurt(o.dmg, o.pos); this.destroyOrb(o); continue; }
       }
       this.drawOrb(o, gdt);
     }
-    this.glow.update(G.time); this.orbBB.update(G.time);
+    G.srcE = null; this.glow.update(G.time); this.orbBB.update(G.time);
   }
 }

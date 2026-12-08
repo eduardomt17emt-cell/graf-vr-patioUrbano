@@ -31,7 +31,7 @@ export class Score {
     else if (info.kind === 'explosion') { base *= 1.25; label = 'BOOM'; }
     else if (info.kind === 'chain') { label = 'CADENA'; }
     if (e.type === 'boss') label = '¡' + (e.title || 'JEFE') + ' ABATIDO!';
-    this.add(base, pos, label);
+    this.add(base, pos, label); G.progress.onCombo(this);
     if (this.combo > 0 && this.combo % 3 === 0) G.audio.play('ui', { vol: 0.6, pitch: 1 + Math.min(this.combo, 15) * 0.05 });
   }
 

@@ -1,8 +1,8 @@
 // game.js — motor del juego: crea todos los módulos, maneja los estados (menú, jugando, pausa, mejoras, fin),
-// el bucle principal, el arranque en PC / VR (Meta Quest 3) y los menús.
+// el bucle principal, el arranque en PC / VR (Meta Quest 3), los menús, los ajustes y el modo demostración.
 import * as THREE from 'three';
 import { CFG } from './config.js';
-import { clamp, R, deg } from './util.js';
+import { clamp, R } from './util.js';
 import { FX } from './fx.js';
 import { Physics } from './physics.js';
 import { GameAudio } from './audio.js';
@@ -17,23 +17,41 @@ import { Score } from './score.js';
 import { UI } from './ui.js';
 import { pickUpgrades, cardOf, BY_ID } from './upgrades.js';
 import { Abilities } from './abilities.js';
+import { RunStats, mmss } from './stats.js';
+import { Progress, ACHIEVEMENTS, MODES } from './progress.js';
 import { fmt } from './hudutil.js';
 
 const SKEY = 'patioUrbanoVR_ajustes';
 const _p = new THREE.Vector3(), _d = new THREE.Vector3(), _u = new THREE.Vector3(), _q = new THREE.Quaternion(), _z = new THREE.Vector3();
+const LETTERS = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ0123456789';
+const cleanIni = (v) => (String(v || '').toUpperCase().replace(/[^A-ZÑ0-9]/g, '') + '').slice(0, 3);
+// Modo demostración: arranca directo en una oleada fuerte o contra un jefe, con mejoras ya puestas
+export const DEMOS = [
+  { label: 'TITÁN · OLEADA 5', wave: 5 }, { label: 'GOLIAT · OLEADA 10', wave: 10 },
+  { label: 'MATRIARCA · OLEADA 15', wave: 15 }, { label: 'LEVIATÁN · OLEADA 20', wave: 20 },
+  { label: 'ÉLITES · OLEADA 8', wave: 8 }, { label: 'TORMENTA · OLEADA 12', wave: 12 },
+  { label: 'RELÁMPAGO · OLEADA 13', wave: 13 }, { label: 'INFINITO · OLEADA 21', wave: 21, endless: true },
+];
+const DEMO_PICKS = ['dmg', 'rate', 'hp', 'shield', 'cool', 'pierce', 'regen', 'dmg', 'multi', 'drone', 'tough', 'arc', 'rate', 'aura', 'vamp', 'orbital', 'hp', 'boom'];
 
 export function createGame(base) {
   const G = base, { renderer, scene, camera, rig } = G, params = new URLSearchParams(location.search);
   Object.assign(G, { head: new THREE.Vector3(0, CFG.EYE_H, CFG.START[1]), _v1: new THREE.Vector3(), time: 0, rtime: 0, timeScale: 1, state: 'menu', wave: 0, upgrades: {},
-    cine: 0, godMode: params.has('god'), noLockNeeded: params.has('test') || navigator.webdriver === true });
+    cine: 0, godMode: params.has('god'), noLockNeeded: params.has('test') || navigator.webdriver === true, demo: false, srcE: null, fpsText: '' });
+
+  /* ───── ajustes (se guardan en el navegador; la calidad gráfica NO: el juego siempre abre en ALTA) ───── */
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (e) { /* sin almacenamiento */ }
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);   // en Windows el ratón no tiene la aceleración del trackpad de Mac: sensibilidad base mayor
-  // giro SUAVE por defecto en VR (el giro por pasos de 30° "salta" y marea)
-  G.settings = { quality: 'alta', sens: saved.sens || (isMac ? 0.0022 : 0.0042), smoothTurn: saved.turnPref ? saved.turnPref === 'smooth' : true, volume: saved.volume != null ? saved.volume : 0.9 };
-  const saveSettings = () => { try { const { quality, smoothTurn, ...rest } = G.settings; rest.turnPref = smoothTurn ? 'smooth' : 'snap'; localStorage.setItem(SKEY, JSON.stringify(rest)); } catch (e) { /* sin almacenamiento */ } };
+  const DEF = { sens: isMac ? 0.0022 : 0.0042, sensY: 0, invertY: false, smoothTurn: true, turnSpeed: 120, snapDeg: 30, volume: 0.9, music: 0.55, sfx: 1, haptics: 1, fps: false,
+    vignette: 'suave', stance: 'pie', heightOff: 0, lefty: false, initials: 'JUG' };
+  if (saved.turnPref) saved.smoothTurn = saved.turnPref === 'smooth';                                    // ajustes de versiones anteriores
+  G.settings = { ...DEF, ...Object.fromEntries(Object.entries(saved).filter(([k]) => k in DEF)), quality: 'alta' };
+  const NOSAVE = new Set(['quality']);
+  const saveSettings = () => { try { localStorage.setItem(SKEY, JSON.stringify(Object.fromEntries(Object.entries(G.settings).filter(([k]) => !NOSAVE.has(k))))); } catch (e) { /* sin almacenamiento */ } };
+  G.saveSettings = saveSettings;
 
   /* ───── módulos ───── */
-  G.audio = new GameAudio(); G.audio.vol.master = G.settings.volume;
+  G.audio = new GameAudio(); Object.assign(G.audio.vol, { master: G.settings.volume, music: G.settings.music, sfx: G.settings.sfx });
   G.fx = new FX(G);
   G.input = new Input(G);
   G.physics = new Physics(G);
@@ -45,35 +63,43 @@ export function createGame(base) {
   G.waves = new Waves(G);
   G.pickups = new Pickups(G);
   G.score = new Score(G);
+  G.stats = new RunStats(G);
+  G.progress = new Progress(G);
   G.ui = new UI(G);
 
   const cover = document.getElementById('cover'), BLANK = G.input._blank(); BLANK.lookDX = BLANK.lookDY = 0;
-  let pausedAt = 0, dyingT = 0, newRecord = false, startedAt = 0, playTime = 0;
+  let pausedAt = 0, dyingT = 0, newRecord = false, startedAt = 0, playTime = 0, lastEntry = null, endCache = null;
 
   /* ───── enlaces que usan los demás módulos ───── */
   G.wantsLock = () => G.state === 'playing' && !renderer.xr.isPresenting;
   G.onLockLost = () => { if (G.state === 'playing' && !G.noLockNeeded) G.pause(); };
   G.onControllerChange = () => { if (renderer.xr.isPresenting) { G.weapons.attachVR(); G.ui.vr.attachWrist(); } };
   G.onHoop = (pos) => {
-    G.score.add(500, pos, '¡CANASTA!'); G.player.energy = Math.min(100, G.player.energy + 35); G.audio.play('hoop');
+    G.score.add(500, pos, '¡CANASTA!'); G.player.energy = Math.min(100, G.player.energy + 35); G.audio.play('hoop'); G.progress.onHoop();
     G.fx.ring(pos, 0.3, 3.2, [1, 0.8, 0.3], 0.6); G.fx.sparks(pos, 30, { speed: 6, color: [1, 0.85, 0.35], size: 0.08, life: 1.0, grav: 4 });
     G.pickups.spawn(R.chance(0.5) ? 'shield' : 'health', pos); G.ui.toast('¡CANASTA!', 1.1, '+500 y energía');
   };
+  G.toggleFps = () => { G.settings.fps = !G.settings.fps; saveSettings(); G.ui.refresh(); };
 
   /* ───── partida ───── */
-  G.newGame = () => {
-    G.enemies.clearAll(); G.bolts.clear(); G.pickups.clear(); G.score.reset(); G.player.reset(); G.weapons.resetUpgrades(); G.physics.reset(); G.abilities.reset(); G.upgrades = {}; G.picks = []; G.rerolls = 2; G.continues = 0; G.endless = false; G.checkpoint = null; G.timeScale = 1; G.time = 0; G.cine = 0; G.fx.debris.clear();
-    G.fx.hurt = 0; G.fx.shakeAmt = 0; G.state = 'playing'; newRecord = false; startedAt = G.rtime; G.ui.hideMenu(); G.ui.bossBar(false);
-    G.audio.setMusic('calm', 1.2); G.waves.start();
+  const prepare = () => { G.enemies.clearAll(); G.bolts.clear(); G.pickups.clear(); G.physics.reset(); G.fx.debris.clear(); G.timeScale = 1; G.time = 0; G.cine = 0; G.fx.hurt = 0; G.fx.shakeAmt = 0; G.ui.hideMenu(); G.ui.bossBar(false); };
+  // arranca una partida: desde la oleada 1, desde un punto guardado (continuar) o con una preparación (demostración)
+  function beginRun({ wave = 1, picks = [], endless = false, demo = false, cp = null } = {}) {
+    prepare(); G.player.reset(); G.weapons.resetUpgrades(); G.abilities.reset(); G.score.reset(); G.upgrades = {}; G.picks = []; G.enemies.resetCounters(); G._shown = null;
+    G.demo = demo; G.endless = endless; G.stats.reset(); G.progress.resetRun(); endCache = null; lastEntry = null;
+    for (const id of picks) { const u = BY_ID[id]; if (!u || (G.upgrades[id] || 0) >= u.max) continue; u.apply(G); G.upgrades[id] = (G.upgrades[id] || 0) + 1; G.picks.push(id); G.progress.onPick(id); }
+    if (cp) { G.rerolls = cp.rerolls; Object.assign(G.score, cp.score); G.player.stats = { ...cp.stats }; G.stats.restore(cp.rs); Object.assign(G.progress.run, cp.prog || {}); G.player.heal(999); G.player.addShield(40); G.continues++; }
+    else { G.rerolls = 2 + Math.floor((wave - 1) / 5); G.continues = 0; startedAt = G.rtime; if (wave > 1) { G.player.heal(999); G.player.addShield(60); } }
+    G.state = 'playing'; newRecord = false; G.audio.setMusic('calm', 1.2); G.waves.start(wave);
     if (!renderer.xr.isPresenting) G.input.lock();
-  };
-  G.pause = () => {
-    if (G.state !== 'playing') return; G.state = 'paused'; pausedAt = G.rtime; dropHeld(); G.ui.showMenu(pauseMenu());
-  };
+  }
+  G.newGame = () => beginRun();
+  G.startDemo = (d) => { G.audio.init(); cover.classList.add('gone'); document.body.classList.remove('covermenu'); beginRun({ wave: d.wave, endless: !!d.endless, demo: true, picks: DEMO_PICKS.slice(0, Math.min(DEMO_PICKS.length, Math.round(d.wave * 0.7))) }); G.ui.toast('MODO DEMOSTRACIÓN', 2.0, 'No cuenta para récords ni logros'); };
+  G.pause = () => { if (G.state !== 'playing') return; G.state = 'paused'; pausedAt = G.rtime; dropHeld(); G.ui.showMenu(pauseMenu()); };
   G.resume = () => { if (G.state !== 'paused') return; G.ui.hideMenu(); G.state = 'playing'; if (!renderer.xr.isPresenting) G.input.lock(); };
   G.toMenu = () => {
-    G.enemies.clearAll(); G.bolts.clear(); G.pickups.clear(); G.ui.bossBar(false); G.ui.hideMenu(); G.state = 'menu'; G.timeScale = 1; G.audio.setMusic('off', 1.0); dropHeld();
-    if (renderer.xr.isPresenting) { G.player.reset(); G.ui.showMenu(titleMenu()); } else { updateRecord(); cover.classList.remove('gone'); }
+    G.enemies.clearAll(); G.bolts.clear(); G.pickups.clear(); G.ui.bossBar(false); G.ui.hideMenu(); G.state = 'menu'; G.timeScale = 1; G.demo = false; G.audio.setMusic('off', 1.0); dropHeld();
+    if (renderer.xr.isPresenting) { G.player.reset(); G.ui.showMenu(titleMenu()); } else { updateCover(); cover.classList.remove('gone'); }
   };
   G.gameOver = () => {
     if (G.state !== 'playing') return; G.state = 'dying'; dyingT = 2.0; G.timeScale = 0.3; dropHeld(); G.audio.play('lose'); G.audio.setMusic('off', 2.0); G.ui.toast('SISTEMA CAÍDO', 2.2); G.ui.bossBar(false);
@@ -81,68 +107,152 @@ export function createGame(base) {
   };
   G.victory = () => {
     if (G.state !== 'playing') return; G.state = 'win'; dropHeld(); G.timeScale = 1; playTime = G.rtime - startedAt; G.audio.play('win'); G.audio.setMusic('calm', 2.0);
-    G.score.add(2000, null, '', true); newRecord = G.score.commit(G.wave); G.ui.showMenu(endMenu(true));
+    G.score.add(2000, null, '', true); G.ui.showMenu(endMenu(true));
   };
   // guarda el estado al EMPEZAR cada oleada (mejoras elegidas, puntaje y estadísticas) para poder continuar desde ahí si mueres
   G.saveCheckpoint = () => {
-    const S = G.score; G.checkpoint = { wave: G.wave, picks: [...G.picks], rerolls: G.rerolls, score: { value: S.value, kills: S.kills, headshots: S.headshots, thrown: S.thrown, bonus: S.bonus, maxCombo: S.maxCombo }, stats: { ...G.player.stats }, endless: G.endless };
+    const S = G.score; G.checkpoint = { wave: G.wave, picks: [...G.picks], rerolls: G.rerolls, score: { value: S.value, kills: S.kills, headshots: S.headshots, thrown: S.thrown, bonus: S.bonus, maxCombo: S.maxCombo }, stats: { ...G.player.stats }, endless: G.endless, demo: G.demo, rs: G.stats.snapshot(), prog: { ...G.progress.run } };
   };
-  const prepare = () => { G.enemies.clearAll(); G.bolts.clear(); G.pickups.clear(); G.physics.reset(); G.fx.debris.clear(); G.timeScale = 1; G.time = 0; G.cine = 0; G.fx.hurt = 0; G.fx.shakeAmt = 0; G.ui.hideMenu(); G.ui.bossBar(false); };
   // continúa desde el inicio de la oleada donde caíste, con las mejoras que tenías en ese momento
-  G.continueRun = () => {
-    const cp = G.checkpoint; if (!cp) { G.newGame(); return; }
-    prepare(); G.player.reset(); G.weapons.resetUpgrades(); G.abilities.reset(); G.score.reset(); G.upgrades = {}; G.picks = [];
-    for (const id of cp.picks) { const u = BY_ID[id]; if (!u) continue; u.apply(G); G.upgrades[id] = (G.upgrades[id] || 0) + 1; G.picks.push(id); }
-    G.rerolls = cp.rerolls; G.endless = !!cp.endless; Object.assign(G.score, cp.score); G.player.stats = { ...cp.stats }; G.player.heal(999); G.player.addShield(40);
-    G.continues++; G.state = 'playing'; newRecord = false; G.audio.setMusic('calm', 1.0); G.waves.start(cp.wave); if (!renderer.xr.isPresenting) G.input.lock();
-  };
-  // victoria: seguir jugando en modo infinito (jefes con más vida y oleadas cada vez más grandes)
-  G.keepPlaying = () => { G.endless = true; G.ui.hideMenu(); G.state = 'playing'; G.timeScale = 1; G.audio.setMusic('calm', 1.2); if (!renderer.xr.isPresenting) G.input.lock(); G.openUpgrade(); };
+  G.continueRun = () => { const cp = G.checkpoint; if (!cp) { G.newGame(); return; } const c = G.continues; beginRun({ wave: cp.wave, picks: cp.picks, endless: !!cp.endless, demo: !!cp.demo, cp }); G.continues = c + 1; };
+  // victoria: seguir jugando en modo infinito (jefes que regresan más fuertes y oleadas cada vez más grandes)
+  G.keepPlaying = () => { G.endless = true; endCache = null; G.ui.hideMenu(); G.state = 'playing'; G.timeScale = 1; G.audio.setMusic('calm', 1.2); if (!renderer.xr.isPresenting) G.input.lock(); G.openUpgrade(); };
   G.openUpgrade = (again = false) => {
     if (!again && G.state !== 'playing') return; G.state = 'upgrade'; dropHeld();
     if (!again && G.wave % 5 === 0 && G.wave > 0) { G.rerolls++; }                                              // un relanzamiento extra tras cada jefe
     const shown = G._shown || new Set(), cards = pickUpgrades(G, G.upgrades, 4, again ? shown : null); G._shown = new Set(cards.map((u) => u.id));
-    const choose = (u) => { u.apply(G); G.upgrades[u.id] = (G.upgrades[u.id] || 0) + 1; G.picks.push(u.id); G._shown = null; G.audio.play('pickup'); G.ui.hideMenu(); G.state = 'playing'; G.waves.next(); if (!renderer.xr.isPresenting) G.input.lock(); };
+    const choose = (u) => { u.apply(G); G.upgrades[u.id] = (G.upgrades[u.id] || 0) + 1; G.picks.push(u.id); G.progress.onPick(u.id); G._shown = null; G.audio.play('pickup'); afterCards(); };
     const items = G.rerolls > 0 ? [{ label: () => 'RELANZAR OPCIONES  (' + G.rerolls + ')', onClick: () => { if (G.rerolls > 0) { G.rerolls--; G.audio.play('ui'); G.openUpgrade(true); } } }] : [];
     G.ui.showMenu({ title: 'ELIGE UNA MEJORA', lines: ['Oleada ' + G.wave + ' superada · ' + Object.keys(G.upgrades).length + ' mejoras activas'], foot: 'Teclas 1 · 2 · 3 · 4 o clic / gatillo', items,
       cards: cards.map((u) => cardOf(G, u, () => choose(u))) });
   };
+  // después de las cartas: siguiente oleada
+  function afterCards() { G.ui.hideMenu(); G.state = 'playing'; G.waves.next(); if (!renderer.xr.isPresenting) G.input.lock(); }
+  G.afterCards = afterCards;
   function dropHeld() { for (let i = 0; i < 2; i++) { const h = G.physics.hands[i]; h.want = false; if (h.prop) G.physics.throwFrom(i, _z.set(0, 0, 0)); h.pulling = null; } }
 
   /* ───── menús ───── */
-  const updateRecord = () => { const r = document.getElementById('record'); if (r) r.textContent = G.score.best ? 'RÉCORD LOCAL: ' + fmt(G.score.best) + ' pts · oleada ' + G.score.bestWave : ''; };
-  const settingsItems = () => {
-    const vr = renderer.xr.isPresenting, a = [];
-    if (!vr) a.push({ label: () => 'Sensibilidad  ' + (G.settings.sens / 0.0022).toFixed(1) + '×', dec: () => { G.settings.sens = Math.max(0.0007, G.settings.sens - 0.0004); saveSettings(); }, inc: () => { G.settings.sens = Math.min(0.012, G.settings.sens + 0.0004); saveSettings(); } });
-    if (!vr) a.push({ label: () => 'Calidad  ' + (G.settings.quality === 'alta' ? 'ALTA' : 'BAJA (más fluido)'), onClick: () => G.setQuality(G.settings.quality === 'alta' ? 'baja' : 'alta') });
-    a.push({ label: () => 'Volumen  ' + Math.round(G.audio.vol.master * 100) + '%', dec: () => { G.settings.volume = clamp(G.audio.vol.master - 0.1, 0, 1); G.audio.setVolume('master', G.settings.volume); saveSettings(); }, inc: () => { G.settings.volume = clamp(G.audio.vol.master + 0.1, 0, 1); G.audio.setVolume('master', G.settings.volume); saveSettings(); } });
-    if (vr) a.push({ label: () => 'Giro (VR):  ' + (G.settings.smoothTurn ? 'SUAVE' : 'POR PASOS'), onClick: () => { G.settings.smoothTurn = !G.settings.smoothTurn; saveSettings(); } });
-    return a;
-  };
+  const vrOn = () => renderer.xr.isPresenting;
+  const back = { label: 'VOLVER', onClick: () => G.ui.pop() };
+  const cyc = (arr, v, d = 1) => arr[(arr.indexOf(v) + d + arr.length) % arr.length];
+  function settingsMenu() {
+    const S = G.settings, a = [], vol = (k, lbl) => ({ label: () => lbl + '  ' + Math.round(S[k] * 100) + '%', dec: () => setVol(k, S[k] - 0.1), inc: () => setVol(k, S[k] + 0.1) });
+    const setVol = (k, v) => { S[k] = Math.round(clamp(v, 0, 1) * 10) / 10; G.audio.setVolume(k === 'volume' ? 'master' : k, S[k]); saveSettings(); };
+    a.push(vol('volume', 'Volumen'), vol('music', 'Música'), vol('sfx', 'Efectos'));
+    a.push({ label: () => 'Vibración  ' + (S.haptics >= 1 ? '100%' : S.haptics > 0 ? '50%' : 'NO'), onClick: () => { S.haptics = S.haptics >= 1 ? 0.5 : S.haptics > 0 ? 0 : 1; saveSettings(); G.input.hapticBoth(0.6, 80); } });
+    if (!vrOn()) a.push({ label: () => 'Sensibilidad  ' + (S.sens / 0.0022).toFixed(1) + '×', dec: () => { S.sens = Math.max(0.0007, S.sens - 0.0004); saveSettings(); }, inc: () => { S.sens = Math.min(0.012, S.sens + 0.0004); saveSettings(); } });
+    if (!vrOn()) a.push({ label: () => 'Calidad  ' + (S.quality === 'alta' ? 'ALTA' : 'BAJA (más fluido)'), onClick: () => G.setQuality(S.quality === 'alta' ? 'baja' : 'alta') });
+    a.push({ label: () => 'Medidor de FPS  ' + (S.fps ? 'SÍ' : 'NO') + (vrOn() ? '' : '  (F3)'), onClick: () => G.toggleFps() });
+    a.push({ label: () => 'Iniciales  ' + S.initials, onClick: () => G.ui.push(initialsMenu()) });
+    if (vrOn()) a.push({ label: 'COMODIDAD VR…', onClick: () => G.ui.push(comfortMenu()) });
+    a.push(back);
+    return { title: 'AJUSTES', grid: true, lines: [{ t: 'Los ajustes se guardan en este navegador. La calidad gráfica siempre empieza en ALTA.', cls: 'small' }], items: a, foot: vrOn() ? 'Y para volver' : 'Esc para volver' };
+  }
+  function comfortMenu() {
+    const S = G.settings, a = [];
+    a.push({ label: () => 'Giro  ' + (S.smoothTurn ? 'SUAVE' : 'POR PASOS'), onClick: () => { S.smoothTurn = !S.smoothTurn; saveSettings(); } });
+    a.push(S.smoothTurn ? { label: () => 'Velocidad  ' + S.turnSpeed + '°/s', dec: () => { S.turnSpeed = Math.max(45, S.turnSpeed - 15); saveSettings(); }, inc: () => { S.turnSpeed = Math.min(240, S.turnSpeed + 15); saveSettings(); } }
+      : { label: () => 'Paso de giro  ' + S.snapDeg + '°', onClick: () => { S.snapDeg = cyc([22.5, 30, 45, 60], S.snapDeg); saveSettings(); } });
+    a.push({ label: () => 'Viñeta  ' + ({ off: 'APAGADA', suave: 'SUAVE', fuerte: 'FUERTE' }[S.vignette]), onClick: () => { S.vignette = cyc(['off', 'suave', 'fuerte'], S.vignette); saveSettings(); } });
+    a.push({ label: () => 'Mano dominante  ' + (S.lefty ? 'IZQUIERDA' : 'DERECHA'), onClick: () => { S.lefty = !S.lefty; saveSettings(); G.ui.vr.wristKey = null; G.ui.toast(S.lefty ? 'MODO ZURDO' : 'MODO DIESTRO', 1.4, S.lefty ? 'Palanca der.: moverte · Palanca izq.: girar' : 'Palanca izq.: moverte · Palanca der.: girar'); } });
+    a.push({ label: () => 'Postura  ' + (S.stance === 'sentado' ? 'SENTADO' : 'DE PIE'), onClick: () => { S.stance = S.stance === 'sentado' ? 'pie' : 'sentado'; calibrate(); } });
+    a.push({ label: () => 'Altura de ojos  ' + eyeH().toFixed(2) + ' m', dec: () => { S.heightOff = clamp(S.heightOff - 0.05, -0.5, 1.2); saveSettings(); }, inc: () => { S.heightOff = clamp(S.heightOff + 0.05, -0.5, 1.2); saveSettings(); } });
+    a.push({ label: 'RECALIBRAR ALTURA', onClick: () => calibrate() }, back);
+    return { title: 'COMODIDAD VR', grid: true, lines: [{ t: 'Sentado: el juego sube tu vista a la altura de una persona de pie. La viñeta oscurece los bordes al moverte o girar para reducir el mareo.', cls: 'small' }], items: a, foot: 'Y para volver' };
+  }
+  const eyeH = () => camera.position.y + (G.settings.heightOff || 0);
+  // sentado: sube la vista hasta la altura de pie (1.65 m); de pie: altura real
+  function calibrate() { const S = G.settings, h = camera.position.y; S.heightOff = S.stance === 'sentado' && h > 0.3 ? clamp(CFG.EYE_H - h, 0, 1.2) : 0; saveSettings(); G.ui.toast('ALTURA AJUSTADA', 1.2, 'Vista a ' + eyeH().toFixed(2) + ' m del piso'); }
+  function initialsMenu(entry) {
+    const S = G.settings, a = [], ini = () => (S.initials + '   ').slice(0, 3), setAt = (i, d) => { const c = ini().split(''); const k = LETTERS.indexOf(c[i] === ' ' ? 'A' : c[i]); c[i] = LETTERS[(k + d + LETTERS.length) % LETTERS.length]; setIni(c.join('')); };
+    const setIni = (v) => { S.initials = cleanIni(v) || 'JUG'; saveSettings(); if (entry) G.progress.rename(entry.mode, entry.e, S.initials); updateCover(); };
+    a.push({ input: true, label: 'Escribe tus iniciales:', value: () => S.initials, max: 3, filter: cleanIni, onInput: (v) => { if (v.length) setIni(v); } });
+    for (let i = 0; i < 3; i++) a.push({ label: () => 'Letra ' + (i + 1) + ':  ' + ini()[i], dec: () => setAt(i, -1), inc: () => setAt(i, 1) });
+    a.push({ label: 'LISTO', primary: true, onClick: () => G.ui.pop() });
+    return { title: 'INICIALES', lines: ['Así aparecerás en la tabla de puntuaciones', { t: () => ini().split('').join(' '), cls: 'big' }], items: a, primary: () => G.ui.pop() };
+  }
+  function achievementsMenu(page = 0) {
+    const P = G.progress, per = 8, pages = Math.ceil(ACHIEVEMENTS.length / per); let pg = clamp(page, 0, pages - 1);
+    const list = () => ACHIEVEMENTS.slice(pg * per, pg * per + per).map((a) => ({ ...a, got: !!P.got[a.id] }));
+    return { title: () => 'LOGROS  ' + P.count() + ' / ' + ACHIEVEMENTS.length, badges: list, items: [{ label: () => 'Página  ' + (pg + 1) + ' / ' + pages, dec: () => { pg = (pg - 1 + pages) % pages; }, inc: () => { pg = (pg + 1) % pages; } }, back],
+      lines: G.demo ? [{ t: 'En el modo demostración no se desbloquean logros.', cls: 'small' }] : [] };
+  }
+  function topMenu(mode = 'normal', hl = null) {
+    let m = mode; const modes = Object.keys(MODES);
+    const rows = () => { const L = G.progress.top[m] || []; return { cols: [{ t: '#', w: 50 }, { t: 'NOMBRE', w: 140 }, { t: 'PUNTAJE', w: 210, a: 'right' }, { t: 'OLEADA', w: 130, a: 'center' }, { t: 'RANGO', w: 110, a: 'center' }, { t: 'FECHA', w: 200, a: 'right' }],
+      data: L.map((e, i) => [i + 1, e.n, fmt(e.s), e.w, e.r || '-', e.d || '']), hl: hl && hl.mode === m ? L.indexOf(hl.e) : -1, empty: 'Todavía no hay partidas en este modo' }; };
+    return { title: 'PUNTUACIONES', rows, items: [{ label: () => 'Modo  ' + MODES[m], dec: () => { m = cyc(modes, m, -1); }, inc: () => { m = cyc(modes, m, 1); } }, back], lines: [{ t: 'Top 10 guardado en este navegador', cls: 'small' }] };
+  }
+  function demoMenu() {
+    return { title: 'DEMOSTRACIÓN', grid: true, lines: [{ t: 'Arranca directo en una oleada fuerte o contra un jefe, con mejoras ya puestas. No cuenta para récords ni logros.', cls: 'small' }],
+      items: [...DEMOS.map((d) => ({ label: d.label, onClick: () => G.startDemo(d) })), back] };
+  }
+  G.menus = { settingsMenu, achievementsMenu, topMenu, demoMenu };
   function pauseMenu() {
     const up = Object.entries(G.upgrades).filter(([, n]) => n > 0).map(([id, n]) => BY_ID[id].title + (n > 1 ? ' ×' + n : '')).join(' · ');
-    return { title: 'PAUSA', lines: ['Oleada ' + G.wave + ' · ' + fmt(G.score.value) + ' pts', ...(up ? [{ t: 'Mejoras: ' + up, cls: 'small' }] : [])], primary: () => G.resume(), foot: renderer.xr.isPresenting ? 'Botón Y para continuar' : 'P o Esc para continuar',
-      items: [{ label: 'CONTINUAR', primary: true, onClick: () => G.resume() }, ...settingsItems(), { label: 'REINICIAR PARTIDA', onClick: () => G.newGame() }, { label: 'SALIR AL MENÚ', onClick: () => G.toMenu() }] };
+    return { title: 'PAUSA', lines: ['Oleada ' + G.wave + ' · ' + fmt(G.score.value) + ' pts' + (G.demo ? ' · DEMO' : ''), ...(up ? [{ t: 'Mejoras: ' + up, cls: 'small' }] : [])], primary: () => G.resume(), foot: vrOn() ? (G.settings.lefty ? 'Botón B para continuar' : 'Botón Y para continuar') : 'P o Esc para continuar',
+      items: [{ label: 'CONTINUAR', primary: true, onClick: () => G.resume() }, { label: 'AJUSTES', onClick: () => G.ui.push(settingsMenu()) }, { label: 'LOGROS', onClick: () => G.ui.push(achievementsMenu()) },
+        { label: 'PUNTUACIONES', onClick: () => G.ui.push(topMenu(G.endless ? 'infinito' : 'normal')) }, { label: 'REINICIAR PARTIDA', onClick: () => G.newGame() }, { label: 'SALIR AL MENÚ', onClick: () => G.toMenu() }] };
   }
   function titleMenu() {
-    return { title: 'PATIO URBANO VR', lines: [{ t: 'ASALTO NOCTURNO', cls: 'big' }, 'Gatillo: disparar · Grip: jalar, agarrar y lanzar objetos', 'Palanca izq.: moverte · Palanca der.: girar', 'A: esquivar · B: tiempo bala · X: ventilar · Y: pausa', G.score.best ? 'Récord local: ' + fmt(G.score.best) + ' pts' : ''],
-      primary: () => G.newGame(), items: [{ label: 'COMENZAR', primary: true, onClick: () => G.newGame() }, ...settingsItems(), { label: 'SALIR DE VR', onClick: () => { const s = renderer.xr.getSession(); if (s) s.end(); } }] };
+    const L = G.settings.lefty;
+    return { title: 'PATIO URBANO VR', lines: [{ t: 'ASALTO NOCTURNO', cls: 'big' }, 'Gatillo: disparar · Grip: jalar, agarrar y lanzar objetos', L ? 'Palanca der.: moverte · Palanca izq.: girar' : 'Palanca izq.: moverte · Palanca der.: girar',
+      L ? 'X: esquivar · Y: tiempo bala · A: ventilar · B: pausa' : 'A: esquivar · B: tiempo bala · X: ventilar · Y: pausa', G.score.best ? 'Récord local: ' + fmt(G.score.best) + ' pts' : ''],
+      primary: () => G.newGame(), grid: true, items: [{ label: 'COMENZAR', primary: true, onClick: () => G.newGame() }, { label: 'DEMOSTRACIÓN', onClick: () => G.ui.push(demoMenu()) },
+        { label: () => 'LOGROS  ' + G.progress.count() + '/' + ACHIEVEMENTS.length, onClick: () => G.ui.push(achievementsMenu()) }, { label: 'PUNTUACIONES', onClick: () => G.ui.push(topMenu()) },
+        { label: 'AJUSTES', onClick: () => G.ui.push(settingsMenu()) }, { label: 'SALIR DE VR', onClick: () => { const s = renderer.xr.getSession(); if (s) s.end(); } }] };
+  }
+  // al terminar: puntaje, rango, top 10, mejor partida y logros (se calcula una sola vez por partida)
+  function finishRun(win) {
+    if (endCache) return endCache; const P = G.player, S = G.score, rank = S.rank(win), mode = G.endless ? 'infinito' : 'normal';
+    newRecord = G.demo ? false : S.commit(G.wave); const acc = P.stats.shots ? Math.round(100 * P.stats.hits / P.stats.shots) : 0;
+    const e = { n: G.settings.initials, s: Math.round(S.value), w: G.wave, r: rank, d: new Date().toLocaleDateString('es-MX') }, pos = G.progress.submit(mode, e); lastEntry = pos ? { mode, e } : null;
+    const best = G.demo ? false : G.stats.commitBest({ score: Math.round(S.value), wave: G.wave, rank, acc, kills: S.kills, combo: S.maxCombo, time: Math.round(playTime), mode, date: e.d });
+    G.progress.onRunEnd(win, rank);
+    return (endCache = { rank, acc, pos, mode, best });
   }
   function endMenu(win) {
-    const P = G.player, S = G.score, acc = P.stats.shots ? Math.round(100 * P.stats.hits / P.stats.shots) : 0, rank = S.rank(win), cp = G.checkpoint, can = !win && cp && cp.wave >= 2;
-    if (!win) newRecord = S.commit(G.wave);
-    const t = Math.round(playTime), mm = String(Math.floor(t / 60)).padStart(2, '0'), ss = String(t % 60).padStart(2, '0');
-    const lines = [{ t: rank, cls: 'rank' }, { t: 'PUNTAJE  ' + fmt(S.value), cls: 'big' }, newRecord ? '¡NUEVO RÉCORD!' : (win ? 'Derrotaste al Leviatán y aseguraste el patio.' : 'Llegaste a la oleada ' + G.wave + '.')];
-    if (can) lines.push('Puedes continuar desde el inicio de la oleada ' + cp.wave + ' con las mejoras que tenías en ese momento (tu puntaje vuelve al de entonces).');
-    const items = win ? [{ label: 'SEGUIR JUGANDO (INFINITO)', primary: true, onClick: () => G.keepPlaying() }, { label: 'JUGAR DE NUEVO', onClick: () => G.newGame() }, { label: 'MENÚ PRINCIPAL', onClick: () => G.toMenu() }]
-      : can ? [{ label: 'CONTINUAR · OLEADA ' + cp.wave, primary: true, onClick: () => G.continueRun() }, { label: 'EMPEZAR DE CERO', onClick: () => G.newGame() }, { label: 'MENÚ PRINCIPAL', onClick: () => G.toMenu() }]
+    const S = G.score, f = finishRun(win), cp = G.checkpoint, can = !win && cp && cp.wave >= 2;
+    const lines = [{ t: f.rank, cls: 'rank' }, { t: 'PUNTAJE  ' + fmt(S.value), cls: 'big' }, newRecord ? '¡NUEVO RÉCORD!' + (f.pos ? ' · #' + f.pos + ' del top 10 (' + MODES[f.mode] + ')' : '') : f.pos ? 'Entraste al top 10: puesto #' + f.pos + ' (' + MODES[f.mode] + ')' : (win ? 'Derrotaste al Leviatán y aseguraste el patio.' : 'Llegaste a la oleada ' + G.wave + '.')];
+    if (G.demo) lines.push({ t: 'Modo demostración: no cuenta para récords ni logros.', cls: 'small' });
+    if (can) lines.push({ t: 'Puedes continuar desde el inicio de la oleada ' + cp.wave + ' con las mejoras que tenías en ese momento (tu puntaje vuelve al de entonces).', cls: 'small' });
+    const items = win ? [{ label: 'SEGUIR (MODO INFINITO)', primary: true, onClick: () => G.keepPlaying() }, { label: 'TERMINAR', onClick: () => G.toMenu() }]
+      : can ? [{ label: 'CONTINUAR · OLEADA ' + cp.wave, primary: true, onClick: () => G.continueRun() }, { label: 'EMPEZAR DE CERO', onClick: () => G.newGame() }]
         : [{ label: 'REINTENTAR', primary: true, onClick: () => G.newGame() }, { label: 'MENÚ PRINCIPAL', onClick: () => G.toMenu() }];
-    return { title: win ? '¡VICTORIA!' : 'FIN DE LA PARTIDA', primary: items[0].onClick, foot: 'Tiempo ' + mm + ':' + ss + ' · Récord local ' + fmt(S.best) + ' pts', lines,
-      stats: [['OLEADA', G.wave], ['BAJAS', S.kills], ['PRECISIÓN', acc + '%'], ['MEJOR COMBO', S.maxCombo], ['PRECISOS', S.headshots], ['CONTINUACIONES', G.continues]], items };
+    items.push({ label: 'ESTADÍSTICAS', onClick: () => G.ui.push(statsMenu()) });
+    if (can) items.push({ label: 'MENÚ PRINCIPAL', onClick: () => G.toMenu() }); else if (win) items.push({ label: 'JUGAR DE NUEVO', onClick: () => G.newGame() });
+    if (lastEntry) { const le = lastEntry; items.push({ label: 'PUNTUACIONES', onClick: () => G.ui.push(topMenu(le.mode, le)) }, { label: () => 'INICIALES: ' + G.settings.initials, onClick: () => G.ui.push(initialsMenu(le)) }); }
+    return { title: win ? '¡VICTORIA!' : 'FIN DE LA PARTIDA', primary: items[0].onClick, grid: true, foot: 'Tiempo ' + mmss(playTime) + ' · Récord local ' + fmt(S.best) + ' pts', lines,
+      stats: [['OLEADA', G.wave], ['BAJAS', S.kills], ['PRECISIÓN', f.acc + '%'], ['MEJOR COMBO', S.maxCombo], ['DAÑO HECHO', fmt(G.stats.dealt)], ['DAÑO RECIBIDO', fmt(G.stats.taken)]], items };
+  }
+  function statsMenu() {
+    const b = G.stats.best, lines = G.stats.lines(playTime).map((t) => ({ t }));
+    if (b) lines.push({ t: 'Tu mejor partida: ' + fmt(b.score) + ' pts · oleada ' + b.wave + ' · rango ' + b.rank + ' · precisión ' + b.acc + '% · ' + b.date, cls: 'small' });
+    return { title: 'ESTADÍSTICAS', lines, items: [back] };
   }
 
+  /* ───── portada (PC): récord, top 10, logros y botones extra ───── */
+  function updateCover() {
+    const $ = (id) => document.getElementById(id), r = $('record'), P = G.progress, b = G.stats.best;
+    if (r) r.textContent = G.score.best ? 'RÉCORD LOCAL: ' + fmt(G.score.best) + ' pts · oleada ' + G.score.bestWave + (b ? ' · mejor partida rango ' + b.rank : '') : '';
+    const ach = $('achCount'); if (ach) ach.textContent = P.count() + ' / ' + ACHIEVEMENTS.length;
+    const ini = $('iniIn'); if (ini && document.activeElement !== ini) ini.value = G.settings.initials;
+    const tb = $('coverTop'); if (tb) { tb.innerHTML = ''; for (const m of Object.keys(MODES)) { const L = P.top[m] || [], d = document.createElement('div'); d.className = 'ctop'; const h = document.createElement('h3'); h.textContent = MODES[m]; d.appendChild(h); if (!L.length) { const p = document.createElement('p'); p.textContent = 'Sin partidas todavía'; d.appendChild(p); } L.slice(0, 5).forEach((e, i) => { const p = document.createElement('p'); p.innerHTML = '<b></b><span></span><em></em>'; p.children[0].textContent = (i + 1) + '. ' + e.n; p.children[1].textContent = fmt(e.s); p.children[2].textContent = 'oleada ' + e.w; d.appendChild(p); }); tb.appendChild(d); } }
+  }
+  G.updateCover = updateCover;
+  const openFromCover = (def) => { G.audio.init(); G.ui.showMenu(def); document.body.classList.add('covermenu'); };
+  const closeCoverMenu = () => { G.ui.hideMenu(); document.body.classList.remove('covermenu'); updateCover(); };
+  G.coverButtons = () => {
+    const $ = (id) => document.getElementById(id);
+    const wrap = (def) => ({ ...def, back: closeCoverMenu, items: (def.items || []).map((it) => it === back || it.label === 'VOLVER' ? { label: 'VOLVER', onClick: closeCoverMenu } : it) });
+    if ($('btnDemo')) $('btnDemo').onclick = () => openFromCover(wrap(demoMenu()));
+    if ($('btnAch')) $('btnAch').onclick = () => openFromCover(wrap(achievementsMenu()));
+    if ($('btnTop')) $('btnTop').onclick = () => openFromCover(wrap(topMenu()));
+    const ini = $('iniIn'); if (ini) { ini.value = G.settings.initials; ini.oninput = () => { ini.value = cleanIni(ini.value); if (ini.value) { G.settings.initials = ini.value; saveSettings(); } }; }
+  };
+
   /* ───── arranque PC / VR ───── */
-  G.startPC = async () => { G.audio.init(); cover.classList.add('gone'); G.newGame(); };
+  G.startPC = async () => { G.audio.init(); document.body.classList.remove('covermenu'); cover.classList.add('gone'); G.newGame(); };
   G.startVR = async () => {
     const note = document.getElementById('vrNote');
     try {
@@ -152,12 +262,13 @@ export function createGame(base) {
     } catch (e) { if (note) note.textContent = 'No se pudo iniciar VR: ' + (e && e.message ? e.message : e); console.warn(e); }
   };
   renderer.xr.addEventListener('sessionstart', () => {
-    cover.classList.add('gone'); G.ui.hideMenu(); G.weapons.mount(true); G.player.reset(); document.body.classList.add('invr');
-    if (G.state === 'menu') G.ui.showMenu(titleMenu()); else if (G.state === 'paused') G.ui.showMenu(pauseMenu());
+    const cur = G.ui.menu; cover.classList.add('gone'); document.body.classList.remove('covermenu'); G.weapons.mount(true); document.body.classList.add('invr');
+    if (G.state === 'menu') { G.ui.hideMenu(); G.player.reset(); G.ui.showMenu(titleMenu()); }           // (antes también reiniciaba la vida y las mejoras si entrabas a VR con una partida en pausa)
+    else if (G.state === 'paused') G.ui.showMenu(pauseMenu()); else if (cur) G.ui.showMenu(cur);
   });
   renderer.xr.addEventListener('sessionend', () => {
-    document.body.classList.remove('invr'); G.weapons.mount(false); camera.position.set(0, CFG.EYE_H, 0); camera.quaternion.identity(); camera.rotation.set(0, 0, 0); camera.fov = 75; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-    renderer.setSize(innerWidth, innerHeight); if (G.state === 'playing') G.pause(); else if (G.state === 'menu') { G.ui.hideMenu(); cover.classList.remove('gone'); } else if (G.ui.menu) G.ui.showMenu(G.ui.menu);
+    document.body.classList.remove('invr'); G.weapons.mount(false); rig.position.y = 0; camera.position.set(0, CFG.EYE_H, 0); camera.quaternion.identity(); camera.rotation.set(0, 0, 0); camera.fov = 75; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight); if (G.state === 'playing') G.pause(); else if (G.state === 'menu') { G.ui.hideMenu(); updateCover(); cover.classList.remove('gone'); } else if (G.ui.menu) G.ui.showMenu(G.ui.menu);
   });
   addEventListener('blur', () => { if (G.state === 'playing' && !renderer.xr.isPresenting && !G.noLockNeeded) G.pause(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'playing' && !renderer.xr.isPresenting && !G.noLockNeeded) G.pause(); });
@@ -170,7 +281,7 @@ export function createGame(base) {
       if (vr) { const H = G.input.hands[i]; if (H.present) { ph.setHand(i, H.pos, H.dir, H.vel, H.quat); throwV = H.vel; } }
       else if (i === 1) {
         camera.getWorldPosition(_p); camera.getWorldDirection(_d); _u.set(0.2, -0.17, -0.45); camera.localToWorld(_u);
-        ph.setHand(1, _u, _d, G.player.vel, camera.quaternion); throwV = _z.copy(_d).multiplyScalar(17).add(_p.set(G.player.vel.x, 1.9, G.player.vel.z));
+        ph.setHand(1, _u, _d, G.player.vel, camera.getWorldQuaternion(_q)); throwV = _z.copy(_d).multiplyScalar(17).add(_p.set(G.player.vel.x, 1.9, G.player.vel.z));
       }
       h.want = playing && !!s.grab[i];
       if (h.prop && (s.grabReleased[i] || !playing)) ph.throwFrom(i, playing && throwV ? throwV : _p.set(0, 0, 0));
@@ -189,7 +300,10 @@ export function createGame(base) {
     const s = G.input.poll(rdt), playing = G.state === 'playing', live = playing || G.state === 'dying';
     if (G.cine > 0) { G.cine -= rdt; if (G.cine <= 0 && G.state !== 'dying') G.timeScale = G.player.slow ? 0.38 : 1; }          // cámara lenta al caer el jefe
     const gdt = live ? rdt * G.timeScale : 0; if (live) G.time += gdt;
-    if (s.pause) { if (playing) G.pause(); else if (G.state === 'paused' && G.rtime - pausedAt > 0.4) G.resume(); }
+    if (s.pause) {                                                                                  // Esc / P / botón de pausa: en un submenú, regresa
+      if (G.ui.menuOpen && G.ui.stack.length) G.ui.back();
+      else if (playing) G.pause(); else if (G.state === 'paused' && G.rtime - pausedAt > 0.4) G.resume(); else if (G.ui.menu && G.ui.menu.back) G.ui.back();
+    }
     if (G.ui.menuOpen) G.ui.handleInput(s);
     const sg = G.state === 'playing' ? s : BLANK;
 
@@ -211,9 +325,9 @@ export function createGame(base) {
     G.ui.update(gdt, rdt, s);
   };
 
-  /* ───── bucle de dibujo + resolución dinámica en PC ───── */
+  /* ───── bucle de dibujo + resolución dinámica en PC + medidor de FPS ───── */
   const Q = renderer.userData && renderer.userData.quality || {}, prMax = Q.prMax || Math.min(window.devicePixelRatio || 1, 2);
-  let last = 0, acc = 0, nF = 0, pr = prMax;
+  let last = 0, acc = 0, nF = 0, pr = prMax, fT = 0, fN = 0;
   const applyPR = (v) => { pr = v; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); };
   /* Calidad (a elección del jugador, no cambia sola): ALTA = resolución completa + sombras suaves de 2048 · BAJA = sin sombras, resolución reducida y ajuste dinámico para ganar fluidez */
   G.setQuality = (q) => {
@@ -225,13 +339,16 @@ export function createGame(base) {
   G.frame = (tms) => {
     const now = tms / 1000, raw = last ? now - last : 0.016; last = now;
     G.tick(clamp(raw, 0, 0.05)); renderer.render(scene, camera);
+    if (G.settings.fps && raw < 1) {
+      fT += raw; fN++;
+      if (fT >= 0.5) { const inf = renderer.info.render, vr = renderer.xr.isPresenting, res = vr ? Math.round((+(params.get('vrscale') || CFG.VR_SCALE)) * 100) : Math.round(renderer.getPixelRatio() / (window.devicePixelRatio || 1) * 100); G.fpsText = Math.round(fN / fT) + ' FPS · ' + (1000 * fT / fN).toFixed(1) + ' ms · ' + inf.calls + ' llamadas · ' + Math.round(inf.triangles / 1000) + 'k triángulos · resolución ' + res + '%'; fT = 0; fN = 0; }
+    }
     if (G.settings.quality === 'baja' && !renderer.xr.isPresenting && G.state !== 'menu' && raw < 0.5) {   // solo en BAJA: resolución dinámica entre 0.5 y 0.9
       acc += raw; nF++; if (nF >= 40) { const avg = acc / nF; acc = 0; nF = 0; const np = avg > 0.021 ? Math.max(0.5, pr - 0.1) : avg < 0.0125 ? Math.min(Math.min(prMax, 0.9), pr + 0.05) : pr; if (Math.abs(np - pr) > 0.01) applyPR(np); }
     }
   };
   if (Q.lowStart) G.setQuality('baja');
 
-  // Resumen de ajustes iniciales en la portada
-  updateRecord();
+  updateCover();
   return G;
 }

@@ -34,6 +34,12 @@
           <button id="btnPC" class="btn primary" disabled><span>JUGAR EN PC</span><small>teclado y ratón</small></button>
           <button id="btnVR" class="btn vr" disabled><span>ENTRAR EN VR</span><small id="vrNote">Meta Quest 3 · WebXR</small></button>
         </div>
+        <div class="cta2">
+          <button id="btnDemo" class="btn2" title="Arranca directo en una oleada fuerte o contra un jefe">MODO DEMOSTRACIÓN</button>
+          <button id="btnAch" class="btn2">LOGROS <b id="achCount"></b></button>
+          <button id="btnTop" class="btn2">PUNTUACIONES</button>
+          <label class="ini">Iniciales <input id="iniIn" maxlength="3" spellcheck="false" autocomplete="off" /></label>
+        </div>
         <div class="loadrow"><div class="ld-bar"><i id="ldBar"></i></div><span id="ldMsg">Cargando escenario…</span></div>
         <p class="record" id="record"></p>
       </section>
@@ -63,6 +69,10 @@
             <li><kbd>Cuerpo</kbd><span>Camina en tu espacio: al llegar al límite aparece un campo azul</span></li>
             <li><kbd>Touch</kbd><span>Usa los controles Touch (el seguimiento de manos no es compatible)</span></li>
           </ul>
+        </article>
+        <article class="card wide">
+          <h2>Mejores puntuaciones · este navegador</h2>
+          <div id="coverTop" class="ctops"></div>
         </article>
         <article class="card wide">
           <h2>Cómo se juega</h2>
@@ -99,14 +109,16 @@
   <!-- ═════════ HUD (PC) ═════════ -->
   <div id="hud" class="hidden" aria-hidden="true">
     <div id="vig"></div>
-    <div id="dmgDir"><i></i></div>
+    <div id="flash"></div>
+    <div id="dmgDir"><div class="dd"><i></i></div><div class="dd"><i></i></div><div class="dd"><i></i></div><div class="dd"><i></i></div></div>
     <div id="hudTop">
       <div id="hudWave"><small>OLEADA</small><b id="hWave">1</b><span id="hLeft"></span></div>
       <div id="hudScore"><b id="hScore">0</b><div class="combo"><span id="hMult">×1</span><div class="cbar"><i id="hCombo"></i></div></div><small id="hBest"></small></div>
     </div>
-    <div id="bossBar" class="hidden"><span id="bbName">TITÁN</span><small id="bbSub"></small><div class="bar"><i id="bbHp"></i></div><div id="bbSh"><i></i><i></i><i></i><i></i></div></div>
+    <div id="bossBar" class="hidden"><div class="bbHead"><span id="bbName">TITÁN</span><em id="bbPhase">FASE 1</em></div><small id="bbSub"></small><div class="bbBar"><div class="seg"><i></i></div><div class="seg"><i></i></div><div class="seg"><i></i></div></div><div id="bbSh"></div></div>
     <div id="toast"><b></b><small></small></div>
     <div id="hint"></div>
+    <div id="demoTag" class="hidden">DEMO</div>
     <div id="crosshair"><i></i><i></i><i></i><i></i><b id="hitmark"></b></div>
     <div id="hudBL">
       <div class="meter hp"><i id="hHp"></i><i id="hSh" class="sh"></i><span id="hHpTxt">100</span></div>
@@ -120,7 +132,10 @@
     <canvas id="radar" width="176" height="176"></canvas>
   </div>
 
-  <!-- ═════════ MENÚ (pausa, mejoras, fin) ═════════ -->
+  <div id="ach"><b class="badge"></b><div><small>LOGRO DESBLOQUEADO</small><strong></strong><span></span></div></div>
+  <div id="fps" class="hidden"></div>
+
+  <!-- ═════════ MENÚ (pausa, mejoras, fin, ajustes, logros, puntuaciones) ═════════ -->
   <div id="menu" class="hidden"><div class="mpanel"><h2 id="mTitle"></h2><div id="mLines"></div><div id="mCards"></div><div id="mItems"></div><p id="mFoot"></p></div></div>
 
   <script type="module" src="main.js"></script>

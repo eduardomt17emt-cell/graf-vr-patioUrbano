@@ -160,7 +160,7 @@ export class FX {
     this.lightFlash(p, [1, 0.6, 0.25], 90 * scale, 0.35);
     if (p.y < 2.6) this.shockwave(p.x, p.z, 5.5 * scale, color[1] > 0.8 ? [0.5, 1, 0.7] : [Math.min(1, color[0] * 1.1), color[1] * 0.9 + 0.1, color[2] * 0.6 + 0.1], 0.35 + 0.28 * Math.min(scale, 2));
     this.chunks(p, Math.round(7 + 9 * Math.min(scale, 2)), scale, color);
-    this.shakeAmt = Math.max(this.shakeAmt, shake);
+    this.shakeAmt = Math.max(this.shakeAmt, shake); this.G.input.near(p, scale);
   }
 
   // escombros que salen despedidos: brasas (naranja vivo → ceniza) y trozos oscuros de metal
