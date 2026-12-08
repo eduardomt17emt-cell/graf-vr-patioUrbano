@@ -156,6 +156,17 @@ export class GameAudio {
     if (!this.rainG) { if (v <= 0.01) return; const s = c.createBufferSource(), f = c.createBiquadFilter(), f2 = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noiseBuf; s.loop = true; f.type = 'lowpass'; f.frequency.value = 2600; f2.type = 'highpass'; f2.frequency.value = 400; g.gain.value = 0; s.connect(f); f.connect(f2); f2.connect(g); g.connect(this.sfx); s.start(); this.rainG = g; }
     this.rainG.gain.setTargetAtTime(Math.max(0, v) * 0.22, c.currentTime, 0.4);
   }
+  // viento de la azotea: ruido filtrado con ráfagas lentas
+  wind(v) {
+    if (!this.ok) return; const c = this.ctx;
+    if (!this.windG) {
+      if (v <= 0.01) return; const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain(), lfo2 = c.createOscillator(), lg2 = c.createGain(), mod = c.createGain();
+      s.buffer = this.noiseBuf; s.loop = true; f.type = 'bandpass'; f.frequency.value = 480; f.Q.value = 0.8; lfo.frequency.value = 0.11; lg.gain.value = 230; lfo.connect(lg); lg.connect(f.frequency);
+      lfo2.frequency.value = 0.07; lg2.gain.value = 0.45; mod.gain.value = 0.6; lfo2.connect(lg2); lg2.connect(mod.gain);   // ráfagas: sube y baja el volumen
+      g.gain.value = 0; s.connect(f); f.connect(mod); mod.connect(g); g.connect(this.sfx); s.start(); lfo.start(); lfo2.start(); this.windG = g;
+    }
+    this.windG.gain.setTargetAtTime(Math.max(0, v) * 0.2, c.currentTime, 0.8);
+  }
   _tail(d, vol) {                              // cola reverberante para explosiones grandes
     if (!this.rev) return; const c = this.ctx, g = c.createGain(); g.gain.value = 0.5 * vol;
     const s = c.createBufferSource(), f = c.createBiquadFilter(), v = c.createGain(); s.buffer = this.noiseBuf; f.type = 'lowpass'; f.frequency.value = 700; v.gain.setValueAtTime(0.0001, c.currentTime); v.gain.linearRampToValueAtTime(0.3 * vol, c.currentTime + 0.05); v.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.7);

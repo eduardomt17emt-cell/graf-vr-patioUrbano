@@ -1,10 +1,10 @@
 // main.js — arranque: renderizador, escena, cámara, escenario y juego. Portada → PC o VR (Meta Quest 3).
 // Barra de carga con avance real, funcionamiento sin internet (PWA) y aviso de versión nueva.
 import * as THREE from 'three';
-import { CFG } from './js/config.js';
+import { CFG, ARENAS, ARENA, chooseArena } from './js/config.js';
 import { buildWorld } from './js/world.js';
 
-export const VERSION = '3.0.0';
+export const VERSION = '4.0.0';
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const canvas = $('scene');
@@ -33,6 +33,20 @@ const rig = new THREE.Group(); rig.name = 'rig_jugador'; rig.add(camera); scene.
 camera.position.set(0, CFG.EYE_H, 0); rig.position.set(CFG.START[0], 0, CFG.START[1]);
 
 addEventListener('resize', () => { if (renderer.xr.isPresenting) return; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+/* portada: elegir arena (se puede cambiar mientras carga: guarda la elección y recarga; solo se arma la elegida) */
+{
+  const sel = $('arenaSel'), desc = $('arenaDesc');
+  if (sel && desc) {
+    for (const a of ARENAS) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ar' + (a.id === ARENA.id ? ' on' : ''); b.textContent = a.name; b.setAttribute('aria-pressed', String(a.id === ARENA.id));
+      b.onmouseenter = b.onfocus = () => { desc.textContent = a.desc; }; b.onmouseleave = b.onblur = () => { desc.textContent = ARENA.desc; };
+      b.onclick = () => { if (a.id !== ARENA.id) { desc.textContent = 'Cargando ' + a.name + '…'; chooseArena(a.id); } };
+      sel.appendChild(b);
+    }
+    desc.textContent = ARENA.desc;
+  }
+}
 
 try {
   // el código del juego se descarga mientras bajan las texturas (en paralelo)

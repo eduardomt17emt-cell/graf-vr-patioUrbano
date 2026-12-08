@@ -91,17 +91,12 @@ export class Physics {
       }
     }
     // posiciones iniciales: las primeras rodean la cancha (diseño a mano); las demás se reparten por el resto de la arena (semilla fija)
-    const fixedPos = {
-      ball: [[0, 0.5, 6.6], [-2.4, 0.5, 2.5], [1.8, 0.5, -3.0], [6.4, 0.5, 5.0], [-3.6, 0.5, -1.2], [2.2, 0.5, 12.4], [-7.8, 0.5, -8.6], [5.0, 0.5, 7.6]],
-      crate: [[-8.6, 0.4, 4.0], [-8.6, 1.22, 4.0], [8.5, 0.4, -5.5], [8.5, 1.22, -5.5], [-6, 0.4, 11.5], [6.5, 0.4, 11.2], [-7, 0.4, -11], [7.5, 0.4, -11.5]],
-      barrel: [[-6.4, 0.48, 3.0], [6.3, 0.48, -3.4], [-5.6, 0.48, -9.6], [5.8, 0.48, 9.0], [0, 0.48, -9.5], [-1.5, 0.48, 12.6]],
-      cone: [[-2.5, 0.35, 11], [2.5, 0.35, 11], [-2.5, 0.35, -11], [2.5, 0.35, -11], [-7.6, 0.35, 0], [7.6, 0.35, 0]],
-    };
+    const fixedPos = LAYOUT.props || {};                                  // (cada arena trae las suyas; las que falten se reparten solas)
     const rng = seeded(31), taken = [];
     const spot = (minR, maxR, gap = 2.0) => {
       for (let k = 0; k < 160; k++) {
         const a = rng() * TAU, d = minR + rng() * (maxR - minR), x = Math.cos(a) * d, z = Math.sin(a) * d;
-        if (!world.isFree(x, z, 1.0) || Math.hypot(x, z - CFG.START[1]) < 4 || LAYOUT.movers.some((m) => Math.abs(z - m.z) < 1.8 && Math.abs(x - m.cx) < m.amp + 2.6) || taken.some((q) => Math.hypot(q[0] - x, q[1] - z) < gap)) continue;
+        if (!world.isFree(x, z, 1.0) || Math.hypot(x - CFG.START[0], z - CFG.START[1]) < 4 || (LAYOUT.movers || []).some((m) => Math.abs(z - m.z) < 1.8 && Math.abs(x - m.cx) < m.amp + 2.6) || taken.some((q) => Math.hypot(q[0] - x, q[1] - z) < gap)) continue;
         if (world.gates.some((g) => Math.hypot(g.x - x, g.z - z) < 8)) continue;
         taken.push([x, z]); return [x, z];
       }
@@ -120,9 +115,9 @@ export class Physics {
     this.movers = [];
     const ct = TX.makeContainer(); ct.repeat.set(3, 1);
     const moverGeo = new THREE.BoxGeometry(2.2, 0.85, 1.25);
-    this.moverMesh = new THREE.InstancedMesh(moverGeo, new THREE.MeshStandardMaterial({ map: ct, roughness: 0.55, metalness: 0.6 }), LAYOUT.movers.length); this.moverMesh.castShadow = this.moverMesh.receiveShadow = true;
-    this.moverMesh.setColorAt(0, new THREE.Color('#e0b020')); this.moverMesh.setColorAt(1, new THREE.Color('#e07a20')); this.moverMesh.setColorAt(2, new THREE.Color('#2a8fd0')); this.moverMesh.setColorAt(3, new THREE.Color('#c0392b')); this.moverMesh.setColorAt(4, new THREE.Color('#7a3dff')); this.moverMesh.setColorAt(5, new THREE.Color('#20b080')); scene.add(this.moverMesh);
-    const defs = LAYOUT.movers;
+    this.moverMesh = new THREE.InstancedMesh(moverGeo, new THREE.MeshStandardMaterial({ map: ct, roughness: 0.55, metalness: 0.6 }), (LAYOUT.movers || []).length); this.moverMesh.castShadow = this.moverMesh.receiveShadow = true;
+    const defs = LAYOUT.movers || [], MCOL = ['#e0b020', '#e07a20', '#2a8fd0', '#c0392b', '#7a3dff', '#20b080'];
+    defs.forEach((d, i) => this.moverMesh.setColorAt(i, new THREE.Color(d.c || MCOL[i % MCOL.length]))); scene.add(this.moverMesh);
     defs.forEach((d, i) => { const c = { k: 'b', x: d.cx, z: d.z, hx: 1.1, hz: 0.62, rot: 0, h: 0.85, dyn: true }; world.colliders.push(c); const b = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC, material: mx }); b.addShape(new CANNON.Box(new CANNON.Vec3(1.1, 0.425, 0.625))); b.position.set(d.cx, 0.425, d.z); w.addBody(b); this.movers.push({ ...d, c, body: b, x: d.cx, vx: 0 }); });
     this.mverts = new THREE.Vector3(); this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._p = new THREE.Vector3(); this._s = new THREE.Vector3(1, 1, 1); this._qi = new THREE.Quaternion();
     this.beacons = this.movers.map((m) => world.glow.add(m.x, 1.25, m.z, 1.1, 1.0, 0.6, 0.1, 1.0, 0, 0, 1.4));

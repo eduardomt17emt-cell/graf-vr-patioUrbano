@@ -441,3 +441,148 @@ export function makeBattery() {
   x.fillStyle = '#ffffff'; x.beginPath(); x.moveTo(140, 30); x.lineTo(92, 112); x.lineTo(126, 112); x.lineTo(110, 168); x.lineTo(166, 84); x.lineTo(132, 84); x.closePath(); x.fill();
   return tex(c, { wrap: true, aniso: 4 });
 }
+
+/* ───────────────────────── Pintura de piso: piezas comunes de las arenas nuevas ───────────────────────── */
+function floorKit(x, S, px, r, AR, K) {
+  const X = (m) => px / 2 + m * S, Z = (m) => px / 2 + m * S;
+  return {
+    X, Z,
+    stains(n, dark = [6, 8, 12]) {                                       // manchas de aceite / humedad
+      for (let i = 0; i < Math.round(n * K); i++) {
+        const cx = r.range(-AR, AR), cz = r.range(-AR, AR), rad = r.range(0.25, 1.6), a = r.range(0.1, 0.32), g = x.createRadialGradient(X(cx), Z(cz), 0, X(cx), Z(cz), rad * S);
+        g.addColorStop(0, `rgba(${dark},${a})`); g.addColorStop(0.6, `rgba(${dark},${a * 0.55})`); g.addColorStop(1, `rgba(${dark},0)`);
+        x.fillStyle = g; x.beginPath(); x.ellipse(X(cx), Z(cz), rad * S, rad * S * r.range(0.5, 1), r.range(0, 3), 0, TAU); x.fill();
+      }
+    },
+    gateLanes(gates) {                                                   // chevrones hacia el centro + franjas de peligro en el umbral
+      for (const g of gates) {
+        const A = g.a * Math.PI / 180, ux = Math.sin(A), uz = -Math.cos(A);
+        for (let k = 0; k < 4; k++) {
+          const rr = AR - 3.2 - k * 2.6; x.save(); x.translate(X(ux * rr), Z(uz * rr)); x.rotate(A + Math.PI);
+          x.strokeStyle = `rgba(255,205,60,${0.62 - k * 0.12})`; x.lineWidth = 0.34 * S; x.beginPath(); x.moveTo(-1.3 * S, 0.7 * S); x.lineTo(0, -0.5 * S); x.lineTo(1.3 * S, 0.7 * S); x.stroke(); x.restore();
+        }
+        x.save(); x.translate(X(ux * (AR - 1.1)), Z(uz * (AR - 1.1))); x.rotate(A + Math.PI); x.beginPath(); x.rect(-2.6 * S, -0.8 * S, 5.2 * S, 1.6 * S); x.clip();
+        for (let i = -14; i < 14; i++) { x.fillStyle = i % 2 ? 'rgba(232,184,30,0.8)' : 'rgba(14,14,16,0.8)'; x.save(); x.translate(i * 0.45 * S, -1.2 * S); x.rotate(-0.8); x.fillRect(0, 0, 0.45 * S, 3.4 * S); x.restore(); }
+        x.restore();
+      }
+    },
+    edge(col = 'rgba(232,184,30,0.7)') { x.strokeStyle = col; x.lineWidth = 0.14 * S; for (const rr of [AR - 0.8, AR - 0.5]) { x.beginPath(); x.arc(X(0), Z(0), rr * S, 0, TAU); x.stroke(); } },
+    text(t, cx, cz, size, col, rot = 0, weight = 900) { x.save(); x.translate(X(cx), Z(cz)); x.rotate(rot); x.fillStyle = col; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `${weight} ${size * S}px "Arial Black", Impact, "Segoe UI", sans-serif`; x.fillText(t, 0, 0); x.restore(); },
+    arrow(cx, cz, rot, col = 'rgba(235,235,240,0.55)', k = 1) {
+      x.save(); x.translate(X(cx), Z(cz)); x.rotate(rot); x.fillStyle = col; x.beginPath();
+      x.moveTo(0, -1.2 * S * k); x.lineTo(0.55 * S * k, -0.3 * S * k); x.lineTo(0.2 * S * k, -0.3 * S * k); x.lineTo(0.2 * S * k, 1.1 * S * k); x.lineTo(-0.2 * S * k, 1.1 * S * k); x.lineTo(-0.2 * S * k, -0.3 * S * k); x.lineTo(-0.55 * S * k, -0.3 * S * k); x.closePath(); x.fill(); x.restore();
+    },
+    hazard(cx, cz, w, h, rot = 0, a = 0.78) { x.save(); x.translate(X(cx), Z(cz)); x.rotate(rot); x.beginPath(); x.rect(-w / 2 * S, -h / 2 * S, w * S, h * S); x.clip(); for (let i = -60; i < 60; i++) { x.fillStyle = i % 2 ? `rgba(232,184,30,${a})` : `rgba(14,14,16,${a})`; x.save(); x.translate(i * 0.45 * S, -h * S); x.rotate(-0.8); x.fillRect(0, 0, 0.45 * S, (h + w) * 2 * S); x.restore(); } x.restore(); },
+    wear(n = 9000) {                                                     // desgaste: borra motas de la pintura + grietas
+      x.globalCompositeOperation = 'destination-out';
+      for (let i = 0; i < Math.round(n * K); i++) { const cx = r.range(-AR - 2, AR + 2), cz = r.range(-AR - 2, AR + 2), rad = r.range(0.02, 0.1) * (r() < 0.06 ? 5 : 1); x.fillStyle = `rgba(0,0,0,${r.range(0.25, 0.9)})`; x.beginPath(); x.ellipse(X(cx), Z(cz), rad * S, rad * S * r.range(0.4, 1), r.range(0, 3), 0, TAU); x.fill(); }
+      x.globalCompositeOperation = 'source-over'; x.strokeStyle = 'rgba(4,5,8,0.5)';
+      for (let i = 0; i < Math.round(40 * K); i++) { x.lineWidth = r.range(0.012, 0.035) * S; x.beginPath(); let cx = r.range(-AR, AR), cz = r.range(-AR, AR), a = r.range(0, TAU); x.moveTo(X(cx), Z(cz)); const len = r.int(8, 26); for (let k = 0; k < len; k++) { a += r.range(-0.7, 0.7); cx += Math.cos(a) * 0.22; cz += Math.sin(a) * 0.22; x.lineTo(X(cx), Z(cz)); } x.stroke(); }
+    },
+  };
+}
+
+/* ───────────────────────── Azotea: membrana del techo por paneles, helipuerto, pasillos de seguridad ───────────────────────── */
+export function makeRoofDecal(size, px, AR, { gates = [], helipad = [0, -4], walks = [], drains = [] } = {}) {
+  const [c, x] = mk(px, px), S = px / size, r = seeded(91), K = (AR / 21) ** 2, F = floorKit(x, S, px, r, AR, K), { X, Z } = F;
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  // paneles de membrana (tonos ligeramente distintos) con juntas
+  const P = 6.2; for (let i = -Math.ceil(AR / P) - 1; i <= Math.ceil(AR / P); i++) for (let j = -Math.ceil(AR / P) - 1; j <= Math.ceil(AR / P); j++) {
+    const v = r.range(-1, 1); x.fillStyle = v > 0 ? `rgba(220,226,236,${0.05 + v * 0.07})` : `rgba(8,10,14,${0.06 - v * 0.08})`; x.fillRect(X(i * P), Z(j * P), P * S, P * S);
+  }
+  x.strokeStyle = 'rgba(10,12,16,0.42)'; x.lineWidth = 0.06 * S;
+  for (let i = -Math.ceil(AR / P) - 1; i <= Math.ceil(AR / P) + 1; i++) { x.beginPath(); x.moveTo(X(i * P), Z(-AR - 3)); x.lineTo(X(i * P), Z(AR + 3)); x.moveTo(X(-AR - 3), Z(i * P)); x.lineTo(X(AR + 3), Z(i * P)); x.stroke(); }
+  F.stains(70, [14, 16, 20]);
+  // parches de impermeabilizante (negro brillante)
+  for (let i = 0; i < Math.round(9 * K); i++) { const cx = r.range(-AR + 4, AR - 4), cz = r.range(-AR + 4, AR - 4); x.fillStyle = `rgba(6,7,10,${r.range(0.3, 0.5)})`; x.save(); x.translate(X(cx), Z(cz)); x.rotate(r.range(-0.3, 0.3)); x.fillRect(-r.range(0.6, 1.8) * S, -r.range(0.5, 1.4) * S, r.range(1.2, 3.4) * S, r.range(1, 2.6) * S); x.restore(); }
+  // coladeras
+  for (const [cx, cz] of drains) { x.fillStyle = 'rgba(4,5,8,0.85)'; x.fillRect(X(cx - 0.35), Z(cz - 0.35), 0.7 * S, 0.7 * S); x.strokeStyle = 'rgba(120,126,136,0.7)'; x.lineWidth = 0.04 * S; for (let k = -2; k <= 2; k++) { x.beginPath(); x.moveTo(X(cx + k * 0.12), Z(cz - 0.3)); x.lineTo(X(cx + k * 0.12), Z(cz + 0.3)); x.stroke(); } }
+  // pasillos de seguridad (líneas amarillas discontinuas a ambos lados)
+  x.strokeStyle = 'rgba(240,196,40,0.6)'; x.lineWidth = 0.12 * S; x.setLineDash([1.2 * S, 0.8 * S]);
+  for (const [ax, az, bx, bz] of walks) { const l = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / l * 0.75, nz = (bx - ax) / l * 0.75; for (const k of [-1, 1]) { x.beginPath(); x.moveTo(X(ax + nx * k), Z(az + nz * k)); x.lineTo(X(bx + nx * k), Z(bz + nz * k)); x.stroke(); } }
+  x.setLineDash([]);
+  // helipuerto: círculo oscuro, anillo amarillo, círculo blanco, "H" y marcas de toque
+  const [hx, hz] = helipad;
+  x.fillStyle = 'rgba(30,48,44,0.72)'; x.beginPath(); x.arc(X(hx), Z(hz), 7.4 * S, 0, TAU); x.fill();
+  x.strokeStyle = 'rgba(244,200,40,0.9)'; x.lineWidth = 0.35 * S; x.beginPath(); x.arc(X(hx), Z(hz), 7.1 * S, 0, TAU); x.stroke();
+  x.strokeStyle = 'rgba(240,244,250,0.88)'; x.lineWidth = 0.3 * S; x.beginPath(); x.arc(X(hx), Z(hz), 4.6 * S, 0, TAU); x.stroke();
+  x.fillStyle = 'rgba(240,244,250,0.9)'; const hw = 1.25, hh = 2.1, bar = 0.42;
+  x.fillRect(X(hx - hw), Z(hz - hh), bar * S, 2 * hh * S); x.fillRect(X(hx + hw - bar), Z(hz - hh), bar * S, 2 * hh * S); x.fillRect(X(hx - hw), Z(hz - bar / 2), 2 * hw * S, bar * S);
+  F.text('6.0', hx + 5.6, hz - 5.6, 0.9, 'rgba(240,244,250,0.75)', Math.PI / 4);
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; F.hazard(hx + Math.sin(a) * 7.9, hz - Math.cos(a) * 7.9, 1.6, 0.5, -a, 0.6); }
+  // letrero pintado frente al inicio
+  F.text('AZOTEA · NIVEL 48', 0, 14.6, 1.05, 'rgba(240,244,255,0.55)');
+  F.text('PROHIBIDO ASOMARSE AL BORDE', 0, 15.9, 0.36, 'rgba(255,200,120,0.62)', 0, 700);
+  F.gateLanes(gates);
+  // borde: franja de peligro continua junto al pretil
+  x.lineWidth = 0.85 * S; x.strokeStyle = 'rgba(14,14,16,0.55)'; x.beginPath(); x.arc(X(0), Z(0), (AR - 0.25) * S, 0, TAU); x.stroke();     // (franjas con trazo punteado: mucho más rápido que rellenar tiras)
+  x.strokeStyle = 'rgba(232,184,30,0.6)'; x.setLineDash([0.55 * S, 0.55 * S]); x.beginPath(); x.arc(X(0), Z(0), (AR - 0.25) * S, 0, TAU); x.stroke(); x.setLineDash([]);
+  F.wear(7000);
+  return tex(c, { wrap: false, aniso: 16 });
+}
+
+/* ───────────────────────── Estacionamiento: cajones, carriles con flechas, logotipo "P", topes y franjas ───────────────────────── */
+export function makeParkingDecal(size, px, AR, { gates = [], stalls = [], lanes = [], bumps = [], logo = [0, -4] } = {}) {
+  const [c, x] = mk(px, px), S = px / size, r = seeded(63), K = (AR / 21) ** 2, F = floorKit(x, S, px, r, AR, K), { X, Z } = F;
+  x.lineCap = 'butt'; x.lineJoin = 'round';
+  F.stains(120);
+  x.strokeStyle = 'rgba(5,6,9,0.24)'; x.lineWidth = 0.32 * S;                       // huellas de llantas
+  for (let i = 0; i < Math.round(9 * K); i++) { x.beginPath(); let px2 = r.range(-AR + 3, AR - 3), pz = r.range(-AR + 3, AR - 3), a = r.range(0, TAU); const cur = r.range(-0.04, 0.04); x.moveTo(X(px2), Z(pz)); for (let k = 0; k < 40; k++) { a += cur; px2 += Math.cos(a) * 0.7; pz += Math.sin(a) * 0.7; x.lineTo(X(px2), Z(pz)); } x.stroke(); }
+  // cajones: líneas blancas con número; los de discapacidad en azul
+  x.strokeStyle = 'rgba(240,242,250,0.7)'; x.lineWidth = 0.12 * S;
+  stalls.forEach((s, i) => {
+    x.save(); x.translate(X(s.x), Z(s.z)); x.rotate(-s.rot);
+    if (s.blue) { x.fillStyle = 'rgba(30,90,190,0.55)'; x.fillRect(-1.3 * S, -2.6 * S, 2.6 * S, 5.2 * S); }
+    x.beginPath(); x.moveTo(-1.3 * S, -2.6 * S); x.lineTo(-1.3 * S, 2.6 * S); x.moveTo(1.3 * S, -2.6 * S); x.lineTo(1.3 * S, 2.6 * S); x.moveTo(-1.3 * S, -2.6 * S); x.lineTo(1.3 * S, -2.6 * S); x.stroke();   // cerrado al fondo
+    x.fillStyle = 'rgba(240,242,250,0.5)'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `800 ${0.5 * S}px "Segoe UI", Arial, sans-serif`; x.fillText(s.blue ? '♿' : String(100 + i), 0, -1.7 * S);
+    x.restore();
+  });
+  // carriles: línea central discontinua y flechas de sentido
+  for (const [ax, az, bx, bz] of lanes) {
+    x.strokeStyle = 'rgba(240,200,50,0.55)'; x.lineWidth = 0.13 * S; x.setLineDash([2.2 * S, 1.6 * S]); x.beginPath(); x.moveTo(X(ax), Z(az)); x.lineTo(X(bx), Z(bz)); x.stroke(); x.setLineDash([]);
+    const L = Math.hypot(bx - ax, bz - az), dirA = Math.atan2(bx - ax, -(bz - az)), nx = -(bz - az) / L, nz = (bx - ax) / L;
+    for (let t = 0.15; t < 0.9; t += 0.25) for (const k of [-1, 1]) F.arrow(ax + (bx - ax) * t + nx * 1.6 * k, az + (bz - az) * t + nz * 1.6 * k, k > 0 ? dirA : dirA + Math.PI);
+  }
+  for (const [cx, cz, rot] of bumps) F.hazard(cx, cz, 5.6, 0.55, rot, 0.7);                // topes
+  // logotipo central
+  const [lx, lz] = logo; x.fillStyle = 'rgba(30,90,190,0.62)'; x.beginPath(); x.arc(X(lx), Z(lz), 3.4 * S, 0, TAU); x.fill();
+  x.strokeStyle = 'rgba(240,244,250,0.75)'; x.lineWidth = 0.18 * S; x.beginPath(); x.arc(X(lx), Z(lz), 3.1 * S, 0, TAU); x.stroke();
+  F.text('P', lx, lz + 0.1, 4.2, 'rgba(240,244,250,0.88)');
+  F.text('NIVEL 5 · AZOTEA', 0, 15.2, 0.95, 'rgba(240,244,255,0.55)');
+  F.text('VELOCIDAD MÁXIMA 10 km/h', 0, 16.4, 0.36, 'rgba(255,200,120,0.62)', 0, 700);
+  F.gateLanes(gates); F.edge();
+  F.wear(9000);
+  return tex(c, { wrap: false, aniso: 16 });
+}
+
+/* ───────────────────────── Ciudad de noche vista desde arriba (calles con luces) ───────────────────────── */
+export function makeCityGround(px = 1024) {
+  const [c, x] = mk(px, px), r = seeded(808), B = px / 8;
+  x.fillStyle = '#05070c'; x.fillRect(0, 0, px, px);
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {                     // manzanas con techos y ventanas
+    const bx = i * B + B * 0.14, by = j * B + B * 0.14, bw = B * 0.72;
+    x.fillStyle = `rgb(${r.int(14, 26)},${r.int(16, 28)},${r.int(22, 36)})`; x.fillRect(bx, by, bw, bw);
+    for (let k = 0; k < 14; k++) { x.fillStyle = r() < 0.5 ? 'rgba(255,196,120,0.55)' : 'rgba(150,200,255,0.4)'; x.fillRect(bx + r() * bw, by + r() * bw, 2, 2); }
+  }
+  for (let i = 0; i <= 8; i++) {                                                 // calles: luces naranjas y faros
+    const p = i * B;
+    for (let t = 0; t < px; t += 9) { x.fillStyle = 'rgba(255,170,80,0.85)'; x.fillRect(p - 1, t, 2, 2); x.fillRect(t, p - 1, 2, 2); }
+    for (let k = 0; k < 10; k++) { const t = r() * px; x.fillStyle = r() < 0.5 ? 'rgba(255,250,230,0.9)' : 'rgba(255,60,50,0.9)'; x.fillRect(p + (r() < 0.5 ? -4 : 3), t, 2, 4); }
+  }
+  return tex(c, { wrap: true, aniso: 4 });
+}
+
+/* ───────────────────────── Fachada de estacionamiento (franjas de concreto con aberturas y tubos encendidos) ───────────────────────── */
+export function makeGarageFacade() {
+  const [c, x] = mk(512, 512), [e, y] = mk(512, 512), r = seeded(17);
+  x.fillStyle = '#7d828c'; x.fillRect(0, 0, 512, 512); y.fillStyle = '#000'; y.fillRect(0, 0, 512, 512);
+  for (let k = 0; k < 4; k++) {
+    const top = k * 128 + 30, h = 74;
+    x.fillStyle = '#0c0f15'; x.fillRect(0, top, 512, h);                         // abertura de cada nivel
+    for (let i = 0; i < 6; i++) { const cx = i * 86 + 20; x.fillStyle = '#6e737c'; x.fillRect(cx + 60, top, 14, h); }   // columnas
+    for (let i = 0; i < 5; i++) { if (r() < 0.75) { y.fillStyle = '#cfefff'; y.fillRect(i * 100 + r.int(10, 40), top + 6, 40, 3); } }   // tubos encendidos
+    for (let i = 0; i < 4; i++) { if (r() < 0.5) { x.fillStyle = ['#8c2b24', '#1f7d86', '#c9992a', '#dfe3ea'][r.int(0, 3)]; x.fillRect(i * 120 + r.int(0, 60), top + h - 22, 46, 18); } }   // autos
+  }
+  for (let i = 0; i < 2400; i++) { x.fillStyle = `rgba(0,0,0,${r.range(0.02, 0.1)})`; x.fillRect(r() * 512, r() * 512, 2, 2); }
+  return { map: tex(c, { wrap: true }), emissive: tex(e, { wrap: true }) };
+}

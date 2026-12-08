@@ -2,12 +2,12 @@
 // · Código (HTML, JS, CSS): primero la red, así siempre se juega la versión más nueva; sin conexión, la copia guardada.
 // · Texturas, cielo, música e iconos: primero la copia guardada (no cambian entre versiones).
 // · Una versión nueva se instala en segundo plano y la página ofrece recargar (nunca se fuerza a media partida).
-const VERSION = '3.0.0';
+const VERSION = '4.0.0';
 const CACHE = 'patio-urbano-' + VERSION;
 const CORE = [
   './', 'index.html', 'main.js', 'style.css', 'manifest.webmanifest',
   'assets/libs/three/three.module.min.js', 'assets/libs/three/addons/loaders/RGBELoader.js', 'assets/libs/three/addons/utils/BufferGeometryUtils.js', 'assets/libs/cannon-es.js',
-  ...['abilities', 'arsenal', 'atmos', 'audio', 'billboards', 'bolts', 'bosses', 'bossmoves', 'config', 'destruct', 'elites', 'enemies', 'enemies2', 'enemybase', 'events', 'fx', 'game', 'hudutil',
+  ...['abilities', 'arena_azotea', 'arena_estacionamiento', 'arena_patio', 'arenakit', 'arsenal', 'atmos', 'audio', 'billboards', 'bolts', 'bosses', 'bossmoves', 'config', 'destruct', 'elites', 'enemies', 'enemies2', 'enemybase', 'events', 'fx', 'game', 'hudutil',
     'input', 'music', 'physics', 'pickups', 'player', 'progress', 'score', 'sky', 'stats', 'streaks', 'textures', 'ui', 'upgrades', 'util', 'vrui', 'waves', 'weapons', 'world'].map((n) => 'js/' + n + '.js'),
 ];
 const ASSETS = [

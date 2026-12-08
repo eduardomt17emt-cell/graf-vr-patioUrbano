@@ -2,6 +2,7 @@
 // Mismo estilo que enemies.js: un solo material con paleta, geometría fusionada y pocas llamadas de dibujo.
 import * as THREE from 'three';
 import { clamp, damp, lerp, R, TAU } from './util.js';
+import { CFG } from './config.js';
 import { Enemy, merge, bx, cy, sp, tor, cn, oc, ico, mirror, lazy, hpScale, rod } from './enemybase.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _t = new THREE.Vector3();
@@ -286,7 +287,7 @@ class Sniper extends Enemy {
   }
   muzzle(out) { this.head.updateWorldMatrix(true, false); return out.set(0, 0, -2.45).applyMatrix4(this.head.matrixWorld); }
   relocate() {
-    const G = this.G, [x, z] = G.world.randomSpot(28, 46, 1.2, G.head, 14), P = this.group.position; G.fx.beam(P.x, 0, P.z, P.x, 14, P.z, 0.3, [1, 0.3, 0.2], 0.5, 1); P.x = x; P.z = z; G.fx.ring(_v.set(x, 0.3, z), 0.4, 3, [1, 0.3, 0.2], 0.6);
+    const G = this.G, top = CFG.ARENA_R - 5, [x, z] = G.world.randomSpot(Math.min(28, top - 10), Math.min(46, top), 1.2, G.head, 14), P = this.group.position; G.fx.beam(P.x, 0, P.z, P.x, 14, P.z, 0.3, [1, 0.3, 0.2], 0.5, 1); P.x = x; P.z = z; G.fx.ring(_v.set(x, 0.3, z), 0.4, 3, [1, 0.3, 0.2], 0.6);
   }
   deathFx(p) { const G = this.G; G.fx.explosion(p, 1.5, { shake: 0.3 }); G.fx.sparks(p, 30, { speed: 8, color: [1, 0.4, 0.2], size: 0.08, life: 0.9, grav: 9 }); G.fx.ring(p, 0.6, 6, [1, 0.4, 0.2], 0.5); G.fx.chunks(_v.copy(p), 6, 0.9, [0.6, 0.3, 0.25]); }
   onDeath() { this.hideGlow(); }

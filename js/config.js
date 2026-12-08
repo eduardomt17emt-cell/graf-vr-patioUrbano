@@ -1,8 +1,8 @@
 // config.js — parámetros de ajuste del juego (todo en un solo lugar)
 export const CFG = {
   // Escenario
-  ARENA_R: 52.0,            // radio del cilindro invisible que limita al jugador (m)
-  WALL_R: 53.4,             // radio del muro visible del patio
+  ARENA_R: 52.0,            // radio del cilindro invisible que limita al jugador (m) · lo fija la arena elegida (abajo)
+  WALL_R: 53.4,             // radio del muro visible
   PLAYER_R: 0.32,
   EYE_H: 1.65,              // altura de ojos en modo PC
   START: [0, 8.0],          // (x, z) de inicio del jugador
@@ -37,12 +37,28 @@ export const CFG = {
   MAX_ENEMIES: 26,
 };
 
-// Posición de las 6 puertas de aparición (ángulo desde el norte, radio)
-export const GATES = [
-  { a: 0,    r: 49.6 },
-  { a: -68,  r: 49.6 },
-  { a: 68,   r: 49.6 },
-  { a: -138, r: 49.6 },
-  { a: 138,  r: 49.6 },
-  { a: 180,  r: 49.6 },
+// Arenas: se elige al empezar. Cada una trae su tamaño (radio del cilindro invisible), el muro, el punto de inicio
+// y sus 6 puertas de aparición (ángulo desde el norte, radio). Solo se construye (y se descarga) la elegida.
+export const ARENAS = [
+  { id: 'patio', name: 'PATIO URBANO', short: 'PATIO', desc: 'Patio de contenedores con cancha, autos y edificios alrededor.', R: 52, WALL_R: 53.4, START: [0, 8],
+    gates: [[0, 49.6], [-68, 49.6], [68, 49.6], [-138, 49.6], [138, 49.6], [180, 49.6]] },
+  { id: 'azotea', name: 'AZOTEA', short: 'AZOTEA', desc: 'Techo de un rascacielos: bordes al vacío, aires acondicionados, helipuerto y viento.', R: 40, WALL_R: 41.2, START: [0, 9],
+    gates: [[0, 37.6], [-62, 37.6], [62, 37.6], [-124, 37.6], [124, 37.6], [180, 37.6]] },
+  { id: 'estacionamiento', name: 'ESTACIONAMIENTO', short: 'ESTAC.', desc: 'Último piso de un estacionamiento: columnas, rampas y luz de tubos.', R: 46, WALL_R: 47.4, START: [0, 3],
+    gates: [[-90, 43.6], [90, 43.6], [-30, 43.6], [30, 43.6], [-150, 43.6], [150, 43.6]] },
 ];
+export const ARENA_KEY = 'patioUrbanoVR_arena';
+function pickArena() {
+  let id = null;
+  try { id = new URLSearchParams(location.search).get('arena') || localStorage.getItem(ARENA_KEY); } catch (e) { /* sin navegador */ }
+  return ARENAS.find((a) => a.id === id) || ARENAS[0];
+}
+export const ARENA = pickArena();
+Object.assign(CFG, { ARENA_R: ARENA.R, WALL_R: ARENA.WALL_R, START: ARENA.START });
+// Posición de las 6 puertas de aparición de la arena elegida
+export const GATES = ARENA.gates.map(([a, r]) => ({ a, r }));
+// cambiar de arena: se guarda y se recarga la página (solo se arma la arena elegida)
+export function chooseArena(id) {
+  try { localStorage.setItem(ARENA_KEY, id); } catch (e) { /* sin almacenamiento */ }
+  const u = new URL(location.href); u.searchParams.set('arena', id); location.replace(u.toString());
+}

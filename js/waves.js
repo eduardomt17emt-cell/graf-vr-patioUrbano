@@ -72,7 +72,7 @@ export class Waves {
     const tod = todFor(n), A = G.atmos, prevTod = A.want; A.setTime(tod); let wr = 0, wf = 0;
     if (!ev && n % 5 && n >= 6 && G.settings.weather) { const r = Math.random(); if (r < 0.22) wr = 0.45; else if (r < 0.36) wf = 1; }
     this.weatherRain = wr; if (ev !== 'storm') A.setRain(wr); A.setFog(wf);
-    const msg = tod !== prevTod && n > 1 ? { night: 'Cae la noche sobre el patio', deep: 'Noche cerrada: hay menos luz', dawn: 'Se acerca la madrugada', dusk: 'Atardece otra vez' }[tod] : '';
+    const msg = tod !== prevTod && n > 1 ? { night: 'Cae la noche sobre la ciudad', deep: 'Noche cerrada: hay menos luz', dawn: 'Se acerca la madrugada', dusk: 'Atardece otra vez' }[tod] : '';
     if (!ev && (msg || wr || wf)) setTimeout(() => { if (G.wave === n && G.state === 'playing') G.ui.hint([msg, wr ? 'Empieza a llover' : '', wf ? 'Niebla: poca visibilidad' : ''].filter(Boolean).join(' · '), 4); }, 2700);
     G.ui.toast('OLEADA ' + n, 2.2, this.bossWave ? '¡Jefe en camino!' + (n > FINAL_WAVE ? ' · más fuerte' : '') : ev ? 'Evento: ' + EVENTS[ev].name : n === FINAL_WAVE ? 'Última oleada' : n > FINAL_WAVE ? 'Modo infinito · puntos ×' + G.scoreMultE.toFixed(1) : '');
     const H = {
@@ -96,7 +96,7 @@ export class Waves {
   turretSpot() {
     const G = this.G; let best = null;
     for (let k = 0; k < 8; k++) {
-      const [x, z] = G.world.randomSpot(11, 26, 0.9, G.head, 10); let ok = true;
+      const [x, z] = G.world.randomSpot(11, Math.min(26, CFG.ARENA_R - 10), 0.9, G.head, 10); let ok = true;
       for (const e of G.enemies.list) if (e.type === 'turret' && Math.hypot(e.group.position.x - x, e.group.position.z - z) < 9) ok = false;
       if (ok) return [x, z]; best = [x, z];
     }
@@ -118,8 +118,9 @@ export class Waves {
     const G = this.G;
     if (type === 'boss') return G.enemies.spawn('boss', 0, bossFor(G.wave));
     if (type === 'turret') { const [x, z] = this.turretSpot(); return G.enemies.spawn('turret', 0, { x, z }); }
-    if (type === 'sniper') return G.enemies.spawn('sniper', 0, { at: this.farSpot('sniper', 32, 46) });
-    if (type === 'artillery') return G.enemies.spawn('artillery', 0, { at: this.farSpot('artillery', 28, 44) });
+    const k = CFG.ARENA_R / 52, top = CFG.ARENA_R - 5;                                                       // (distancias según el tamaño de la arena)
+    if (type === 'sniper') return G.enemies.spawn('sniper', 0, { at: this.farSpot('sniper', Math.min(32 * k, top - 8), Math.min(46, top)) });
+    if (type === 'artillery') return G.enemies.spawn('artillery', 0, { at: this.farSpot('artillery', Math.min(28 * k, top - 10), Math.min(44, top - 1)) });
     if (G.events.wantsPod(type)) { G.events.queuePod(type); return null; }                                    // CÁPSULAS: llegan del cielo
     if (G.events.cur === 'blitz') return G.enemies.spawn(type, this.pickGate(), { weak: true, quiet: Math.random() < 0.6 });
     return G.enemies.spawn(type, this.pickGate(), { elite: this.eliteFor(type) });

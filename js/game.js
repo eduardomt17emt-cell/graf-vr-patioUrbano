@@ -1,7 +1,7 @@
 // game.js — motor del juego: crea todos los módulos, maneja los estados (menú, jugando, pausa, mejoras, fin),
 // el bucle principal, el arranque en PC / VR (Meta Quest 3), los menús, los ajustes y el modo demostración.
 import * as THREE from 'three';
-import { CFG } from './config.js';
+import { CFG, ARENAS, ARENA, chooseArena } from './config.js';
 import { clamp, R } from './util.js';
 import { FX } from './fx.js';
 import { Physics } from './physics.js';
@@ -166,6 +166,7 @@ export function createGame(base) {
     a.push(vol('volume', 'Volumen'), vol('music', 'Música'), vol('sfx', 'Efectos'));
     a.push({ label: () => 'Música de combate  ' + (S.musicMode === 'cancion' ? 'CANCIÓN' : 'DINÁMICA'), onClick: () => { S.musicMode = S.musicMode === 'cancion' ? 'dinamica' : 'cancion'; G.audio.dynMode = S.musicMode !== 'cancion'; G.audio.setMusic(G.audio.musicWant, 1.0); saveSettings(); } });
     a.push({ label: () => 'Vibración  ' + (S.haptics >= 1 ? '100%' : S.haptics > 0 ? '50%' : 'NO'), onClick: () => { S.haptics = S.haptics >= 1 ? 0.5 : S.haptics > 0 ? 0 : 1; saveSettings(); G.input.hapticBoth(0.6, 80); } });
+    a.push({ label: 'ARENA: ' + ARENA.short + '…', onClick: () => G.ui.push(arenaMenu()) });
     if (!vrOn()) a.push({ label: 'CONTROLES Y MANDO…', onClick: () => G.ui.push(controlsMenu()) });
     a.push({ label: () => 'GRÁFICOS…  ' + ({ alta: 'ALTA', baja: 'BAJA', personal: 'PERSONAL' }[S.quality]), onClick: () => G.ui.push(gfxMenu()) });
     a.push({ label: () => 'Medidor de FPS  ' + (S.fps ? 'SÍ' : 'NO') + (vrOn() ? '' : '  (F3)'), onClick: () => G.toggleFps() });
@@ -255,18 +256,24 @@ export function createGame(base) {
   }
   function topMenu(mode = 'normal', hl = null) {
     let m = mode; const modes = Object.keys(MODES);
-    const rows = () => { const L = G.progress.top[m] || []; return { cols: [{ t: '#', w: 50 }, { t: 'NOMBRE', w: 140 }, { t: 'PUNTAJE', w: 210, a: 'right' }, { t: 'OLEADA', w: 130, a: 'center' }, { t: 'RANGO', w: 110, a: 'center' }, { t: 'FECHA', w: 200, a: 'right' }],
-      data: L.map((e, i) => [i + 1, e.n, fmt(e.s), e.w, e.r || '-', e.d || '']), hl: hl && hl.mode === m ? L.indexOf(hl.e) : -1, empty: 'Todavía no hay partidas en este modo' }; };
+    const rows = () => { const L = G.progress.top[m] || []; return { cols: [{ t: '#', w: 50 }, { t: 'NOMBRE', w: 130 }, { t: 'PUNTAJE', w: 180, a: 'right' }, { t: 'OLEADA', w: 120, a: 'center' }, { t: 'RANGO', w: 100, a: 'center' }, { t: 'ARENA', w: 140, a: 'center' }, { t: 'FECHA', w: 170, a: 'right' }],
+      data: L.map((e, i) => [i + 1, e.n, fmt(e.s), e.w, e.r || '-', e.a || 'PATIO', e.d || '']), hl: hl && hl.mode === m ? L.indexOf(hl.e) : -1, empty: 'Todavía no hay partidas en este modo' }; };
     return { title: 'PUNTUACIONES', rows, items: [{ label: () => 'Modo  ' + MODES[m], dec: () => { m = cyc(modes, m, -1); }, inc: () => { m = cyc(modes, m, 1); } }, back], lines: [{ t: 'Top 10 guardado en este navegador', cls: 'small' }] };
   }
   function demoMenu() {
     return { title: 'DEMOSTRACIÓN', grid: true, lines: [{ t: 'Arranca directo en una oleada fuerte o contra un jefe, con mejoras ya puestas. No cuenta para récords ni logros.', cls: 'small' }],
       items: [...DEMOS.map((d) => ({ label: d.label, onClick: () => G.startDemo(d) })), back] };
   }
-  G.menus = { settingsMenu, achievementsMenu, topMenu, demoMenu };
+  // elegir arena: se guarda y se recarga (solo se construye la elegida); en VR, después hay que volver a entrar
+  function arenaMenu() {
+    return { title: 'ARENA', grid: false,
+      lines: [...ARENAS.map((a) => ({ t: a.name + ': ' + a.desc, cls: 'small' })), { t: 'Cambiar de arena recarga el juego' + (vrOn() ? ' y sale de VR: luego pulsa otra vez ENTRAR EN VR.' : '.'), cls: 'small warn' }],
+      items: [...ARENAS.map((a) => ({ label: (a.id === ARENA.id ? '✓  ' : '') + a.name, primary: a.id === ARENA.id, onClick: () => { if (a.id === ARENA.id) G.ui.back(); else { G.ui.toast('CARGANDO ' + a.name, 3); chooseArena(a.id); } } })), back], foot: vrOn() ? 'Y para volver' : 'Esc para volver' };
+  }
+  G.menus = { settingsMenu, achievementsMenu, topMenu, demoMenu, arenaMenu };
   function pauseMenu() {
     const up = Object.entries(G.upgrades).filter(([, n]) => n > 0).map(([id, n]) => BY_ID[id].title + (n > 1 ? ' ×' + n : '')).join(' · ');
-    return { title: 'PAUSA', lines: ['Oleada ' + G.wave + ' · ' + fmt(G.score.value) + ' pts' + (G.demo ? ' · DEMO' : ''), ...(up ? [{ t: 'Mejoras: ' + up, cls: 'small' }] : [])], primary: () => G.resume(), foot: vrOn() ? (G.settings.lefty ? 'Botón B para continuar' : 'Botón Y para continuar') : 'P o Esc para continuar',
+    return { title: 'PAUSA', lines: ['Oleada ' + G.wave + ' · ' + fmt(G.score.value) + ' pts · ' + ARENA.name + (G.demo ? ' · DEMO' : ''), ...(up ? [{ t: 'Mejoras: ' + up, cls: 'small' }] : [])], primary: () => G.resume(), foot: vrOn() ? (G.settings.lefty ? 'Botón B para continuar' : 'Botón Y para continuar') : 'P o Esc para continuar',
       items: [{ label: 'CONTINUAR', primary: true, onClick: () => G.resume() }, { label: 'AJUSTES', onClick: () => G.ui.push(settingsMenu()) }, { label: 'LOGROS', onClick: () => G.ui.push(achievementsMenu()) },
         { label: 'PUNTUACIONES', onClick: () => G.ui.push(topMenu(G.endless ? 'infinito' : 'normal')) }, { label: 'REINICIAR PARTIDA', onClick: () => G.newGame() }, { label: 'SALIR AL MENÚ', onClick: () => G.toMenu() }] };
   }
@@ -274,7 +281,7 @@ export function createGame(base) {
     const L = G.settings.lefty;
     return { title: 'PATIO URBANO VR', lines: [{ t: 'ASALTO NOCTURNO', cls: 'big' }, 'Gatillo: disparar · Grip: jalar, agarrar y lanzar objetos', L ? 'Palanca der.: moverte · Palanca izq.: girar' : 'Palanca izq.: moverte · Palanca der.: girar',
       L ? 'X: esquivar · Y: tiempo bala · A: ventilar · B: pausa' : 'A: esquivar · B: tiempo bala · X: ventilar · Y: pausa', G.score.best ? 'Récord local: ' + fmt(G.score.best) + ' pts' : ''],
-      primary: () => G.newGame(), grid: true, items: [{ label: 'COMENZAR', primary: true, onClick: () => G.newGame() }, { label: 'DEMOSTRACIÓN', onClick: () => G.ui.push(demoMenu()) },
+      primary: () => G.newGame(), grid: true, items: [{ label: 'COMENZAR', primary: true, onClick: () => G.newGame() }, { label: 'DEMOSTRACIÓN', onClick: () => G.ui.push(demoMenu()) }, { label: 'ARENA: ' + ARENA.short, onClick: () => G.ui.push(arenaMenu()) },
         { label: () => 'LOGROS  ' + G.progress.count() + '/' + ACHIEVEMENTS.length, onClick: () => G.ui.push(achievementsMenu()) }, { label: 'PUNTUACIONES', onClick: () => G.ui.push(topMenu()) },
         { label: 'AJUSTES', onClick: () => G.ui.push(settingsMenu()) }, { label: 'SALIR DE VR', onClick: () => { const s = renderer.xr.getSession(); if (s) s.end(); } }] };
   }
@@ -282,7 +289,7 @@ export function createGame(base) {
   function finishRun(win) {
     if (endCache) return endCache; const P = G.player, S = G.score, rank = S.rank(win), mode = G.endless ? 'infinito' : 'normal';
     newRecord = G.demo ? false : S.commit(G.wave); const acc = P.stats.shots ? Math.round(100 * P.stats.hits / P.stats.shots) : 0;
-    const e = { n: G.settings.initials, s: Math.round(S.value), w: G.wave, r: rank, d: new Date().toLocaleDateString('es-MX') }, pos = G.progress.submit(mode, e); lastEntry = pos ? { mode, e } : null;
+    const e = { n: G.settings.initials, s: Math.round(S.value), w: G.wave, r: rank, d: new Date().toLocaleDateString('es-MX'), a: ARENA.short }, pos = G.progress.submit(mode, e); lastEntry = pos ? { mode, e } : null;
     const best = G.demo ? false : G.stats.commitBest({ score: Math.round(S.value), wave: G.wave, rank, acc, kills: S.kills, combo: S.maxCombo, time: Math.round(playTime), mode, date: e.d });
     G.progress.onRunEnd(win, rank);
     return (endCache = { rank, acc, pos, mode, best });
@@ -290,6 +297,7 @@ export function createGame(base) {
   function endMenu(win) {
     const S = G.score, f = finishRun(win), cp = G.checkpoint, can = !win && cp && cp.wave >= 2;
     const lines = [{ t: f.rank, cls: 'rank' }, { t: 'PUNTAJE  ' + fmt(S.value) + (G.endless ? '  ·  INFINITO (mejor oleada ' + Math.max(S.bestInf, G.wave) + ')' : ''), cls: 'big' }, newRecord ? '¡NUEVO RÉCORD!' + (f.pos ? ' · #' + f.pos + ' del top 10 (' + MODES[f.mode] + ')' : '') : f.pos ? 'Entraste al top 10: puesto #' + f.pos + ' (' + MODES[f.mode] + ')' : (win ? 'Derrotaste al Leviatán y aseguraste el patio.' : 'Llegaste a la oleada ' + G.wave + '.')];
+    lines.push({ t: 'Arena: ' + ARENA.name, cls: 'small' });
     if (G.demo) lines.push({ t: 'Modo demostración: no cuenta para récords ni logros.', cls: 'small' });
     if (can) lines.push({ t: 'Puedes continuar desde el inicio de la oleada ' + cp.wave + ' con las mejoras que tenías en ese momento (tu puntaje vuelve al de entonces).', cls: 'small' });
     const items = win ? [{ label: 'SEGUIR (MODO INFINITO)', primary: true, onClick: () => G.keepPlaying() }, { label: 'TERMINAR', onClick: () => G.toMenu() }]
@@ -371,8 +379,8 @@ export function createGame(base) {
 
   /* ───── cámara del menú (órbita lenta alrededor del patio) ───── */
   function menuCamera(t) {
-    const a = t * 0.05, r = 25; rig.position.set(Math.sin(a) * r, 0, Math.cos(a) * r); rig.rotation.set(0, Math.atan2(rig.position.x, rig.position.z), 0);
-    camera.position.set(0, 4.8 + Math.sin(t * 0.2) * 0.4, 0); camera.rotation.set(0.04, 0, 0);
+    const a = t * 0.05, r = CFG.ARENA_R * 0.48; rig.position.set(Math.sin(a) * r, 0, Math.cos(a) * r); rig.rotation.set(0, Math.atan2(rig.position.x, rig.position.z), 0);
+    camera.position.set(0, 5.2 + Math.sin(t * 0.2) * 0.4, 0); camera.rotation.set(0.04, 0, 0);
   }
 
   /* ───── un paso de lógica (sin dibujar) ───── */
@@ -407,6 +415,7 @@ export function createGame(base) {
     camera.getWorldDirection(_d); _u.set(0, 1, 0).applyQuaternion(camera.getWorldQuaternion(_q)); G.audio.listener(G.head, _d, _u);
     G.ui.update(gdt, rdt, s);
     musicTick(rdt);
+    if (G.world.wind) G.audio.wind(G.state === 'menu' ? 0.35 : G.state === 'paused' ? 0.18 : 0.55);         // azotea: viento constante con ráfagas
   };
   // música dinámica: más capas con más enemigos, jefe, eventos o poca vida; las fases del jefe aceleran el tempo
   function musicTick(rdt) {

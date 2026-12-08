@@ -31,14 +31,15 @@ export class Destruct {
     const W = this.G.world, ph = this.G.physics;
     for (const car of this.cars) {
       car.hp = CAR_HP; car.state = 'ok'; car.smokeT = 0; car.fire = 0; car.mesh.visible = true; W.carGlass.setMatrixAt(car.i, car.glassM); this.husk.setMatrixAt(car.i, ZERO);
+      if (car.lights) for (const gi of car.lights) W.glow.setAlpha(gi, 0.6);                              // faros encendidos otra vez
       Object.assign(car.col, car.col0); this.reshape(car.col);
     }
-    W.carGlass.instanceMatrix.needsUpdate = true; this.husk.instanceMatrix.needsUpdate = true;
+    if (W.carGlass) W.carGlass.instanceMatrix.needsUpdate = true; this.husk.instanceMatrix.needsUpdate = true;
     for (const pn of this.panes) {
       pn.hp = PANE_HP; if (pn.broken) { pn.broken = false; W.colliders.push(pn.col); if (pn.col.body && ph) ph.w.addBody(pn.col.body); }
       W.paneMesh.setMatrixAt(pn.i, pn.m);
     }
-    W.paneMesh.instanceMatrix.needsUpdate = true;
+    if (W.paneMesh) W.paneMesh.instanceMatrix.needsUpdate = true;
   }
   // ajusta el cuerpo de física (cannon) a la nueva caja de colisión
   reshape(c) { const b = c.body; if (!b || !b.shapes[0] || !b.shapes[0].halfExtents) return; b.shapes[0].halfExtents.set(c.hx, c.h / 2, c.hz); b.shapes[0].updateConvexPolyhedronRepresentation(); b.shapes[0].updateBoundingSphereRadius(); b.updateBoundingRadius(); b.position.y = c.h / 2; b.aabbNeedsUpdate = true; }
@@ -57,6 +58,7 @@ export class Destruct {
   explodeCar(car) {
     const G = this.G, W = G.world, c = car.col; if (car.state === 'dead') return; if (car.state === 'ok') this.crackCar(car); car.state = 'dead'; car.fire = 10;
     car.mesh.visible = false; _m.makeRotationY(car.rot).setPosition(car.x, 0, car.z); this.husk.setMatrixAt(car.i, _m); this.husk.instanceMatrix.needsUpdate = true;
+    if (car.lights) for (const gi of car.lights) W.glow.setAlpha(gi, 0);                                // un casco quemado no tiene faros
     c.hx = 0.9; c.hz = 2.02; c.h = 0.95; this.reshape(c);                                               // queda un casco bajo: sigue siendo cobertura
     _v.set(car.x, 0.9, car.z); const ps = G.srcE; G.srcE = CAR_SRC; G.physics.explode(_v, 6.5, 150, { big: true, playerScale: 0.8 }); G.srcE = ps;
     G.fx.explosion(_v.set(car.x, 1.4, car.z), 1.4, { shake: 0.6 }); G.fx.shockwave(car.x, car.z, 8, [1, 0.55, 0.2], 0.6); G.fx.chunks(_v, 14, 1.4, [1, 0.5, 0.2]);
