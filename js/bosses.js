@@ -28,7 +28,7 @@ class BossBase extends Enemy {
     const HARD = { 'TITÁN': [1.45, 1.35, 1.28], 'GOLIAT': [1.4, 1.3, 1.25], 'MATRIARCA': [1.45, 1.3, 1.25] }[cfg.title]; this.tempo = 1; if (HARD) { this.k *= HARD[0]; this.dm *= HARD[1]; this.tempo = HARD[2]; }
     Object.assign(this, { title: cfg.title, subtitle: cfg.subtitle, accent: cfg.accent, accent2: cfg.accent2, rgb: cfg.rgb, deathColor: cfg.rgb, rageText: cfg.rage, openText: cfg.open });
     this.maxHp = this.hp = Math.round(cfg.hp * this.k); this.score = cfg.score * this.tier; this.armor = 1; this.parts = []; this.shieldLeak = 1; this.phase = 1; this.atk = 3; this.pat = 0; this.hittable = false; this.hz = new Hazards(M.G, this); this.q = [];
-    M.G.ui.toast(cfg.title, 2.6, cfg.subtitle); M.G.audio.play('boss');
+    M.G.ui.bossIntro(this); M.G.audio.play('boss');
   }
   addPart(r, hp, label = 'ESCUDO') { const p = { i: this.parts.length, hp, max: hp, dead: false, c: new THREE.Vector3(), r, m: null, gi: this.M.allocGlow(), label }; this.parts.push(p); return p; }
   alive() { let n = 0; for (const p of this.parts) if (!p.dead) n++; return n; }

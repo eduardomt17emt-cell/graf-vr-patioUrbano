@@ -170,8 +170,8 @@ export class VRUI {
   drawWrist() {
     const G = this.G, c = this.wr.c, P = G.player, S = G.score; c.clearRect(0, 0, 512, 400);
     c.fillStyle = 'rgba(6,12,28,.88)'; roundRect(c, 3, 3, 506, 394, 22); c.fill(); c.strokeStyle = 'rgba(120,210,255,.8)'; c.lineWidth = 3; c.stroke();
-    c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.font = `800 18px ${FONT}`; c.fillStyle = '#93a6c8'; c.fillText('OLEADA' + (G.demo ? '  · DEMO' : ''), 20, 34); c.font = `900 44px ${FONT}`; c.fillStyle = '#fff'; c.fillText(String(G.wave), 20, 78);
-    c.font = `700 17px ${FONT}`; c.fillStyle = '#38d4ff'; const left = G.waves.phase === 'intro' ? 'PREPÁRATE' : G.waves.phase === 'fight' ? G.waves.remaining() + ' enemigos' : ''; c.fillText(left, 20, 102);
+    c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.font = `800 18px ${FONT}`; c.fillStyle = '#93a6c8'; c.fillText('OLEADA' + (G.demo ? '  · DEMO' : ''), 20, 34); c.font = `900 44px ${FONT}`; c.fillStyle = '#fff'; c.fillText(G.tutorial && G.tutorial.on ? '–' : String(G.wave), 20, 78);
+    c.font = `700 17px ${FONT}`; c.fillStyle = '#38d4ff'; const left = G.tutorial && G.tutorial.on ? 'TUTORIAL ' + Math.min(G.tutorial.STEPS.length, Math.max(1, G.tutorial.i + 1)) + '/' + G.tutorial.STEPS.length : G.waves.phase === 'intro' ? 'PREPÁRATE' : G.waves.phase === 'fight' ? G.waves.remaining() + ' enemigos' : ''; c.fillText(left, 20, 102);
     c.font = `900 38px ${FONT}`; c.fillStyle = '#ffe36a'; c.fillText(fmt(S.value), 20, 150); c.font = `800 22px ${FONT}`; c.fillStyle = '#ff9a3a'; c.fillText(S.combo > 0 ? '×' + S.mult + '  COMBO ' + S.combo : '', 20, 178);
     const bar = (x, y, w, h, f, col, bg = 'rgba(255,255,255,.14)') => { c.fillStyle = bg; roundRect(c, x, y, w, h, h / 2); c.fill(); c.fillStyle = col; roundRect(c, x, y, Math.max(h, w * clamp(f, 0, 1)), h, h / 2); c.fill(); };
     c.font = `800 15px ${FONT}`; c.fillStyle = '#93a6c8'; c.fillText('VIDA', 20, 208); bar(20, 214, 270, 20, P.hp / P.hpMax, P.hp < 30 ? '#ff3d4a' : '#3ee88a'); if (P.shield > 0) bar(20, 238, 270, 9, P.shield / P.shieldMax, '#5aa0ff');

@@ -16,7 +16,7 @@ Docente: M.T.I. Luis Alejandro Santana Valadez.
 
 La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges una de **3 arenas** (Patio, Azotea o Estacionamiento) y con **un arma en cada mano** debes sobrevivir a **20 oleadas**: usa el entorno (agarra y lanza pelotas, cajas y barriles explosivos, revienta autos y vidrios), esquiva, ralentiza el tiempo y derrota a **4 jefes distintos**. Las armas nuevas se desbloquean por oleada y se mejoran en el **taller**. Al ganar puedes seguir en **modo infinito**.
 
-> **Versión 4.0.0.** El número aparece abajo de la barra de carga en la portada. Las novedades de esta versión están en [Novedades](#novedades-versión-4).
+> **Versión 4.1.0.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
 
 - **9 tipos de enemigos** que van apareciendo conforme avanzan las oleadas:
 
@@ -96,7 +96,9 @@ Se debe abrir desde un servidor web (no con doble clic en el archivo):
 
 **Sin internet (PWA):** después de la primera carga el juego queda guardado en el navegador y funciona sin conexión; también se puede instalar como app. Con internet siempre se busca primero la versión nueva. Si se publica una mientras juegas, aparece el aviso **"Hay una versión nueva · RECARGAR"**, que nunca interrumpe una partida.
 
-**Modo demostración:** botón en la portada y en el menú de VR. Arranca directo contra un jefe (oleadas 5, 10, 15 y 20), con élites (8), en la tormenta (12), en la oleada relámpago (13) o en modo infinito (21). Ya trae armas y mejoras puestas y no cuenta para récords ni logros.
+**Tutorial:** la primera vez que se juega empieza solo (se puede saltar desde la pausa) y se puede repetir con el botón **TUTORIAL** de la portada o del menú de VR.
+
+**Modo demostración:** botón en la portada y en el menú de VR. Arranca directo contra un jefe (oleadas 5, 10, 15 y 20), con élites (8), en la tormenta (12), en la oleada relámpago (13) o en modo infinito (21). Ya trae armas y mejoras puestas y no cuenta para récords, logros ni misiones.
 
 ## Estructura (estructura `assets` del repositorio de ejemplo)
 
@@ -131,6 +133,9 @@ graf-vr-patioUrbano/
 │   ├── abilities.js  habilidades automáticas: dron, campo de plasma, rayo orbital, segundo aliento…
 │   ├── score.js · pickups.js   puntaje con combos, premios y chatarra
 │   ├── stats.js · progress.js  estadísticas de la partida, logros y top 10
+│   ├── missions.js   misiones diarias (3 por día, iguales para todos ese día)
+│   ├── tutorial.js   tutorial de 6 pasos con blancos de práctica
+│   ├── voice.js      avisos por voz en español (síntesis de voz del navegador)
 │   ├── audio.js      efectos de sonido sintetizados, viento, lluvia + música (calma/combate)
 │   ├── music.js      música de combate generada en el juego, por capas según la intensidad
 │   ├── ui.js · vrui.js · hudutil.js    HUD de escritorio y panel/láser/muñeca en VR
@@ -159,6 +164,15 @@ Peso total aproximado: **9.8 MB** (la música son 4.8 MB; el código, 0.8 MB). L
 | Portada web | Título, instrucciones e integrantes en `index.html` |
 | Estructura `assets` y peso | Ver árbol anterior (≈ 9.8 MB) |
 
+## Novedades (versión 4.1)
+
+- **Tutorial de 6 pasos** al jugar por primera vez: moverse, derribar 3 blancos de práctica, agarrar y lanzar una caja, esquivar, tiempo bala y ventilar. Las instrucciones muestran las teclas reales (también si las reasignaste), los botones del mando o los del Quest (con modo zurdo). Se salta desde la pausa y se repite desde la portada o el menú de VR.
+- **Misiones diarias:** 3 misiones nuevas cada día (iguales para todos ese día), por ejemplo "Derrota a 10 colosos", "Destruye 5 autos" o "Supera la oleada 6 en la Azotea". El avance se suma entre partidas del mismo día, cada misión da **+1000 puntos** y cumplir las 3 desbloquea el logro **Día redondo** (ahora son **26 logros**). Se ven en la portada, en la pausa, en el menú de VR y al terminar la partida.
+- **Avisos por voz en español** con la voz del sistema (prefiere la de México): "Oleada siete", "Jefe entrante: Goliat", "Fase dos", "Nueva arma: escopeta", "Vida baja", "Misión cumplida". Si el sistema no tiene voz en español no dice nada. Se apagan en Ajustes.
+- **Entrada de los jefes:** franjas de cine, tarjeta con su nombre y cámara lenta breve (en VR, aviso en el panel sin mover la cámara) y vibración en los controles.
+- **Ajuste automático de rendimiento:** si durante varios segundos el juego va más lento que la frecuencia del visor (o de 50 FPS en PC), baja la calidad por pasos (partículas, sombras, reflejos, clima, resolución) y avisa. Solo baja y solo en esa sesión; se apaga en *Ajustes › Gráficos*.
+- Durante el tutorial el HUD y la muñeca muestran el paso en lugar de la oleada.
+
 ## Novedades (versión 4)
 
 ### Arenas
@@ -186,7 +200,7 @@ Se elige en la portada (también mientras carga), en el menú de VR o en Ajustes
 - Barra de vida del jefe fija arriba, con marcas de fase al 66% y 33%, aviso "FASE 2" y destello suave sin sacudir la cámara.
 - Indicador direccional de daño (más suave en VR) y vibración al recibir daño, al agarrar y con explosiones cercanas.
 - **Estadísticas al terminar:** precisión por arma, daño hecho y recibido, bajas por tipo, combo máximo, tiempo de cada jefe y el enemigo que más daño te hizo. Se guarda la mejor partida.
-- **Top 10** por modo (normal e infinito) con iniciales y arena, y **25 logros** con insignia y aviso.
+- **Top 10** por modo (normal e infinito) con iniciales y arena, y **25 logros** con insignia y aviso (26 desde la versión 4.1).
 - Medidor de FPS (`F3` o en Ajustes; en VR va en la muñeca).
 
 ### Ajustes y rendimiento

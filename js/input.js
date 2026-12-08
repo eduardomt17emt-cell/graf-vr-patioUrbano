@@ -141,7 +141,7 @@ export class Input {
     for (let i = 0; i < 5; i++) if (this.pressed('Digit' + (i + 1)) || this.pressed('Numpad' + (i + 1))) { s.pick = i; s.weapon = i; }
     if (this.wheel) { s.cycle[1] = this.wheel > 0 ? 1 : -1; this.wheel = 0; }
     if (this.pressed(B.next)) s.cycle[1] = 1; if (this.pressed(B.prev)) s.cycle[1] = -1;
-    if (this.pressed(B.mute)) G.audio.toggleMute();
+    if (this.pressed(B.mute) && G.audio.toggleMute() && G.voice) G.voice.stop();            // al silenciar también calla la voz
     if (this.pressed(B.fps)) G.toggleFps && G.toggleFps();
     s.lookDX = this.mouse.dx; s.lookDY = this.mouse.dy; this.mouse.dx = this.mouse.dy = 0;
   }
@@ -165,7 +165,7 @@ export class Input {
         this.navLatch = (ly < -0.6 ? 1 : 0) | (ly > 0.6 ? 2 : 0) | (lx < -0.6 ? 4 : 0) | (lx > 0.6 ? 8 : 0);
         if (nx || ny) s.nav = [nx, ny]; if (ed(0)) s.navOk = true; if (ed(1)) s.navBack = true;
       } else { if (ed(0)) s.dash = true; if (ed(1)) s.vent = true; if (ed(15)) s.cycle[1] = 1; if (ed(14)) s.cycle[1] = -1; }
-      if (ed(2)) s.slowmo = true; if (ed(3) || ed(5)) s.cycle[1] = 1; if (ed(4)) s.cycle[1] = -1; if (ed(9)) s.pause = true; if (ed(8)) this.G.audio.toggleMute();
+      if (ed(2)) s.slowmo = true; if (ed(3) || ed(5)) s.cycle[1] = 1; if (ed(4)) s.cycle[1] = -1; if (ed(9)) s.pause = true; if (ed(8) && this.G.audio.toggleMute() && this.G.voice) this.G.voice.stop();
     }
     this.padPrev = gp.buttons.map((b) => !!(b && (b.pressed || b.value > 0.5)));
   }

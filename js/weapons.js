@@ -55,11 +55,11 @@ export class Weapons {
   coolDown() { for (const w of this.w) { w.heat = 0; w.lock = 0; w.venting = 0; } this.ventCd = 0; this.G.ui.toast('ARMAS REFRIGERADAS', 0.8); }
 
   /* ───── armas: desbloqueo, selección, munición ───── */
-  unlock(id, quiet = false) {
+  unlock(id, quiet = false, mute = false) {
     const G = this.G, W = WBY[id]; if (!W || this.unlocked.has(id)) return false;
     this.unlocked.add(id); this.ammo[id] = Math.min(W.ammoMax || 0, (this.ammo[id] || 0) + (W.ammoStart || 0));
     if (!quiet) {
-      G.ui.toast('NUEVA ARMA', 2.4, W.name); G.audio.play('equip', { vol: 1 }); G.input.pattern(-1, [[0.5, 60, 0], [0.8, 90, 140]]);
+      G.ui.toast('NUEVA ARMA', 2.4, W.name); G.audio.play('equip', { vol: 1 }); if (G.voice && !mute) G.voice.say('Nueva arma: ' + W.name.toLowerCase()); G.input.pattern(-1, [[0.5, 60, 0], [0.8, 90, 140]]);
       const vr = G.renderer.xr.isPresenting; G.ui.hint(W.name + ': ' + W.desc + (vr ? ' · Clic en la palanca o toca la muñeca para cambiar' : ' · Tecla ' + (WIDS.indexOf(id) + 1) + ' o rueda del ratón'), 7);
       this.w.forEach((w) => { if (!vr || w.i === (G.settings.lefty ? 0 : 1)) this.setWeapon(w, id); });
     }

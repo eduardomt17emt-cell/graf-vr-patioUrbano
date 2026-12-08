@@ -41,6 +41,7 @@
           <button id="btnAch" class="btn2">LOGROS <b id="achCount"></b></button>
           <button id="btnTop" class="btn2">PUNTUACIONES</button>
           <button id="btnSet" class="btn2">AJUSTES</button>
+          <button id="btnTut" class="btn2">TUTORIAL</button>
           <label class="ini">Iniciales <input id="iniIn" maxlength="3" spellcheck="false" autocomplete="off" /></label>
         </div>
         <div class="arenas"><span class="lbl">ARENA</span><span id="arenaSel" class="arsel" role="group" aria-label="Elegir arena"></span><span id="arenaDesc" class="ardesc"></span></div>
@@ -75,6 +76,10 @@
           </ul>
         </article>
         <article class="card wide">
+          <h2>Misiones de hoy <small>se renuevan cada día · +1000 pts cada una</small></h2>
+          <ul id="coverMis" class="mis"></ul>
+        </article>
+        <article class="card wide">
           <h2>Mejores puntuaciones · este navegador</h2>
           <div id="coverTop" class="ctops"></div>
         </article>
@@ -91,7 +96,7 @@
             </div>
             <div>
               <h3>Puntaje</h3>
-              <p>Cada baja alimenta el <b>combo</b> (hasta ×5). Armas por oleada: escopeta (3), rifle de ráfaga (6), lanzagranadas (10) y rayos (14). Entre oleadas eliges 1 de 4 cartas y gastas chatarra en el <b>taller</b>. Al ganar sigues en modo infinito. Hay 25 logros, top 10 por modo y estadísticas al final. Si mueres, retomas desde esa oleada.</p>
+              <p>Cada baja alimenta el <b>combo</b> (hasta ×5). Armas por oleada: escopeta (3), rifle de ráfaga (6), lanzagranadas (10) y rayos (14). Entre oleadas eliges 1 de 4 cartas y gastas chatarra en el <b>taller</b>. Al ganar sigues en modo infinito. Hay 26 logros, 3 misiones nuevas cada día, top 10 por modo y estadísticas al final. Si mueres, retomas desde esa oleada.</p>
             </div>
           </div>
         </article>
@@ -110,6 +115,7 @@
     </div>
   </main>
 
+  <div id="bossIntro" class="hidden" aria-hidden="true"><i class="bi-bar t"></i><div class="bi-card"><span class="bi-k"></span><b class="bi-n"></b><span class="bi-s"></span></div><i class="bi-bar b"></i></div>
   <div id="updBanner" class="hidden" role="status"><span>Hay una versión nueva del juego</span><button id="updBtn" type="button">RECARGAR</button></div>
 
   <!-- ═════════ HUD (PC) ═════════ -->

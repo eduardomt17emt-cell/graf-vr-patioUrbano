@@ -99,7 +99,8 @@ export class Player {
     if (G.stats) G.stats.takenDmg(Math.min(amount, Math.max(0, this.hp) + this.shield), G.srcE);
     if (G.srcE && G.srcE.onDealt) G.srcE.onDealt(amount);                                                // élite vampírico
     if (this.shield > 0) { const ab = Math.min(this.shield, d); this.shield -= ab; d -= ab; G.audio.play('shieldHit'); }
-    this.hp -= d; this.iframes = 0.32;
+    const hp0 = this.hp; this.hp -= d; this.iframes = 0.32;
+    if (hp0 > this.hpMax * 0.25 && this.hp > 0 && this.hp <= this.hpMax * 0.25 && G.voice) G.voice.say('Vida baja', { key: 'lowhp', cool: 25 });
     G.fx.hurt = 1; G.fx.shakeAmt = Math.max(G.fx.shakeAmt, G.renderer.xr.isPresenting ? 0 : 0.4); G.audio.play('hurt');
     // vibración: más fuerte en la mano del lado de donde vino el golpe
     if (from && from.x !== undefined) { G.camera.getWorldDirection(_c); const rx = -_c.z, rz = _c.x, dx = from.x - G.head.x, dz = from.z - G.head.z, l = Math.hypot(dx, dz) || 1, side = (dx * rx + dz * rz) / l / (Math.hypot(rx, rz) || 1); G.input.haptic(0, 0.55 + 0.4 * Math.max(0, -side), 140); G.input.haptic(1, 0.55 + 0.4 * Math.max(0, side), 140); }

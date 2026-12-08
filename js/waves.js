@@ -1,7 +1,8 @@
 // waves.js — director de oleadas: arma cada ronda, escalona las apariciones por las 6 puertas y detecta el final.
 import * as THREE from 'three';
 import { CFG } from './config.js';
-import { R } from './util.js';
+import { R, cap } from './util.js';
+import { words } from './voice.js';
 import { WEAPONS } from './arsenal.js';
 import { rollElite } from './elites.js';
 import { EVENTS } from './events.js';
@@ -59,7 +60,8 @@ export class Waves {
 
   next() {
     const G = this.G, n = ++G.wave;
-    for (const W of WEAPONS) if (W.unlock === n && W.unlock > 1) G.weapons.unlock(W.id);                       // armas nuevas por oleada
+    const nw = WEAPONS.filter((W) => W.unlock === n && W.unlock > 1 && !G.weapons.unlocked.has(W.id));
+    for (const W of nw) G.weapons.unlock(W.id, false, true);                                                    // armas nuevas por oleada (la voz las dice con la oleada)
     // modo infinito: cada oleada los enemigos tienen más vida y daño, y los puntos valen más
     const e = Math.max(0, n - FINAL_WAVE); G.hpMult = 1 + 0.07 * e; G.enemyDmg = 1 + 0.04 * e; G.scoreMultE = 1 + 0.1 * e;
     if (G.saveCheckpoint) G.saveCheckpoint();
@@ -74,6 +76,7 @@ export class Waves {
     this.weatherRain = wr; if (ev !== 'storm') A.setRain(wr); A.setFog(wf);
     const msg = tod !== prevTod && n > 1 ? { night: 'Cae la noche sobre la ciudad', deep: 'Noche cerrada: hay menos luz', dawn: 'Se acerca la madrugada', dusk: 'Atardece otra vez' }[tod] : '';
     if (!ev && (msg || wr || wf)) setTimeout(() => { if (G.wave === n && G.state === 'playing') G.ui.hint([msg, wr ? 'Empieza a llover' : '', wf ? 'Niebla: poca visibilidad' : ''].filter(Boolean).join(' · '), 4); }, 2700);
+    G.voice.say('Oleada ' + words(n) + (ev ? '. ' + cap(EVENTS[ev].name) : n === FINAL_WAVE && !this.bossWave ? '. Última oleada' : '') + (nw.length ? '. Nueva arma: ' + nw.map((W) => W.name.toLowerCase()).join(' y ') : ''), { urgent: true });
     G.ui.toast('OLEADA ' + n, 2.2, this.bossWave ? '¡Jefe en camino!' + (n > FINAL_WAVE ? ' · más fuerte' : '') : ev ? 'Evento: ' + EVENTS[ev].name : n === FINAL_WAVE ? 'Última oleada' : n > FINAL_WAVE ? 'Modo infinito · puntos ×' + G.scoreMultE.toFixed(1) : '');
     const H = {
       1: 'Dispara a las medusas de plasma · apunta al núcleo cian · agarra objetos y lánzalos', 2: 'Las minas rodantes explotan cerca de ti · ¡esquívalas o dispárales!', 3: 'Los barriles rojos explotan · lánzalos contra los enemigos',
@@ -158,6 +161,7 @@ export class Waves {
     const perfect = G.player.stats.dmgTaken === this.dmg0, base = 250 * n;
     G.score.add(base, null, '', true); if (perfect) G.score.add(500, null, '', true); G.progress.onWaveClear(n, perfect);
     G.player.heal(20); G.audio.play('clear'); G.audio.setMusic('calm', 2.0);
+    G.voice.say(n >= FINAL_WAVE && !G.endless ? 'Zona asegurada' : perfect ? 'Oleada superada sin daño' : 'Oleada superada');
     G.ui.toast(n >= FINAL_WAVE && !G.endless ? '¡ZONA ASEGURADA!' : 'OLEADA ' + n + ' SUPERADA', 2.2, '+' + base + ' pts' + (perfect ? ' · SIN DAÑO +500' : ''));
     if (this.bossWave) G.player.addShield(30);
     G.events.end();

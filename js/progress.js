@@ -29,6 +29,7 @@ export const ACHIEVEMENTS = [
   { id: 'arsenal', g: 'A', c: '#ff9a3a', title: 'Arsenal completo', desc: 'Desbloquea las 5 armas en una partida.' },
   { id: 'rankS', g: 'S', c: '#ff7a1a', title: 'Rango S', desc: 'Termina una partida con rango S.' },
   { id: 'storm', g: 'Z', c: '#a77bff', title: 'Ojo de la tormenta', desc: 'Supera una oleada con tormenta o apagón.' },
+  { id: 'daily', g: '3✓', c: '#7dffb0', title: 'Día redondo', desc: 'Completa las 3 misiones diarias de un mismo día.' },
 ];
 export const ACH_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
 const BOSS_ACH = { 'TITÁN': 'titan', 'GOLIAT': 'goliat', 'MATRIARCA': 'matriarca', 'LEVIATÁN': 'leviatan' };
@@ -55,7 +56,7 @@ export class Progress {
   }
   bump(k, n = 1) { if (!this.on) return 0; this.tot[k] = (this.tot[k] || 0) + n; this.save(); return this.tot[k]; }
   onKill(e, info, wid) {
-    if (!this.on) return; const k = this.bump('kills');
+    if (!this.on) return; const k = this.bump('kills'); if (this.G.missions) this.G.missions.ev('kill', { e, info, wid });
     this.unlock('first'); if (k >= 100) this.unlock('k100'); if (k >= 1000) this.unlock('k1000');
     if (info && info.kind === 'prop' && this.bump('thrown') >= 25) this.unlock('thrower');
     if (wid === 'shotgun' && this.bump('shotgun') >= 100) this.unlock('shotgun');
@@ -66,18 +67,18 @@ export class Progress {
       if (id === 'leviatan' && this.G.player.stats.dmgTaken === this.G.waves.dmg0) this.unlock('levinohit');
     }
   }
-  onCombo(S) { if (!this.on) return; if (S.mult >= 5) this.unlock('combo5'); if (S.combo >= 30) this.unlock('streak'); }
-  onCrit() { if (this.on && ++this.run.crits >= 50) this.unlock('eagle'); }
+  onCombo(S) { if (!this.on) return; if (this.G.missions) this.G.missions.ev('combo', { mult: S.mult }); if (S.mult >= 5) this.unlock('combo5'); if (S.combo >= 30) this.unlock('streak'); }
+  onCrit() { if (!this.on) return; if (this.G.missions) this.G.missions.ev('crit'); if (++this.run.crits >= 50) this.unlock('eagle'); }
   onHoop() { if (this.on && ++this.run.hoops >= 3) this.unlock('hoops'); }
   onPick(id) { if (id === 'shield' || id === 'sregen') this.run.shieldPick = true; }
   onWaveClear(n, perfect) {
-    if (!this.on) return;
+    if (!this.on) return; if (this.G.missions) this.G.missions.ev('wave', { n, perfect });
     if (perfect && n >= 5) this.unlock('perfect');
     if (n >= 10 && !this.run.shieldPick) this.unlock('noshield');
     if (n >= 25 && this.G.endless) this.unlock('endless');
     if (this.G.events && this.G.events.cur && /storm|blackout/.test(this.G.events.cur)) this.unlock('storm');
   }
-  onCar() { if (this.on && this.bump('cars') >= 5) this.unlock('demolish'); }
+  onCar() { if (!this.on) return; if (this.G.missions) this.G.missions.ev('car'); if (this.bump('cars') >= 5) this.unlock('demolish'); }
   onWorkshop(level) { if (level >= 5) this.unlock('mechanic'); }
   onUnlockAll() { this.unlock('arsenal'); }
   onRunEnd(win, rank) { if (!this.on) return; if (win) this.unlock('win'); if (rank === 'S') this.unlock('rankS'); }

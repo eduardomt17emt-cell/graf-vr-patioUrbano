@@ -240,7 +240,7 @@ export class Physics {
     const gain = (p.kind === 'barrel' ? 0.8 : p.kind === 'crate' ? 0.95 : 1.25) * this.throwBoost;
     const sp = vel.length(), k = sp > 24 ? 24 / sp : 1;
     p.body.velocity.set(vel.x * gain * k, vel.y * gain * k, vel.z * gain * k); p.body.angularVelocity.set(R.range(-6, 6), R.range(-6, 6), R.range(-6, 6)); p.cool = 0.15;
-    this.G.audio.play('throw', { pos: p.body.position, vol: clamp(sp / 12, 0.3, 1) }); this.G.input.haptic(i, 0.35, 50); return true;
+    this.G.audio.play('throw', { pos: p.body.position, vol: clamp(sp / 12, 0.3, 1) }); this.G.input.haptic(i, 0.35, 50); this.throws = (this.throws || 0) + 1; return true;
   }
   grabbing(i) { return !!(this.hands[i].prop || this.hands[i].pulling); }
 

@@ -26,7 +26,7 @@ export function makeElite(G, e, kind) {
   if (kind === 'armored') e.eSh = e.eShMax = Math.round(e.maxHp * 0.6);
   if (kind === 'vamp') e.onDealt = (d) => { if (e.dead) return; e.heal(d * 1.5); G.fx.popup('+' + Math.round(d * 1.5), e.center(new THREE.Vector3()).add({ x: 0, y: 0.6, z: 0 }), '#ff5a8a', 0.8); };
   e.auraIdx = G.enemies.allocGlow();
-  G.ui.hint('¡ÉLITE ' + E.name + '! ' + E.desc.charAt(0).toUpperCase() + E.desc.slice(1), 3.2); G.audio.play('charge', { vol: 0.5, pitch: 0.8, dur: 0.5 });
+  G.ui.hint('¡ÉLITE ' + E.name + '! ' + E.desc.charAt(0).toUpperCase() + E.desc.slice(1), 3.2); if (G.voice) G.voice.say('Enemigo élite', { key: 'elite', cool: 20 }); G.audio.play('charge', { vol: 0.5, pitch: 0.8, dur: 0.5 });
 }
 
 /* anillos en el piso bajo cada élite (una sola llamada de dibujo) */

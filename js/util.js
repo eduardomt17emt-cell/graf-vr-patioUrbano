@@ -70,3 +70,6 @@ export function shapeOverlap(a, b, margin = 0) {
   for (const ax of [...axes(a), ...axes(b)]) { const [a0, a1] = proj(pa, ax), [b0, b1] = proj(pb, ax); const o = Math.min(a1, b1 + margin) - Math.max(a0, b0 - margin); if (o <= 0) return -1; pen = Math.min(pen, o); }
   return pen;
 }
+
+// "TITÁN" -> "Titán" (para que la voz no deletree las mayúsculas)
+export const cap = (s) => (s ? String(s).charAt(0).toUpperCase() + String(s).slice(1).toLowerCase() : '');

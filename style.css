@@ -39,6 +39,18 @@ h1 .t2 { font-size: clamp(20px, 4.2vw, 46px); font-weight: 800; letter-spacing: 
 .ld-bar.done i { animation: none; width: 100%; }
 .ld-bar.det i { animation: none; width: 0; transition: width .25s ease-out; }
 .loadrow .ver { margin-left: auto; font-size: 12px; color: #6f86ad; letter-spacing: .08em; white-space: nowrap; }
+/* entrada de jefe (PC): franjas de cine y tarjeta con el nombre */
+#bossIntro { position: fixed; inset: 0; z-index: 30; pointer-events: none; --acc: #ff5a3c; }
+#bossIntro .bi-bar { position: absolute; left: 0; right: 0; height: 11vh; background: #000; transform: scaleY(0); }
+#bossIntro .bi-bar.t { top: 0; transform-origin: top; } #bossIntro .bi-bar.b { bottom: 0; transform-origin: bottom; }
+#bossIntro .bi-card { position: absolute; left: 50%; top: 31%; transform: translate(-50%, -50%); text-align: center; opacity: 0; white-space: nowrap; }
+#bossIntro .bi-k { display: block; font: 800 13px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: .5em; color: var(--acc); margin-bottom: 10px; }
+#bossIntro .bi-n { display: block; font: 900 clamp(44px, 8vw, 104px)/0.95 "Arial Black", Impact, "Segoe UI", sans-serif; letter-spacing: .06em; color: #fff; text-shadow: 0 0 28px var(--acc), 0 4px 0 rgba(0, 0, 0, .5); }
+#bossIntro .bi-s { display: block; margin-top: 12px; font: 600 18px/1.2 "Segoe UI", system-ui, sans-serif; color: #d6e2f5; letter-spacing: .08em; }
+#bossIntro.go .bi-bar { animation: biBar 2.9s ease-in-out both; }
+#bossIntro.go .bi-card { animation: biCard 2.9s ease-out both; }
+@keyframes biBar { 0% { transform: scaleY(0); } 14%, 80% { transform: scaleY(1); } 100% { transform: scaleY(0); } }
+@keyframes biCard { 0% { opacity: 0; transform: translate(-50%, -50%) scale(1.25); letter-spacing: .3em; } 16% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 78% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -54%) scale(.98); } }
 #updBanner { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 70; display: flex; align-items: center; gap: 14px; padding: 9px 10px 9px 18px; border-radius: 12px; background: rgba(8, 20, 44, .95); border: 1px solid rgba(94, 240, 255, .5); box-shadow: 0 8px 30px rgba(0, 0, 0, .5); color: #e8f4ff; font: 700 14px/1.2 "Segoe UI", system-ui, sans-serif; }
 #updBanner button { appearance: none; cursor: pointer; border: 0; border-radius: 9px; padding: 8px 14px; background: #38d4ff; color: #03101f; font: 900 13px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: .1em; }
 #updBanner button:hover { background: #8fe9ff; }
@@ -49,6 +61,14 @@ body.pad .mbtn:focus, body.pad .ucard:focus, body.pad #cover button:focus, body.
 .btn2 { appearance: none; cursor: pointer; padding: 10px 16px; border-radius: 11px; border: 1px solid rgba(120, 190, 255, .4); background: rgba(40, 80, 150, .35); color: #e8f0ff; font: 800 13px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: .12em; transition: background .2s, transform .15s; }
 .btn2:hover, .btn2:focus-visible { background: rgba(60, 120, 220, .55); transform: translateY(-2px); outline: none; }
 .btn2 b { color: #ffd27a; margin-left: 4px; }
+.mis { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 8px; }
+.mis li { position: relative; display: flex; align-items: center; gap: 12px; padding: 9px 14px; border-radius: 10px; background: rgba(8, 20, 44, .55); border: 1px solid rgba(120, 170, 230, .18); overflow: hidden; }
+.mis li i { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(140, 190, 255, .5); display: grid; place-items: center; font-style: normal; font-weight: 900; color: #04210f; font-size: 13px; }
+.mis li.ok i { background: #7dffb0; border-color: #7dffb0; }
+.mis li span { flex: 1; color: #dfe9fb; font-size: 14px; } .mis li.ok span { color: #9fdcb8; }
+.mis li b { color: #ffd27a; font-size: 13px; letter-spacing: .06em; } .mis li.ok b { color: #7dffb0; }
+.mis li em { position: absolute; left: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, #38d4ff, #7dffb0); }
+.card h2 small { font: 600 11px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: .08em; color: var(--dim); text-transform: none; margin-left: 10px; }
 .arenas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: -4px 0 16px; }
 .arenas .lbl { font: 800 11px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: .24em; color: var(--dim); margin-right: 2px; }
 .arsel { display: flex; flex-wrap: wrap; gap: 8px; }

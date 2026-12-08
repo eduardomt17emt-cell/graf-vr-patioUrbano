@@ -3,7 +3,8 @@
 // igual en PC (HTML) y en VR (canvas), y se pueden apilar (submenús con VOLVER).
 import * as THREE from 'three';
 import { CFG } from './config.js';
-import { clamp } from './util.js';
+import { clamp, cap } from './util.js';
+import { words } from './voice.js';
 import { fmt, drawRadar } from './hudutil.js';
 import { VRUI } from './vrui.js';
 import { WEAPONS, WBY } from './arsenal.js';
@@ -45,6 +46,20 @@ export class UI {
   // destello suave de pantalla (cambio de fase, eventos). Nunca sacude la cámara.
   flash(css = '#ffffff', a = 0.3) { const f = this.el.flash; f.style.setProperty('--fc', css); f.style.setProperty('--fa', a); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); this.vr.flash(css, a); }
   achievement(a) { this.achQ.push(a); }
+  // entrada de un jefe: tarjeta con su nombre (PC, con franjas de cine), cámara lenta breve y aviso por voz; en VR la cámara no se mueve
+  bossIntro(boss) {
+    const G = this.G, vr = G.renderer.xr.isPresenting, el = $('bossIntro');
+    if (G.voice) G.voice.say('Jefe entrante. ' + cap(boss.title), { urgent: true });
+    if (vr || !el) this.toast(boss.title, 2.8, boss.subtitle);
+    else {
+      el.querySelector('.bi-k').textContent = 'JEFE · OLEADA ' + G.wave; el.querySelector('.bi-n').textContent = boss.title; el.querySelector('.bi-s').textContent = boss.subtitle || '';
+      el.style.setProperty('--acc', boss.accent || '#ff5a3c'); el.classList.remove('hidden', 'go'); void el.offsetWidth; el.classList.add('go');
+      this.el.toast.classList.remove('show');                                     // que el aviso "OLEADA N" no se encime con la tarjeta
+      clearTimeout(this.biT); this.biT = setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+    if (G.state === 'playing' && !G.player.slow && !G.demoFast) { G.cine = 1.4; G.timeScale = 0.35; }
+    G.input.pattern(-1, [[0.5, 120, 0], [0.9, 220, 200]]);
+  }
 
   /* ───── barra del jefe: segmentos por fase (66% y 33%), nombre y fase ───── */
   bossBar(show, boss) {
@@ -59,7 +74,7 @@ export class UI {
     this.vr.bossBar(show, boss);
   }
   bossPhase(ph, boss) {
-    const G = this.G; this.toast('FASE ' + ph, 1.8, boss.rageText || ''); this.flash(PHASE_COLORS[ph] || boss.accent || '#ffffff', 0.26);
+    const G = this.G; this.toast('FASE ' + ph, 1.8, boss.rageText || ''); this.flash(PHASE_COLORS[ph] || boss.accent || '#ffffff', 0.26); if (G.voice) G.voice.say(ph >= 3 ? 'Fase final' : 'Fase ' + words(ph), { urgent: true });
     const b = this.el.bossBar; b.classList.remove('pflash'); void b.offsetWidth; b.classList.add('pflash');
     G.input.pattern(-1, [[0.7, 90, 0], [0.9, 140, 160]]);
   }
@@ -152,8 +167,9 @@ export class UI {
     const pad = G.input.lastDevice === 'pad'; if (L.pad !== pad) { L.pad = pad; document.body.classList.toggle('pad', pad); }
     if (showHud) {
       const P = G.player, S = G.score, set = (k, el, v, f) => { if (L[k] !== v) { L[k] = v; f(el, v); } };
-      set('wave', $('hWave'), G.wave, (e, v) => (e.textContent = v));
-      const left = G.waves.phase === 'intro' ? 'PREPÁRATE' : G.waves.phase === 'fight' ? G.waves.remaining() + ' enemigos' : G.waves.phase === 'clear' ? 'ZONA LIMPIA' : '';
+      const tut = G.tutorial && G.tutorial.on;                                      // durante el tutorial no hay oleada: se muestra el paso
+      set('wave', $('hWave'), tut ? '–' : G.wave, (e, v) => (e.textContent = v));
+      const left = tut ? 'TUTORIAL · ' + clamp(G.tutorial.i + 1, 1, G.tutorial.STEPS.length) + '/' + G.tutorial.STEPS.length : G.waves.phase === 'intro' ? 'PREPÁRATE' : G.waves.phase === 'fight' ? G.waves.remaining() + ' enemigos' : G.waves.phase === 'clear' ? 'ZONA LIMPIA' : '';
       set('left', $('hLeft'), left, (e, v) => (e.textContent = v));
       set('score', $('hScore'), Math.round(S.value), (e, v) => (e.textContent = fmt(v)));
       set('mult', $('hMult'), S.mult + '|' + (S.combo > 0), (e) => { e.textContent = '×' + S.mult; e.style.opacity = S.combo > 0 ? 1 : 0.35; });
