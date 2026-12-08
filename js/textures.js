@@ -388,7 +388,11 @@ export function paint(geo, name) {
 }
 
 /* ───────────────────────── Contenedor (escala de grises acanalada; el color va en el material) ───────────────────────── */
-export function makeContainer() {
+const _memo = {};
+// las texturas que se piden más de una vez se generan una sola vez: las siguientes son copias que comparten la imagen
+function once(key, make) { const t = _memo[key]; if (!t) return (_memo[key] = make()); const c = t.clone(); c.needsUpdate = true; return c; }
+export function makeContainer() { return once('container', makeContainer0); }
+function makeContainer0() {
   const W = 512, [c, x] = mk(W, W), r = seeded(61), n = makeNoise(61), img = x.createImageData(W, W);
   for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
     const rib = Math.sin((i / W) * Math.PI * 2 * 24) * 0.5 + 0.5, k = (j * W + i) * 4;

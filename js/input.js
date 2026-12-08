@@ -6,12 +6,25 @@ import * as THREE from 'three';
 import { clamp } from './util.js';
 
 const DEAD = 0.16;
+// acciones que se pueden reasignar en PC (las flechas, Esc, el ratón, 1–5 y la rueda son fijos)
+export const ACTIONS = [
+  ['up', 'Avanzar', 'KeyW'], ['down', 'Retroceder', 'KeyS'], ['left', 'Izquierda', 'KeyA'], ['right', 'Derecha', 'KeyD'], ['sprint', 'Correr', 'ShiftLeft'], ['dash', 'Esquivar', 'Space'],
+  ['grab', 'Agarrar / lanzar', 'KeyE'], ['slowmo', 'Tiempo bala', 'KeyQ'], ['vent', 'Ventilar armas', 'KeyR'], ['next', 'Arma siguiente', 'KeyX'], ['prev', 'Arma anterior', 'KeyZ'], ['pause', 'Pausa', 'KeyP'], ['mute', 'Silenciar', 'KeyM'], ['fps', 'Medidor de FPS', 'F3'],
+];
+export const DEFAULT_KEYS = Object.fromEntries(ACTIONS.map(([k, , c]) => [k, c]));
+const KEYN = { Space: 'ESPACIO', ShiftLeft: 'SHIFT', ShiftRight: 'SHIFT DER.', ControlLeft: 'CTRL', ControlRight: 'CTRL DER.', AltLeft: 'ALT', AltRight: 'ALT DER.', Tab: 'TAB', Enter: 'ENTER', Backspace: 'BORRAR', CapsLock: 'BLOQ MAYÚS', Escape: 'ESC',
+  ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: 'Ñ', Quote: "'", Backslash: '\\', Comma: ',', Period: '.', Slash: '/', IntlBackslash: '<' };
+export const keyName = (c) => !c ? '—' : KEYN[c] || c.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Numpad/, 'NUM ');
+// botones del mando (Xbox / PlayStation)
+const PAD_X = { dash: 'A', vent: 'B', slowmo: 'X', next: 'Y', prev: 'LB', grab: 'LT', fire: 'RT', pause: 'START', sprint: 'L3', ok: 'A', back: 'B' };
+const PAD_PS = { dash: '✕', vent: '○', slowmo: '□', next: '△', prev: 'L1', grab: 'L2', fire: 'R2', pause: 'OPTIONS', sprint: 'L3', ok: '✕', back: '○' };
+const dz = (v, d = 0.18) => (Math.abs(v) < d ? 0 : Math.sign(v) * (Math.abs(v) - d) / (1 - d));
 
 export class Input {
   constructor(G) {
     this.G = G; const { renderer, rig } = G;
     this.keys = new Set(); this.mouse = { dx: 0, dy: 0, left: false, right: false, locked: false, clickQ: false, rclickQ: false };
-    this.edgeAcc = {}; this.edgeNow = {};
+    this.edgeAcc = {}; this.edgeNow = {}; this.capture = null; this.lastDevice = 'kb'; this.padActive = false; this.padIdx = -1; this.padPrev = []; this.padPS = false;
     /* VR: controles (espacio del rayo) y empuñaduras */
     this.ctrl = [renderer.xr.getController(0), renderer.xr.getController(1)];
     this.grip = [renderer.xr.getControllerGrip(0), renderer.xr.getControllerGrip(1)];
@@ -38,13 +51,15 @@ export class Input {
     addEventListener('keydown', (e) => this._key(e, true)); addEventListener('keyup', (e) => this._key(e, false));
     addEventListener('mousedown', (e) => {                                       // en window (no solo en el canvas) para que ninguna capa de la interfaz se coma el clic
       if (e.target && e.target.closest && e.target.closest('button, a, input, select, textarea, label')) return;
+      this.lastDevice = 'kb'; this.padActive = false;
       if (e.button === 0) { this.mouse.left = true; if (this.mouse.locked) this.mouse.clickQ = true; } if (e.button === 2) { this.mouse.right = true; if (this.mouse.locked) this.mouse.rclickQ = true; }
       if (G.wantsLock() && !this.mouse.locked) this.lock();
     });
     addEventListener('mouseup', (e) => { if (e.button === 0) this.mouse.left = false; if (e.button === 2) this.mouse.right = false; });
     addEventListener('wheel', (e) => { if (this.mouse.locked || G.noLockNeeded) this.wheel += Math.sign(e.deltaY); }, { passive: true });   // rueda: cambiar de arma
     cv.addEventListener('contextmenu', (e) => e.preventDefault());
-    addEventListener('mousemove', (e) => { if (this.mouse.locked) { this.mouse.dx += e.movementX || 0; this.mouse.dy += e.movementY || 0; } this.pointer = { x: e.clientX, y: e.clientY }; });
+    addEventListener('mousemove', (e) => { if (this.mouse.locked) { this.mouse.dx += e.movementX || 0; this.mouse.dy += e.movementY || 0; } this.pointer = { x: e.clientX, y: e.clientY }; if (Math.abs(e.movementX || 0) + Math.abs(e.movementY || 0) > 6) this.lastDevice = 'kb'; });
+    addEventListener('gamepadconnected', (e) => { if (e.gamepad && e.gamepad.mapping === 'standard' && !this.vr) { this.G.ui && this.G.ui.toast('MANDO CONECTADO', 1.6, /054c|sony|playstation|dualsense|dualshock/i.test(e.gamepad.id) ? 'PlayStation' : 'Xbox / compatible'); } });
     document.addEventListener('pointerlockchange', () => { const was = this.mouse.locked; this.mouse.locked = document.pointerLockElement === cv; if (was && !this.mouse.locked) G.onLockLost && G.onLockLost(); });
     addEventListener('blur', () => { this.keys.clear(); this.edgeAcc = {}; this.mouse.left = this.mouse.right = this.mouse.clickQ = this.mouse.rclickQ = false; });
     this.pointer = { x: innerWidth / 2, y: innerHeight / 2 };
@@ -62,16 +77,20 @@ export class Input {
 
   _key(e, down) {
     const k = e.code; if (e.target && e.target.tagName === 'INPUT') return;
-    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'F3'].includes(k)) e.preventDefault();
+    if (down && this.capture) { e.preventDefault(); const cb = this.capture; this.capture = null; cb(k); return; }        // reasignando una tecla
+    if (down) { this.lastDevice = 'kb'; this.padActive = false; }
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'F3'].includes(k) || (this.G.state === 'playing' && this.G.settings.keys && Object.values(this.G.settings.keys).includes(k))) e.preventDefault();
     if (down) { if (e.repeat) return; this.keys.add(k); this.edgeAcc[k] = true; } else this.keys.delete(k);
   }
   // tecla recién presionada (solo cuenta durante el cuadro en que se lee; así no quedan pulsaciones "fantasma" para el siguiente menú)
   pressed(k) { const v = this.edgeNow[k]; if (v) this.edgeNow[k] = false; return !!v; }
 
-  /* ───── vibración (controles de VR; el mando de consola se agrega en su entrega) ───── */
+  /* ───── vibración: controles de VR o mando de consola en PC ───── */
   haptic(i, intensity = 0.5, ms = 40) {                       // i: 0 izquierda, 1 derecha, -1 ambas
+    const k = this.G.settings ? this.G.settings.haptics : 1; if (!k) return;
+    if (!this.vr) { this.rumble(intensity * k, ms, i); return; }                     // en PC: el mando de consola vibra
     if (i < 0) { this.haptic(0, intensity, ms); this.haptic(1, intensity, ms); return; }
-    const k = this.G.settings ? this.G.settings.haptics : 1; if (!k || !this.vr) return; intensity = clamp(intensity * k, 0, 1);
+    intensity = clamp(intensity * k, 0, 1);
     const o = this.map[i === 0 ? 'left' : 'right'], s = o >= 0 ? this.src[o] : null; if (!s || !s.gamepad) return;
     try {
       const a = s.gamepad.hapticActuators && s.gamepad.hapticActuators[0];
@@ -80,6 +99,17 @@ export class Input {
     } catch (e) { /* sin vibración */ }
   }
   hapticBoth(intensity, ms) { this.haptic(-1, intensity, ms); }
+  rumble(v, ms, side = -1) {
+    if (!this.padActive || this.padIdx < 0 || !navigator.getGamepads) return; const gp = navigator.getGamepads()[this.padIdx], a = gp && gp.vibrationActuator; if (!a || !a.playEffect) return;
+    const now = performance.now(); if (now < (this.rumbleUntil || 0) && v <= (this.rumbleV || 0)) return; this.rumbleUntil = now + ms; this.rumbleV = v;   // no corta una vibración más fuerte
+    try { a.playEffect('dual-rumble', { startDelay: 0, duration: ms, strongMagnitude: clamp(side === 1 ? v * 0.6 : v, 0, 1), weakMagnitude: clamp(side === 0 ? v * 0.6 : v, 0, 1) }); } catch (e) { /* sin vibración */ }
+  }
+  // texto del botón o tecla de una acción (cambia a los iconos del mando si es lo último que se usó)
+  label(action) {
+    if (this.lastDevice === 'pad') return (this.padPS ? PAD_PS : PAD_X)[action] || '';
+    const K = this.G.settings.keys || DEFAULT_KEYS; return action === 'fire' ? 'CLIC' : action === 'ok' ? 'ENTER' : action === 'back' ? 'ESC' : keyName(K[action]);
+  }
+  captureKey(cb) { this.capture = cb; }
   // secuencia de pulsos: [[intensidad, ms, retraso_ms], ...]
   pattern(i, seq) { for (const [k, ms, d] of seq) { if (d > 0) setTimeout(() => this.haptic(i, k, ms), d); else this.haptic(i, k, ms); } }
   // explosión cercana: vibra según la distancia
@@ -98,20 +128,46 @@ export class Input {
   }
 
   _pollDesktop(dt, s) {
-    const K = this.keys, G = this.G;
-    s.move.x = (K.has('KeyD') || K.has('ArrowRight') ? 1 : 0) - (K.has('KeyA') || K.has('ArrowLeft') ? 1 : 0);
-    s.move.z = (K.has('KeyS') || K.has('ArrowDown') ? 1 : 0) - (K.has('KeyW') || K.has('ArrowUp') ? 1 : 0);
-    s.sprint = K.has('ShiftLeft') || K.has('ShiftRight');
-    const locked = this.mouse.locked || G.noLockNeeded;
-    s.fire[1] = (this.mouse.left || this.mouse.clickQ) && locked; s.fire[0] = false; this.mouse.clickQ = false;   // clickQ: un clic muy rápido (baja-sube entre dos cuadros) también cuenta
-    s.grab[1] = (this.mouse.right || this.mouse.rclickQ || K.has('KeyE')) && locked; s.grab[0] = false; this.mouse.rclickQ = false;
-    s.dash = this.pressed('Space'); s.vent = this.pressed('KeyR'); const q = this.pressed('KeyQ'), f = this.pressed('KeyF'); s.slowmo = q || f;
-    const esc = this.pressed('Escape'), p = this.pressed('KeyP'); s.pause = esc || p;
+    const K = this.keys, G = this.G, B = G.settings.keys || DEFAULT_KEYS, has = (a) => K.has(B[a]);
+    s.move.x = (has('right') || K.has('ArrowRight') ? 1 : 0) - (has('left') || K.has('ArrowLeft') ? 1 : 0);
+    s.move.z = (has('down') || K.has('ArrowDown') ? 1 : 0) - (has('up') || K.has('ArrowUp') ? 1 : 0);
+    s.sprint = has('sprint') || K.has('ShiftRight');
+    this.pollPad(s);
+    const locked = this.mouse.locked || G.noLockNeeded || this.padActive;
+    s.fire[1] = ((this.mouse.left || this.mouse.clickQ) && locked) || s.padFire; s.fire[0] = false; this.mouse.clickQ = false;   // clickQ: un clic muy rápido (baja-sube entre dos cuadros) también cuenta
+    s.grab[1] = ((this.mouse.right || this.mouse.rclickQ || has('grab')) && locked) || s.padGrab; s.grab[0] = false; this.mouse.rclickQ = false;
+    if (this.pressed(B.dash)) s.dash = true; if (this.pressed(B.vent)) s.vent = true; if (this.pressed(B.slowmo)) s.slowmo = true;
+    const esc = this.pressed('Escape'), p = this.pressed(B.pause); if (esc || p) s.pause = true;
     for (let i = 0; i < 5; i++) if (this.pressed('Digit' + (i + 1)) || this.pressed('Numpad' + (i + 1))) { s.pick = i; s.weapon = i; }
     if (this.wheel) { s.cycle[1] = this.wheel > 0 ? 1 : -1; this.wheel = 0; }
-    if (this.pressed('KeyM')) G.audio.toggleMute();
-    if (this.pressed('F3')) G.toggleFps && G.toggleFps();
+    if (this.pressed(B.next)) s.cycle[1] = 1; if (this.pressed(B.prev)) s.cycle[1] = -1;
+    if (this.pressed(B.mute)) G.audio.toggleMute();
+    if (this.pressed(B.fps)) G.toggleFps && G.toggleFps();
     s.lookDX = this.mouse.dx; s.lookDY = this.mouse.dy; this.mouse.dx = this.mouse.dy = 0;
+  }
+
+  /* ───── mando de consola en PC (Xbox / PlayStation, mapeo estándar) ───── */
+  pollPad(s) {
+    if (!navigator.getGamepads) return; const pads = navigator.getGamepads(); let gp = null;
+    for (const p of pads) if (p && p.connected && p.buttons.length >= 12 && (p.mapping === 'standard' || !gp)) { gp = p; if (p.mapping === 'standard') break; }
+    if (!gp) { this.padActive = false; return; }
+    const bt = (i) => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5)), pv = this.padPrev, ed = (i) => bt(i) && !pv[i], ax = gp.axes;
+    if (gp.buttons.some((b) => b && b.pressed) || ax.some((v) => Math.abs(v) > 0.35)) { this.lastDevice = 'pad'; this.padActive = true; this.padIdx = gp.index; this.padPS = /playstation|dualshock|dualsense|054c|sony/i.test(gp.id); }
+    if (this.padActive) {
+      const G = this.G, lx = dz(ax[0] || 0), ly = dz(ax[1] || 0), rx = dz(ax[2] || 0, 0.12), ry = dz(ax[3] || 0, 0.12);
+      if (lx || ly) { s.move.x = clamp(s.move.x + lx, -1, 1); s.move.z = clamp(s.move.z + ly, -1, 1); }
+      s.padLook = [Math.sign(rx) * Math.pow(Math.abs(rx), 1.6), Math.sign(ry) * Math.pow(Math.abs(ry), 1.6)];      // curva: precisión cerca del centro
+      s.padFire = (gp.buttons[7] ? gp.buttons[7].value : 0) > 0.35; s.padGrab = (gp.buttons[6] ? gp.buttons[6].value : 0) > 0.35;
+      if (ed(10)) this.padSprint = !this.padSprint; if (Math.hypot(lx, ly) < 0.25) this.padSprint = false; if (this.padSprint) s.sprint = true;    // L3: correr hasta soltar la palanca
+      if (G.ui && G.ui.menuOpen || G.state === 'menu') {                                    // menús: cruceta / palanca para moverse, A para elegir, B para volver
+        const nav = (i, a, k) => ed(i) || (Math.abs(a) > 0.6 && !((this.navLatch || 0) & k));
+        let nx = 0, ny = 0; if (nav(12, -Math.min(0, ly), 1)) ny = -1; if (nav(13, Math.max(0, ly), 2)) ny = 1; if (nav(14, -Math.min(0, lx), 4)) nx = -1; if (nav(15, Math.max(0, lx), 8)) nx = 1;
+        this.navLatch = (ly < -0.6 ? 1 : 0) | (ly > 0.6 ? 2 : 0) | (lx < -0.6 ? 4 : 0) | (lx > 0.6 ? 8 : 0);
+        if (nx || ny) s.nav = [nx, ny]; if (ed(0)) s.navOk = true; if (ed(1)) s.navBack = true;
+      } else { if (ed(0)) s.dash = true; if (ed(1)) s.vent = true; if (ed(15)) s.cycle[1] = 1; if (ed(14)) s.cycle[1] = -1; }
+      if (ed(2)) s.slowmo = true; if (ed(3) || ed(5)) s.cycle[1] = 1; if (ed(4)) s.cycle[1] = -1; if (ed(9)) s.pause = true; if (ed(8)) this.G.audio.toggleMute();
+    }
+    this.padPrev = gp.buttons.map((b) => !!(b && (b.pressed || b.value > 0.5)));
   }
 
   _pollVR(dt, s) {

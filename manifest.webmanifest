@@ -1,0 +1,19 @@
+{
+  "name": "Patio Urbano VR · Asalto Nocturno",
+  "short_name": "Patio Urbano VR",
+  "description": "Shooter de oleadas en realidad virtual (WebXR) para Meta Quest 3 y PC. Funciona sin internet después de la primera carga.",
+  "lang": "es-MX",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#050912",
+  "theme_color": "#050912",
+  "categories": ["games", "education"],
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

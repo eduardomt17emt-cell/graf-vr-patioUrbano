@@ -43,7 +43,7 @@ export class Physics {
       const b = new CANNON.Body({ mass: 0, material: mx }), h = c.h || 1.0;
       if (c.k === 'c') b.addShape(new CANNON.Cylinder(c.r, c.r, h, 12)), b.position.set(c.x, h / 2, c.z);
       else b.addShape(new CANNON.Box(new CANNON.Vec3(c.hx, h / 2, c.hz))), b.position.set(c.x, h / 2, c.z), b.quaternion.setFromEuler(0, c.rot, 0);
-      if (c.dyn) { b.type = CANNON.Body.KINEMATIC; c.body = b; }
+      if (c.dyn) b.type = CANNON.Body.KINEMATIC; c.body = b;
       w.addBody(b);
     }
     for (const h of world.hoops) {                                    // tablero y aro con esferas pequeñas

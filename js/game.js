@@ -6,7 +6,7 @@ import { clamp, R } from './util.js';
 import { FX } from './fx.js';
 import { Physics } from './physics.js';
 import { GameAudio } from './audio.js';
-import { Input } from './input.js';
+import { Input, ACTIONS, DEFAULT_KEYS, keyName } from './input.js';
 import { Player } from './player.js';
 import { Weapons } from './weapons.js';
 import { Bolts } from './bolts.js';
@@ -21,6 +21,7 @@ import { RunStats, mmss } from './stats.js';
 import { Progress, ACHIEVEMENTS, MODES } from './progress.js';
 import { Atmos } from './atmos.js';
 import { WaveEvents } from './events.js';
+import { Destruct } from './destruct.js';
 import { WEAPONS, WBY, WORKSHOP, shopInfo } from './arsenal.js';
 import { fmt } from './hudutil.js';
 
@@ -46,18 +47,22 @@ export function createGame(base) {
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (e) { /* sin almacenamiento */ }
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);   // en Windows el ratón no tiene la aceleración del trackpad de Mac: sensibilidad base mayor
   const DEF = { sens: isMac ? 0.0022 : 0.0042, sensY: 0, invertY: false, smoothTurn: true, turnSpeed: 120, snapDeg: 30, volume: 0.9, music: 0.55, sfx: 1, haptics: 1, fps: false,
-    vignette: 'suave', stance: 'pie', heightOff: 0, lefty: false, initials: 'JUG' };
+    vignette: 'suave', stance: 'pie', heightOff: 0, lefty: false, initials: 'JUG', keys: {}, padSens: 1, musicMode: 'dinamica' };
   if (saved.turnPref) saved.smoothTurn = saved.turnPref === 'smooth';                                    // ajustes de versiones anteriores
-  G.settings = { ...DEF, ...Object.fromEntries(Object.entries(saved).filter(([k]) => k in DEF)), quality: 'alta' };
-  const NOSAVE = new Set(['quality']);
+  // gráficos (no se guardan: siempre abre en ALTA): resolución, sombras, partículas, clima y reflejos
+  const GFX_ALTA = { quality: 'alta', res: 1, shadows: 'alta', particles: 'high', weather: true, reflections: true, vrScale: CFG.VR_SCALE };
+  G.settings = { ...DEF, ...Object.fromEntries(Object.entries(saved).filter(([k]) => k in DEF)), ...GFX_ALTA };
+  G.settings.keys = { ...DEFAULT_KEYS, ...(saved.keys && typeof saved.keys === 'object' ? saved.keys : {}) };       // teclas reasignadas (se completan con las de fábrica)
+  const NOSAVE = new Set(Object.keys(GFX_ALTA));
   const saveSettings = () => { try { localStorage.setItem(SKEY, JSON.stringify(Object.fromEntries(Object.entries(G.settings).filter(([k]) => !NOSAVE.has(k))))); } catch (e) { /* sin almacenamiento */ } };
   G.saveSettings = saveSettings;
 
   /* ───── módulos ───── */
-  G.audio = new GameAudio(); Object.assign(G.audio.vol, { master: G.settings.volume, music: G.settings.music, sfx: G.settings.sfx });
+  G.audio = new GameAudio(); Object.assign(G.audio.vol, { master: G.settings.volume, music: G.settings.music, sfx: G.settings.sfx }); G.audio.dynMode = G.settings.musicMode !== 'cancion';
   G.fx = new FX(G);
   G.input = new Input(G);
   G.physics = new Physics(G);
+  G.destruct = new Destruct(G);
   G.player = new Player(G);
   G.weapons = new Weapons(G);
   G.bolts = new Bolts(G);
@@ -87,7 +92,7 @@ export function createGame(base) {
   G.toggleFps = () => { G.settings.fps = !G.settings.fps; saveSettings(); G.ui.refresh(); };
 
   /* ───── partida ───── */
-  const prepare = () => { G.enemies.clearAll(); G.bolts.clear(); G.pickups.clear(); G.physics.reset(); G.fx.debris.clear(); G.events.reset(); G.atmos.clearWeather(); G.timeScale = 1; G.time = 0; G.cine = 0; G.fx.hurt = 0; G.fx.shakeAmt = 0; G.ui.hideMenu(); G.ui.bossBar(false); };
+  const prepare = () => { G.enemies.clearAll(); G.bolts.clear(); G.pickups.clear(); G.physics.reset(); G.destruct.reset(); G.fx.debris.clear(); G.events.reset(); G.atmos.clearWeather(); G.timeScale = 1; G.time = 0; G.cine = 0; G.fx.hurt = 0; G.fx.shakeAmt = 0; G.ui.hideMenu(); G.ui.bossBar(false); };
   // arranca una partida: desde la oleada 1, desde un punto guardado (continuar) o con una preparación (demostración)
   function beginRun({ wave = 1, picks = [], endless = false, demo = false, cp = null } = {}) {
     prepare(); G.player.reset(); G.weapons.resetUpgrades(); G.abilities.reset(); G.score.reset(); G.upgrades = {}; G.picks = []; G.enemies.resetCounters(); G._shown = null;
@@ -159,14 +164,15 @@ export function createGame(base) {
     const S = G.settings, a = [], vol = (k, lbl) => ({ label: () => lbl + '  ' + Math.round(S[k] * 100) + '%', dec: () => setVol(k, S[k] - 0.1), inc: () => setVol(k, S[k] + 0.1) });
     const setVol = (k, v) => { S[k] = Math.round(clamp(v, 0, 1) * 10) / 10; G.audio.setVolume(k === 'volume' ? 'master' : k, S[k]); saveSettings(); };
     a.push(vol('volume', 'Volumen'), vol('music', 'Música'), vol('sfx', 'Efectos'));
+    a.push({ label: () => 'Música de combate  ' + (S.musicMode === 'cancion' ? 'CANCIÓN' : 'DINÁMICA'), onClick: () => { S.musicMode = S.musicMode === 'cancion' ? 'dinamica' : 'cancion'; G.audio.dynMode = S.musicMode !== 'cancion'; G.audio.setMusic(G.audio.musicWant, 1.0); saveSettings(); } });
     a.push({ label: () => 'Vibración  ' + (S.haptics >= 1 ? '100%' : S.haptics > 0 ? '50%' : 'NO'), onClick: () => { S.haptics = S.haptics >= 1 ? 0.5 : S.haptics > 0 ? 0 : 1; saveSettings(); G.input.hapticBoth(0.6, 80); } });
-    if (!vrOn()) a.push({ label: () => 'Sensibilidad  ' + (S.sens / 0.0022).toFixed(1) + '×', dec: () => { S.sens = Math.max(0.0007, S.sens - 0.0004); saveSettings(); }, inc: () => { S.sens = Math.min(0.012, S.sens + 0.0004); saveSettings(); } });
-    if (!vrOn()) a.push({ label: () => 'Calidad  ' + (S.quality === 'alta' ? 'ALTA' : 'BAJA (más fluido)'), onClick: () => G.setQuality(S.quality === 'alta' ? 'baja' : 'alta') });
+    if (!vrOn()) a.push({ label: 'CONTROLES Y MANDO…', onClick: () => G.ui.push(controlsMenu()) });
+    a.push({ label: () => 'GRÁFICOS…  ' + ({ alta: 'ALTA', baja: 'BAJA', personal: 'PERSONAL' }[S.quality]), onClick: () => G.ui.push(gfxMenu()) });
     a.push({ label: () => 'Medidor de FPS  ' + (S.fps ? 'SÍ' : 'NO') + (vrOn() ? '' : '  (F3)'), onClick: () => G.toggleFps() });
     a.push({ label: () => 'Iniciales  ' + S.initials, onClick: () => G.ui.push(initialsMenu()) });
     if (vrOn()) a.push({ label: 'COMODIDAD VR…', onClick: () => G.ui.push(comfortMenu()) });
     a.push(back);
-    return { title: 'AJUSTES', grid: true, lines: [{ t: 'Los ajustes se guardan en este navegador. La calidad gráfica siempre empieza en ALTA.', cls: 'small' }], items: a, foot: vrOn() ? 'Y para volver' : 'Esc para volver' };
+    return { title: 'AJUSTES', grid: true, lines: [{ t: 'Los ajustes se guardan en este navegador. La calidad gráfica siempre empieza en ALTA. Música de combate: DINÁMICA se genera en el juego y cambia con la intensidad; CANCIÓN usa musica_combate.mp3.', cls: 'small' }], items: a, foot: vrOn() ? 'Y para volver' : 'Esc para volver' };
   }
   function comfortMenu() {
     const S = G.settings, a = [];
@@ -179,6 +185,56 @@ export function createGame(base) {
     a.push({ label: () => 'Altura de ojos  ' + eyeH().toFixed(2) + ' m', dec: () => { S.heightOff = clamp(S.heightOff - 0.05, -0.5, 1.2); saveSettings(); }, inc: () => { S.heightOff = clamp(S.heightOff + 0.05, -0.5, 1.2); saveSettings(); } });
     a.push({ label: 'RECALIBRAR ALTURA', onClick: () => calibrate() }, back);
     return { title: 'COMODIDAD VR', grid: true, lines: [{ t: 'Sentado: el juego sube tu vista a la altura de una persona de pie. La viñeta oscurece los bordes al moverte o girar para reducir el mareo.', cls: 'small' }], items: a, foot: 'Y para volver' };
+  }
+  // Gráficos por separado; ALTA y BAJA son atajos que ponen todo junto. No se guardan: el juego siempre abre en ALTA.
+  function gfxMenu() {
+    const S = G.settings, a = [], vr = vrOn(), pers = () => { S.quality = 'personal'; G.applyGfx(); };
+    a.push({ label: () => 'Preajuste  ' + ({ alta: 'ALTA', baja: 'BAJA', personal: 'PERSONAL' }[S.quality]), onClick: () => G.setQuality(S.quality === 'alta' ? 'baja' : 'alta') });
+    if (!vr) a.push({ label: () => 'Resolución  ' + Math.round(S.res * 100) + '%', dec: () => { S.res = clamp(Math.round((S.res - 0.1) * 10) / 10, 0.5, 1); pers(); }, inc: () => { S.res = clamp(Math.round((S.res + 0.1) * 10) / 10, 0.5, 1); pers(); } });
+    else a.push({ label: () => 'Resolución VR  ' + Math.round(S.vrScale * 100) + '%*', dec: () => { S.vrScale = clamp(Math.round((S.vrScale - 0.1) * 10) / 10, 0.6, 1.3); }, inc: () => { S.vrScale = clamp(Math.round((S.vrScale + 0.1) * 10) / 10, 0.6, 1.3); } });
+    a.push({ label: () => 'Sombras  ' + ({ alta: 'ALTAS', media: 'MEDIAS', no: 'NO' }[S.shadows]), onClick: () => { S.shadows = cyc(['alta', 'media', 'no'], S.shadows); pers(); } });
+    a.push({ label: () => 'Partículas  ' + ({ high: 'ALTAS', mid: 'MEDIAS', low: 'BAJAS' }[S.particles]), onClick: () => { S.particles = cyc(['high', 'mid', 'low'], S.particles); pers(); } });
+    a.push({ label: () => 'Lluvia y clima  ' + (S.weather ? 'SÍ' : 'NO'), onClick: () => { S.weather = !S.weather; pers(); } });
+    a.push({ label: () => 'Reflejos  ' + (S.reflections ? 'SÍ' : 'NO'), onClick: () => { S.reflections = !S.reflections; pers(); } });
+    if (!vr) a.push({ label: () => 'Suavizado  ' + (Q.aa === false ? 'NO' : 'SÍ') + ' (recarga)', onClick: () => { const u = new URL(location.href); u.searchParams.set('aa', Q.aa === false ? '1' : '0'); location.href = u.toString(); } });
+    a.push(back);
+    return { title: 'GRÁFICOS', grid: true, lines: [{ t: vr ? '* La resolución de VR se aplica la próxima vez que entres a VR. Nada de esto se guarda: el juego siempre abre en ALTA.' : 'El suavizado de bordes cambia al recargar la página. Nada de esto se guarda: el juego siempre abre en ALTA.', cls: 'small' }], items: a, foot: vr ? 'Y para volver' : 'Esc para volver' };
+  }
+  // Controles de PC: sensibilidad horizontal y vertical por separado, invertir Y, mando de consola y teclas reasignables
+  const sx = (v) => (v / 0.0022).toFixed(1) + '×';
+  function controlsMenu() {
+    const S = G.settings, a = [], sv = () => S.sensY || S.sens, setV = (v) => { v = clamp(v, 0.0007, 0.012); S.sensY = Math.abs(v - S.sens) < 0.0002 ? 0 : v; saveSettings(); };
+    a.push({ label: () => 'Sensibilidad horizontal  ' + sx(S.sens), dec: () => { S.sens = Math.max(0.0007, S.sens - 0.0004); if (S.sensY && Math.abs(S.sensY - S.sens) < 0.0002) S.sensY = 0; saveSettings(); }, inc: () => { S.sens = Math.min(0.012, S.sens + 0.0004); if (S.sensY && Math.abs(S.sensY - S.sens) < 0.0002) S.sensY = 0; saveSettings(); } });
+    a.push({ label: () => 'Sensibilidad vertical  ' + (S.sensY ? sx(S.sensY) : 'IGUAL'), dec: () => setV(sv() - 0.0004), inc: () => setV(sv() + 0.0004) });
+    a.push({ label: () => 'Invertir eje vertical  ' + (S.invertY ? 'SÍ' : 'NO'), onClick: () => { S.invertY = !S.invertY; saveSettings(); } });
+    a.push({ label: () => 'Mando: sensibilidad  ' + S.padSens.toFixed(1) + '×', dec: () => { S.padSens = clamp(Math.round((S.padSens - 0.1) * 10) / 10, 0.4, 2.5); saveSettings(); }, inc: () => { S.padSens = clamp(Math.round((S.padSens + 0.1) * 10) / 10, 0.4, 2.5); saveSettings(); } });
+    a.push({ label: 'CAMBIAR TECLAS…', onClick: () => G.ui.push(keysMenu()) });
+    a.push({ label: 'RESTAURAR TODO', onClick: () => { Object.assign(S, { sens: DEF.sens, sensY: 0, invertY: false, padSens: 1, keys: { ...DEFAULT_KEYS } }); saveSettings(); G.ui.toast('CONTROLES DE FÁBRICA', 1.3); } }, back);
+    return { title: 'CONTROLES', grid: true, items: a, foot: 'Esc para volver',
+      lines: [{ t: 'Mando de Xbox o PlayStation: palanca izq. moverte · palanca der. apuntar · RT/R2 disparar · LT/L2 agarrar · A/✕ esquivar · B/○ ventilar · X/□ tiempo bala · Y/△ o RB/R1 arma siguiente · LB/L1 anterior · L3 correr · START pausa. En los menús: cruceta, A elige, B regresa.', cls: 'small' }] };
+  }
+  const RESERVED = new Set(['Escape', 'Tab', 'MetaLeft', 'MetaRight', 'F1', 'F5', 'F11', 'F12', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ...[1, 2, 3, 4, 5].flatMap((n) => ['Digit' + n, 'Numpad' + n])]);
+  function keysMenu() {
+    const S = G.settings, K = S.keys; let waiting = null, msg = '';
+    const capture = (act, name) => {
+      waiting = act; msg = ''; if (document.activeElement && document.activeElement.blur) document.activeElement.blur();      // sin foco: Espacio / Enter no vuelven a pulsar el botón
+      G.input.captureKey((code) => {
+        waiting = null;
+        if (code === 'Escape') msg = 'Sin cambios';
+        else if (RESERVED.has(code)) { msg = keyName(code) + ' está reservada (Esc, Tab, flechas, 1–5 y F1/F5/F11/F12)'; G.audio.play('lock'); }
+        else {
+          const other = ACTIONS.find(([k]) => k !== act && K[k] === code);
+          if (other) { K[other[0]] = K[act]; msg = '¡Conflicto! ' + keyName(code) + ' ya era «' + other[1] + '»: ahora «' + other[1] + '» usa ' + keyName(K[other[0]]); G.audio.play('lock'); }
+          else { msg = name + ': ' + keyName(code); G.audio.play('equip'); }
+          K[act] = code; saveSettings();
+        }
+        G.ui.refresh();
+      });
+    };
+    const a = ACTIONS.map(([k, name]) => ({ label: () => name + '  ' + (waiting === k ? '… pulsa una tecla' : keyName(K[k])), onClick: () => capture(k, name) }));
+    a.push({ label: 'RESTAURAR TECLAS', onClick: () => { S.keys = { ...DEFAULT_KEYS }; saveSettings(); G.ui.pop(); G.ui.push(keysMenu()); G.ui.toast('TECLAS DE FÁBRICA', 1.2); } }, back);
+    return { title: 'TECLAS', grid: true, items: a, foot: 'Las flechas también mueven · 1–5 o la rueda eligen arma · Esc cancela',
+      lines: [{ t: 'Elige una acción y pulsa la tecla nueva. Si otra acción ya la usaba, se intercambian.', cls: 'small' }, { t: () => msg, cls: 'small warn' }] };
   }
   const eyeH = () => camera.position.y + (G.settings.heightOff || 0);
   // sentado: sube la vista hasta la altura de pie (1.65 m); de pie: altura real
@@ -257,6 +313,10 @@ export function createGame(base) {
     if (r) r.textContent = G.score.best ? 'RÉCORD LOCAL: ' + fmt(G.score.best) + ' pts · oleada ' + G.score.bestWave + (b ? ' · mejor partida rango ' + b.rank : '') : '';
     const ach = $('achCount'); if (ach) ach.textContent = P.count() + ' / ' + ACHIEVEMENTS.length;
     const ini = $('iniIn'); if (ini && document.activeElement !== ini) ini.value = G.settings.initials;
+    const K = G.settings.keys, kb = (a) => '<kbd>' + keyName(K[a]).replace(/[<&]/g, (c) => (c === '<' ? '&lt;' : '&amp;')) + '</kbd>', pk = $('pcKeys');
+    if (pk) pk.innerHTML = [[kb('up') + kb('left') + kb('down') + kb('right'), 'Moverse · ' + kb('sprint') + ' correr'], ['<kbd>Ratón</kbd>', 'Apuntar · <b>clic izquierdo</b>: disparar (alterna las 2 armas)'], ['<kbd>Clic der.</kbd>' + kb('grab'), 'Jalar / agarrar objetos · al soltar, lo lanzas'],
+      [kb('dash'), 'Esquivar (instante de invulnerabilidad)'], [kb('slowmo'), 'Tiempo bala · ' + kb('vent') + ' ventilar armas'], ['<kbd>1</kbd>–<kbd>5</kbd>', 'Elegir arma · rueda, ' + kb('prev') + kb('next') + ' cambiar · 1–4 elige mejora'],
+      [kb('pause'), 'Pausa · ' + kb('mute') + ' silenciar · ' + kb('fps') + ' medidor de FPS'], ['<kbd>Mando</kbd>', 'Xbox o PlayStation: palancas, RT dispara, LT agarra (lista en Ajustes › Controles)']].map(([k, t]) => '<li>' + k + '<span>' + t + '</span></li>').join('');
     const tb = $('coverTop'); if (tb) { tb.innerHTML = ''; for (const m of Object.keys(MODES)) { const L = P.top[m] || [], d = document.createElement('div'); d.className = 'ctop'; const h = document.createElement('h3'); h.textContent = MODES[m]; d.appendChild(h); if (!L.length) { const p = document.createElement('p'); p.textContent = 'Sin partidas todavía'; d.appendChild(p); } L.slice(0, 5).forEach((e, i) => { const p = document.createElement('p'); p.innerHTML = '<b></b><span></span><em></em>'; p.children[0].textContent = (i + 1) + '. ' + e.n; p.children[1].textContent = fmt(e.s); p.children[2].textContent = 'oleada ' + e.w; d.appendChild(p); }); tb.appendChild(d); } }
   }
   G.updateCover = updateCover;
@@ -268,6 +328,7 @@ export function createGame(base) {
     if ($('btnDemo')) $('btnDemo').onclick = () => openFromCover(wrap(demoMenu()));
     if ($('btnAch')) $('btnAch').onclick = () => openFromCover(wrap(achievementsMenu()));
     if ($('btnTop')) $('btnTop').onclick = () => openFromCover(wrap(topMenu()));
+    if ($('btnSet')) $('btnSet').onclick = () => openFromCover(wrap(settingsMenu()));
     const ini = $('iniIn'); if (ini) { ini.value = G.settings.initials; ini.oninput = () => { ini.value = cleanIni(ini.value); if (ini.value) { G.settings.initials = ini.value; saveSettings(); } }; }
   };
 
@@ -277,7 +338,7 @@ export function createGame(base) {
     const note = document.getElementById('vrNote');
     try {
       const sp = navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'] });
-      G.audio.init(); renderer.xr.setReferenceSpaceType('local-floor'); renderer.xr.setFramebufferScaleFactor(+(params.get('vrscale') || CFG.VR_SCALE));
+      G.audio.init(); renderer.xr.setReferenceSpaceType('local-floor'); G.vrScaleNow = +(params.get('vrscale') || G.settings.vrScale || CFG.VR_SCALE); renderer.xr.setFramebufferScaleFactor(G.vrScaleNow);
       const session = await sp; await renderer.xr.setSession(session); try { renderer.xr.setFoveation(CFG.VR_FOVEATION); } catch (e) { /* opcional */ }
     } catch (e) { if (note) note.textContent = 'No se pudo iniciar VR: ' + (e && e.message ? e.message : e); console.warn(e); }
   };
@@ -324,6 +385,7 @@ export function createGame(base) {
       if (G.ui.menuOpen && G.ui.stack.length) G.ui.back();
       else if (playing) G.pause(); else if (G.state === 'paused' && G.rtime - pausedAt > 0.4) G.resume(); else if (G.ui.menu && G.ui.menu.back) G.ui.back();
     }
+    if (s.nav || s.navOk || s.navBack) G.ui.padNav(s);                                              // mando de consola en menús y portada
     if (G.ui.menuOpen) G.ui.handleInput(s);
     const sg = G.state === 'playing' ? s : BLANK;
 
@@ -336,7 +398,7 @@ export function createGame(base) {
     G.physics.update(rdt, gdt);
     if (live) G.fx.streaks.clear();
     G.weapons.update(rdt, rdt, sg);
-    if (live) { G.bolts.update(gdt); G.enemies.update(rdt, gdt); G.waves.update(gdt); G.events.update(gdt); G.abilities.update(gdt); G.pickups.update(gdt, G.time); G.score.update(gdt); }
+    if (live) { G.bolts.update(gdt); G.enemies.update(rdt, gdt); G.waves.update(gdt); G.events.update(gdt); G.destruct.update(gdt); G.abilities.update(gdt); G.pickups.update(gdt, G.time); G.score.update(gdt); }
     G.atmos.update(rdt, G.rtime);
     G.fx.update(gdt, G.time);
     if (!vr) { const k = G.fx.shakeAmt; camera.rotation.z = (Math.random() - 0.5) * k * 0.06; camera.position.x += (Math.random() - 0.5) * k * 0.05; camera.position.y += (Math.random() - 0.5) * k * 0.05; }
@@ -344,27 +406,47 @@ export function createGame(base) {
     G.world.update(G.rtime, rdt, G.head, G.head);
     camera.getWorldDirection(_d); _u.set(0, 1, 0).applyQuaternion(camera.getWorldQuaternion(_q)); G.audio.listener(G.head, _d, _u);
     G.ui.update(gdt, rdt, s);
+    musicTick(rdt);
   };
+  // música dinámica: más capas con más enemigos, jefe, eventos o poca vida; las fases del jefe aceleran el tempo
+  function musicTick(rdt) {
+    const W = G.waves, boss = G.ui.boss && !G.ui.boss.dead ? G.ui.boss : null, ph = boss ? boss.phase || 1 : 0, ev = G.events.cur;
+    let k = 0.3; if (W.phase === 'fight') k = 0.4 + Math.min(0.32, W.remaining() * 0.022) + Math.min(0.12, G.wave * 0.006); else if (W.phase === 'intro') k = 0.34;
+    if (boss) k = 0.8 + 0.07 * (ph - 1); if (ev === 'blitz' || ev === 'storm') k += 0.12; if (G.player.hp < 30 && G.player.alive) k += 0.1;
+    const bpm = boss ? 112 + 7 * (ph - 1) : ev === 'blitz' ? 126 : 100 + Math.min(20, G.wave) * 0.6;
+    G.audio.musicTick(rdt, clamp(k, 0, 1), { bpm, boss: !!boss, muffle: G.state === 'paused' || G.state === 'upgrade' });
+  }
 
   /* ───── bucle de dibujo + resolución dinámica en PC + medidor de FPS ───── */
   const Q = renderer.userData && renderer.userData.quality || {}, prMax = Q.prMax || Math.min(window.devicePixelRatio || 1, 2);
   let last = 0, acc = 0, nF = 0, pr = prMax, fT = 0, fN = 0;
   const applyPR = (v) => { pr = v; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); };
-  /* Calidad (a elección del jugador, no cambia sola): ALTA = resolución completa + sombras suaves de 2048 · BAJA = sin sombras, resolución reducida y ajuste dinámico para ganar fluidez */
+  /* Calidad (a elección del jugador, no cambia sola): ALTA = todo al máximo · BAJA = sin sombras ni clima, menos partículas, resolución reducida y ajuste dinámico para ganar fluidez */
   G.setQuality = (q) => {
-    G.settings.quality = q === 'baja' ? 'baja' : 'alta'; const low = G.settings.quality === 'baja', moon = G.world.lights && G.world.lights.moon;
-    renderer.shadowMap.enabled = !low; if (moon) { moon.castShadow = !low; if (moon.shadow.map) { moon.shadow.map.dispose(); moon.shadow.map = null; } }
-    scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { m.needsUpdate = true; }); });
-    applyPR(low ? Math.min(prMax, 0.8) : prMax); acc = 0; nF = 0;
+    const low = q === 'baja'; Object.assign(G.settings, low ? { quality: 'baja', res: 0.8, shadows: 'no', particles: 'low', weather: false, reflections: false } : { quality: 'alta', res: 1, shadows: 'alta', particles: 'high', weather: true, reflections: true }); G.applyGfx();
   };
+  let shadowsNow = 'alta';
+  G.applyGfx = () => {
+    const S = G.settings, moon = G.world.lights && G.world.lights.moon, W = G.world;
+    if (S.shadows !== shadowsNow) {                                          // sombras: altas (2048), medias (1024) o ninguna
+      const on = S.shadows !== 'no', toggled = on !== renderer.shadowMap.enabled; renderer.shadowMap.enabled = on;
+      if (moon) { moon.castShadow = on; const sz = S.shadows === 'media' ? 1024 : Q.shadow || 2048; moon.shadow.mapSize.set(sz, sz); if (moon.shadow.map) { moon.shadow.map.dispose(); moon.shadow.map = null; } }
+      if (toggled) scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { m.needsUpdate = true; }); }); shadowsNow = S.shadows;
+    }
+    G.fxK = { high: 1, mid: 0.6, low: 0.3 }[S.particles] || 1; if (W.motesMesh) W.motesMesh.geometry.instanceCount = Math.round((Q.motes || 420) * G.fxK);
+    if (W.puddles) W.puddles.visible = S.reflections; if (W.ripples) W.ripples.visible = S.reflections && G.atmos && G.atmos.r > 0.02;
+    if (!S.weather && G.atmos) { G.atmos.setRain(0); G.atmos.setFog(0); }
+    if (!renderer.xr.isPresenting) applyPR(Math.min(prMax, prMax * S.res)); acc = 0; nF = 0;
+  };
+  G.fxK = 1;
   G.frame = (tms) => {
     const now = tms / 1000, raw = last ? now - last : 0.016; last = now;
     G.tick(clamp(raw, 0, 0.05)); renderer.render(scene, camera);
     if (G.settings.fps && raw < 1) {
       fT += raw; fN++;
-      if (fT >= 0.5) { const inf = renderer.info.render, vr = renderer.xr.isPresenting, res = vr ? Math.round((+(params.get('vrscale') || CFG.VR_SCALE)) * 100) : Math.round(renderer.getPixelRatio() / (window.devicePixelRatio || 1) * 100); G.fpsText = Math.round(fN / fT) + ' FPS · ' + (1000 * fT / fN).toFixed(1) + ' ms · ' + inf.calls + ' llamadas · ' + Math.round(inf.triangles / 1000) + 'k triángulos · resolución ' + res + '%'; fT = 0; fN = 0; }
+      if (fT >= 0.5) { const inf = renderer.info.render, vr = renderer.xr.isPresenting, res = vr ? Math.round((G.vrScaleNow || CFG.VR_SCALE) * 100) : Math.round(renderer.getPixelRatio() / (window.devicePixelRatio || 1) * 100); G.fpsText = Math.round(fN / fT) + ' FPS · ' + (1000 * fT / fN).toFixed(1) + ' ms · ' + inf.calls + ' llamadas · ' + Math.round(inf.triangles / 1000) + 'k triángulos · resolución ' + res + '%'; fT = 0; fN = 0; }
     }
-    if (G.settings.quality === 'baja' && !renderer.xr.isPresenting && G.state !== 'menu' && raw < 0.5) {   // solo en BAJA: resolución dinámica entre 0.5 y 0.9
+    if (G.settings.quality === 'baja' && !renderer.xr.isPresenting && G.state !== 'menu' && raw < 0.5) {   // solo en el preajuste BAJA: resolución dinámica entre 0.5 y 0.9
       acc += raw; nF++; if (nF >= 40) { const avg = acc / nF; acc = 0; nF = 0; const np = avg > 0.021 ? Math.max(0.5, pr - 0.1) : avg < 0.0125 ? Math.min(Math.min(prMax, 0.9), pr + 0.05) : pr; if (Math.abs(np - pr) > 0.01) applyPR(np); }
     }
   };

@@ -139,6 +139,7 @@ export class FX {
 
   /* ───── partículas básicas ───── */
   sparks(p, n, { speed = 5, color = [1, 0.7, 0.3], size = 0.07, life = 0.5, grav = 8, dir = null, spread = 1, drag = 1.2, a = 1 } = {}) {
+    n = Math.max(1, Math.round(n * (this.G.fxK || 1)));                 // ajuste de partículas (altas / medias / bajas)
     for (let i = 0; i < n; i++) {
       let vx = R.range(-1, 1), vy = R.range(-0.3, 1), vz = R.range(-1, 1);
       if (dir) { vx = dir.x * (1 - spread) + vx * spread; vy = dir.y * (1 - spread) + vy * spread + (spread > 0 ? 0.2 : 0); vz = dir.z * (1 - spread) + vz * spread; }
@@ -148,7 +149,7 @@ export class FX {
   }
   flare(p, size, color, life = 0.12, type = 3) { this.add.emit(p.x, p.y, p.z, 0, 0, 0, life, size, size * 1.15, color[0], color[1], color[2], 1, 0, 0, type); }
   ring(p, size0, size1, color, life = 0.45) { this.add.emit(p.x, p.y, p.z, 0, 0, 0, life, size0, size1, color[0], color[1], color[2], 0.9, 0, 0, 2); }
-  puff(p, size, life = 1.6, tint = [0.16, 0.17, 0.2], rise = 0.8) { this.smoke.emit(p.x + R.range(-0.2, 0.2), p.y, p.z + R.range(-0.2, 0.2), R.range(-0.5, 0.5), rise * R.range(0.5, 1), R.range(-0.5, 0.5), life, size * 0.5, size * 1.5, tint[0], tint[1], tint[2], 0.55, 0, 1.2, 0); }
+  puff(p, size, life = 1.6, tint = [0.16, 0.17, 0.2], rise = 0.8) { if ((this.G.fxK || 1) < 1 && Math.random() > this.G.fxK + 0.15) return; this.smoke.emit(p.x + R.range(-0.2, 0.2), p.y, p.z + R.range(-0.2, 0.2), R.range(-0.5, 0.5), rise * R.range(0.5, 1), R.range(-0.5, 0.5), life, size * 0.5, size * 1.5, tint[0], tint[1], tint[2], 0.55, 0, 1.2, 0); }
 
   explosion(p, scale = 1, { color = [1, 0.55, 0.15], shake = 0.5 } = {}) {
     this.flare(p, 7.5 * scale, [1, 0.85, 0.55], 0.16, 0);
@@ -165,6 +166,7 @@ export class FX {
 
   // escombros que salen despedidos: brasas (naranja vivo → ceniza) y trozos oscuros de metal
   chunks(p, n, scale = 1, color = [1, 0.55, 0.15]) {
+    n = Math.max(1, Math.round(n * (this.G.fxK || 1)));
     for (let i = 0; i < n; i++) {
       const a = R.range(0, TAU), up = R.range(0.35, 1.0), sp = R.range(3.5, 9) * Math.min(1.4, 0.6 + scale * 0.5), ember = i % 5 < 2, sz = R.range(0.06, 0.16) * (0.8 + 0.3 * scale);
       const vx = Math.cos(a) * sp * (1 - up * 0.4), vy = 4 + up * 8 * Math.min(1.3, scale), vz = Math.sin(a) * sp * (1 - up * 0.4);

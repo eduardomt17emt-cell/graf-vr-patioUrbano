@@ -1,18 +1,26 @@
 // main.js — arranque: renderizador, escena, cámara, escenario y juego. Portada → PC o VR (Meta Quest 3).
+// Barra de carga con avance real, funcionamiento sin internet (PWA) y aviso de versión nueva.
 import * as THREE from 'three';
 import { CFG } from './js/config.js';
 import { buildWorld } from './js/world.js';
-import { createGame } from './js/game.js';
 
+export const VERSION = '3.0.0';
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const canvas = $('scene');
-// calidad: SIEMPRE arranca en ALTA; el jugador puede cambiarla a BAJA desde Ajustes (se aplica al instante) o con ?q=baja
+const isQuest = /OculusBrowser|Quest/i.test(navigator.userAgent);
+// calidad: SIEMPRE arranca en ALTA; el jugador puede cambiarla desde Ajustes › Gráficos (se aplica al instante) o con ?q=baja
 const lowStart = /^baj|^low/i.test(params.get('q') || '');
-const quality = { tier: 'high', shadow: +(params.get('shadow') || 2048), aniso: 8, motes: 420, prMax: Math.min(window.devicePixelRatio || 1, 2), aa: true };
+const quality = { tier: 'high', shadow: +(params.get('shadow') || 2048), aniso: 8, motes: 420, prMax: Math.min(window.devicePixelRatio || 1, 2), aa: params.get('aa') !== '0', decal: isQuest || lowStart ? 2048 : 3072 };
 quality.pixelRatio = quality.prMax; quality.lowStart = lowStart;
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+// barra de carga con porcentaje real (descargas en bytes + pasos de construcción)
+const bar = $('ldBar'), msg = $('ldMsg'); let shown = 0;
+const progress = (f, text) => { shown = Math.max(shown, Math.min(1, f)); bar.style.width = (shown * 100).toFixed(0) + '%'; if (text) msg.textContent = text + ' ' + Math.round(shown * 100) + '%'; };
+document.querySelector('.ld-bar').classList.add('det'); progress(0.02, 'Cargando…');
+const T0 = performance.now(), times = window.__loadTimes = {}; const mark = (k) => { times[k] = Math.round(performance.now() - T0); };
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality.aa, powerPreference: 'high-performance' });
 renderer.setPixelRatio(quality.pixelRatio); renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
@@ -27,16 +35,20 @@ camera.position.set(0, CFG.EYE_H, 0); rig.position.set(CFG.START[0], 0, CFG.STAR
 addEventListener('resize', () => { if (renderer.xr.isPresenting) return; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
 try {
-  const world = await buildWorld({ scene, renderer, quality });
+  // el código del juego se descarga mientras bajan las texturas (en paralelo)
+  const gameP = import('./js/game.js');
+  const world = await buildWorld({ scene, renderer, quality, progress }); mark('mundo');
   renderer.userData = { quality };
-  $('ldMsg').textContent = 'Preparando física, armas y enemigos…';
-  const G = createGame({ canvas, renderer, scene, camera, rig, world });
+  const { createGame } = await gameP; progress(0.9, 'Preparando física, armas y enemigos…'); await new Promise((r) => setTimeout(r, 0));
+  const G = createGame({ canvas, renderer, scene, camera, rig, world }); mark('juego');
+  progress(0.97, 'Compilando sombreadores…'); await new Promise((r) => setTimeout(r, 0));
+  try { renderer.compile(scene, camera); } catch (e) { /* opcional */ } mark('compilado');
 
   /* herramientas de prueba (capturas y pruebas automáticas) */
   G.setView = (x, y, z, yawDeg, pitchDeg) => { G.freeCam = true; rig.position.set(x, 0, z); camera.position.set(0, y, 0); G.player.yaw = THREE.MathUtils.degToRad(yawDeg); G.player.pitch = THREE.MathUtils.degToRad(pitchDeg); rig.rotation.set(0, G.player.yaw, 0); camera.rotation.set(G.player.pitch, 0, 0); rig.updateMatrixWorld(true); };
   G.step = (dt = 0.016, n = 1) => { for (let i = 0; i < n; i++) G.tick(dt); };
   G.render = () => renderer.render(scene, camera);
-  window.__game = Object.assign(G, { THREE });
+  window.__game = Object.assign(G, { THREE, VERSION });
 
   /* portada: botones */
   $('btnPC').disabled = false; $('btnPC').onclick = () => G.startPC(); G.coverButtons();
@@ -49,10 +61,39 @@ try {
     }).catch(() => { note.textContent = 'WebXR no disponible aquí'; });
   } else note.textContent = 'WebXR no disponible en este navegador';
 
-  document.querySelector('.ld-bar').classList.add('done'); $('ldMsg').textContent = 'Listo';
+  progress(1, 'Listo'); msg.textContent = 'Listo · ' + (times.compilado / 1000).toFixed(1) + ' s'; document.querySelector('.ld-bar').classList.add('done');
+  const vv = $('ver'); if (vv) vv.textContent = 'Versión ' + VERSION;
   renderer.setAnimationLoop(G.frame);
   window.__ready = true;
+  registerSW(G);
+  // con el juego ya en pantalla, se descarga en segundo plano el código de los jefes (lo necesitan desde la oleada 5)
+  const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 300));   // (con tope: en VR casi nunca hay tiempo libre)
+  setTimeout(() => idle(() => G.enemies.loadBosses().catch(() => {})), 1200);
 } catch (err) {
-  console.error(err); $('ldMsg').textContent = 'Error al cargar: ' + (err && err.message ? err.message : err); $('ldMsg').style.color = '#ff7a7a';
+  console.error(err); msg.textContent = 'Error al cargar: ' + (err && err.message ? err.message : err); msg.style.color = '#ff7a7a';
   window.__error = String(err && err.stack || err);
+}
+
+/* ───── funcionar sin internet (PWA): el service worker guarda el juego después de la primera carga ───── */
+function registerSW(G) {
+  if (!('serviceWorker' in navigator) || params.has('nosw') || (navigator.webdriver && !params.has('sw'))) return;
+  if (location.protocol !== 'https:' && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (reloading || !window.__swAsked) return; reloading = true; location.reload(); });
+  navigator.serviceWorker.register('./sw.js').then((reg) => {
+    const verOf = (w) => new Promise((res) => { const ch = new MessageChannel(); ch.port1.onmessage = (e) => res(e.data); w.postMessage({ type: 'VERSION' }, [ch.port2]); setTimeout(() => res(null), 2000); });
+    const offer = async (w) => {                                          // hay una versión nueva esperando: se ofrece recargar (nunca se fuerza a media partida)
+      if (!navigator.serviceWorker.controller) return;                    // primera visita: el juego queda guardado sin avisar nada
+      const v = await verOf(w); window.__swWaiting = v;
+      if (v === VERSION) { w.postMessage({ type: 'SKIP_WAITING' }); return; }   // esta página ya es la versión nueva (llegó por la red): solo se actualiza la copia sin conexión
+      const b = $('updBanner'); if (!b) return; b.classList.remove('hidden'); $('updBtn').textContent = 'RECARGAR' + (v ? ' · v' + v : '');
+      $('updBtn').onclick = () => { window.__swAsked = true; w.postMessage({ type: 'SKIP_WAITING' }); $('updBtn').textContent = 'Actualizando…'; };
+      if (G.renderer.xr.isPresenting) G.ui.hint('Hay una versión nueva del juego: se instalará al recargar la página', 5);
+    };
+    window.__swReg = reg; if (reg.waiting) offer(reg.waiting);
+    reg.addEventListener('updatefound', () => { const w = reg.installing; if (w) w.addEventListener('statechange', () => { if (w.state === 'installed') offer(w); }); });
+    // busca versión nueva al volver a la pestaña y cada 30 minutos
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+    setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000);
+  }).catch((e) => console.warn('Sin modo sin conexión:', e));
 }

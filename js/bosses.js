@@ -636,4 +636,5 @@ class Leviatan extends BossBase {
 }
 
 export const BOSSES = { titan: Titan, goliat: Goliat, matriarca: Matriarca, leviatan: Leviatan };
+export const WARM = { titan: TG, goliat: GG, matriarca: MG, leviatan: LG };            // geometría de cada jefe, para armarla antes de que aparezca
 export const BOSS_ORDER = ['titan', 'goliat', 'matriarca', 'leviatan'];

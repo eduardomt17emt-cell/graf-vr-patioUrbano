@@ -7,6 +7,7 @@ import { Enemy, merge, bx, cy, sp, tor, cn, oc, ico, mirror, lazy, hpScale, rod 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _t = new THREE.Vector3();
 const HP = Math.PI / 2;
 
+export const warm = () => geos();
 const geos = lazy(() => {
   const g = {};
   /* ── SALTARÍN: depredador de cuatro patas con guadañas, cola con aguijón y patas traseras de salto ── */

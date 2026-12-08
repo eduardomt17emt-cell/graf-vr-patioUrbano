@@ -1,11 +1,13 @@
-// audio.js — música de fondo (2 pistas con crossfade) + efectos de sonido sintetizados con WebAudio
-// (posicionales con HRTF: se escuchan de dónde vienen). Sin archivos extra: los efectos se generan en el código.
+// audio.js — música de fondo (2 pistas mp3 con crossfade + música de combate generada, ver music.js) y efectos de sonido
+// sintetizados con WebAudio (posicionales con HRTF: se escuchan de dónde vienen). Los efectos se generan en el código.
+// Volumen general, de música y de efectos por separado.
 import { clamp } from './util.js';
+import { DynMusic } from './music.js';
 
 export class GameAudio {
   constructor() {
     this.ctx = null; this.ok = false; this.muted = false; this.vol = { master: 0.9, sfx: 1.0, music: 0.55 };
-    this.last = {}; this.music = {}; this.musicWant = 'off';
+    this.last = {}; this.music = {}; this.musicWant = 'off'; this.dynMode = true; this.dyn = null;    // dynMode: en combate suena la música generada en lugar de musica_combate.mp3
   }
 
   /* Debe llamarse dentro de un gesto del usuario (clic / entrar a VR) */
@@ -29,22 +31,29 @@ export class GameAudio {
       try { c.createMediaElementSource(a).connect(g); g.connect(this.mus); } catch (e) { /* ya enlazado */ }
       this.music[k] = { a, g, playing: false };
     }
+    this.dyn = new DynMusic(this);
     this.ok = true; if (c.state === 'suspended') await c.resume().catch(() => {});
     this.setMusic(this.musicWant);
+    // si el navegador dejó el audio en pausa (p. ej. se empezó con el mando, que no cuenta como gesto), se reanuda con el siguiente clic o tecla
+    const wake = () => { if (c.state !== 'running') c.resume().then(() => this.setMusic(this.musicWant, 0.6)).catch(() => {}); };
+    for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, wake, { passive: true });
   }
 
   setVolume(k, v) { this.vol[k] = v; if (!this.ok) return; const n = { master: this.master, sfx: this.sfx, music: this.mus }[k]; n.gain.setTargetAtTime(this.muted ? 0 : v, this.ctx.currentTime, 0.05); }
   toggleMute() { this.muted = !this.muted; if (this.ok) this.master.gain.setTargetAtTime(this.muted ? 0 : this.vol.master, this.ctx.currentTime, 0.05); return this.muted; }
 
   setMusic(which, fade = 1.6) {
-    this.musicWant = which; if (!this.ok) return; const t = this.ctx.currentTime;
+    this.musicWant = which; if (!this.ok) return; const t = this.ctx.currentTime, dyn = which === 'combat' && this.dynMode, mp3 = dyn ? 'off' : which;
+    if (this.dyn) { if (dyn) this.dyn.start(fade); else this.dyn.stop(fade); }
     for (const [k, m] of Object.entries(this.music)) {
-      const target = which === k ? 1 : 0;
+      const target = mp3 === k ? 1 : 0;
       if (target && !m.playing) { m.a.currentTime = m.a.currentTime || 0; m.a.play().then(() => { m.playing = true; }).catch(() => {}); m.playing = true; }
       m.g.gain.cancelScheduledValues(t); m.g.gain.setValueAtTime(m.g.gain.value, t); m.g.gain.linearRampToValueAtTime(target, t + fade);
-      if (!target) setTimeout(() => { if (this.musicWant !== k && m.playing) { m.a.pause(); m.playing = false; } }, fade * 1000 + 200);
+      if (!target) setTimeout(() => { if ((this.musicWant !== k || (k === 'combat' && this.dynMode)) && m.playing) { m.a.pause(); m.playing = false; } }, fade * 1000 + 200);
     }
   }
+  // música generada: intensidad (0–1) y tempo, cada cuadro
+  musicTick(dt, k, opt) { if (this.dyn) this.dyn.update(dt, k, opt); }
   pauseAll(p) { if (!this.ok) return; if (p) { this.ctx.suspend(); Object.values(this.music).forEach((m) => m.a.pause()); } else { this.ctx.resume(); Object.values(this.music).forEach((m, i) => { if (m.g.gain.value > 0.01) m.a.play().catch(() => {}); }); } }
 
   listener(pos, fwd, up) {

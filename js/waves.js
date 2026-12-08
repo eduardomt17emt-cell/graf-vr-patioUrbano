@@ -5,6 +5,7 @@ import { R } from './util.js';
 import { WEAPONS } from './arsenal.js';
 import { rollElite } from './elites.js';
 import { EVENTS } from './events.js';
+import { todFor } from './atmos.js';
 
 export const FINAL_WAVE = 20;
 // jefes en orden (cada 5 oleadas). En el modo infinito regresan rotando, con +25% de vida y daño acumulativo por cada regreso
@@ -63,8 +64,16 @@ export class Waves {
     const e = Math.max(0, n - FINAL_WAVE); G.hpMult = 1 + 0.07 * e; G.enemyDmg = 1 + 0.04 * e; G.scoreMultE = 1 + 0.1 * e;
     if (G.saveCheckpoint) G.saveCheckpoint();
     const ev = G.events.pick(n); this.queue = this.plan(n, ev); this.total = this.queue.length; this.bossWave = this.queue.includes('boss');
+    G.enemies.prewarm([...new Set(this.queue)], this.bossWave ? (bossFor(n) || {}).kind || 'titan' : null);
+    if (!this.bossWave && (n + 1) % 5 === 0) G.enemies.loadBosses().catch(() => {});                           // la oleada siguiente trae jefe: se descarga ya
     this.phase = 'intro'; this.t = n === 1 ? 3.6 : 2.6; this.spawnT = 0; this.dmg0 = G.player.stats.dmgTaken;
     G.audio.play('wave'); G.audio.setMusic('combat', 1.5); if (ev) G.events.begin(ev);
+    // hora del día (atardecer → noche → noche cerrada → madrugada) y clima al azar (lluvia o niebla)
+    const tod = todFor(n), A = G.atmos, prevTod = A.want; A.setTime(tod); let wr = 0, wf = 0;
+    if (!ev && n % 5 && n >= 6 && G.settings.weather) { const r = Math.random(); if (r < 0.22) wr = 0.45; else if (r < 0.36) wf = 1; }
+    this.weatherRain = wr; if (ev !== 'storm') A.setRain(wr); A.setFog(wf);
+    const msg = tod !== prevTod && n > 1 ? { night: 'Cae la noche sobre el patio', deep: 'Noche cerrada: hay menos luz', dawn: 'Se acerca la madrugada', dusk: 'Atardece otra vez' }[tod] : '';
+    if (!ev && (msg || wr || wf)) setTimeout(() => { if (G.wave === n && G.state === 'playing') G.ui.hint([msg, wr ? 'Empieza a llover' : '', wf ? 'Niebla: poca visibilidad' : ''].filter(Boolean).join(' · '), 4); }, 2700);
     G.ui.toast('OLEADA ' + n, 2.2, this.bossWave ? '¡Jefe en camino!' + (n > FINAL_WAVE ? ' · más fuerte' : '') : ev ? 'Evento: ' + EVENTS[ev].name : n === FINAL_WAVE ? 'Última oleada' : n > FINAL_WAVE ? 'Modo infinito · puntos ×' + G.scoreMultE.toFixed(1) : '');
     const H = {
       1: 'Dispara a las medusas de plasma · apunta al núcleo cian · agarra objetos y lánzalos', 2: 'Las minas rodantes explotan cerca de ti · ¡esquívalas o dispárales!', 3: 'Los barriles rojos explotan · lánzalos contra los enemigos',
@@ -122,7 +131,7 @@ export class Waves {
     if (this.phase === 'fight') {
       const n = G.wave, blitz = G.events.cur === 'blitz', cap = blitz ? 22 : Math.min(CFG.MAX_ENEMIES, 5 + 2 * n), interval = blitz ? 0.26 : Math.max(0.5, 1.9 - 0.1 * n);
       this.spawnT -= dt;
-      if (this.queue.length && this.spawnT <= 0 && G.enemies.list.length < cap) { this.spawnOne(this.queue.shift()); this.spawnT = this.queue[0] === 'boss' ? 0.2 : interval * R.range(0.7, 1.2); }
+      if (this.queue.length && this.spawnT <= 0 && G.enemies.list.length < cap && (this.queue[0] !== 'boss' || G.enemies.bossesReady)) { this.spawnOne(this.queue.shift()); this.spawnT = this.queue[0] === 'boss' ? 0.2 : interval * R.range(0.7, 1.2); }
       if (!this.queue.length && !G.enemies.list.length && !G.events.pending()) this.clear();
       this.lastStand(dt);
     } else if (this.phase === 'clear') {

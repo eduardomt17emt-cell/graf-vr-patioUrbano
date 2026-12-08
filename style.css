@@ -37,6 +37,12 @@ h1 .t2 { font-size: clamp(20px, 4.2vw, 46px); font-weight: 800; letter-spacing: 
 .ld-bar { width: min(260px, 50vw); height: 4px; background: rgba(255, 255, 255, .12); border-radius: 4px; overflow: hidden; position: relative; }
 .ld-bar i { display: block; height: 100%; width: 36%; background: linear-gradient(90deg, #1fb7ff, #8fe9ff); border-radius: 4px; animation: ld 1.1s ease-in-out infinite; }
 .ld-bar.done i { animation: none; width: 100%; }
+.ld-bar.det i { animation: none; width: 0; transition: width .25s ease-out; }
+.loadrow .ver { margin-left: auto; font-size: 12px; color: #6f86ad; letter-spacing: .08em; white-space: nowrap; }
+#updBanner { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 70; display: flex; align-items: center; gap: 14px; padding: 9px 10px 9px 18px; border-radius: 12px; background: rgba(8, 20, 44, .95); border: 1px solid rgba(94, 240, 255, .5); box-shadow: 0 8px 30px rgba(0, 0, 0, .5); color: #e8f4ff; font: 700 14px/1.2 "Segoe UI", system-ui, sans-serif; }
+#updBanner button { appearance: none; cursor: pointer; border: 0; border-radius: 9px; padding: 8px 14px; background: #38d4ff; color: #03101f; font: 900 13px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: .1em; }
+#updBanner button:hover { background: #8fe9ff; }
+body.pad .mbtn:focus, body.pad .ucard:focus, body.pad #cover button:focus, body.pad #updBanner button:focus, body.pad #menu input:focus { outline: 3px solid #ffd27a; outline-offset: 3px; }
 @keyframes ld { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
 .record { margin: 10px 0 0; font-size: 13px; color: #ffd27a; letter-spacing: .06em; min-height: 1.2em; }
 .cta2 { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 16px; }
@@ -156,6 +162,7 @@ h1 .t2 { font-size: clamp(20px, 4.2vw, 46px); font-weight: 800; letter-spacing: 
 .mpanel h2 { margin: 0 0 6px; font-size: clamp(28px, 5vw, 46px); font-weight: 900; letter-spacing: .2em; color: #fff; text-shadow: 0 0 24px rgba(56, 212, 255, .7); }
 #mLines p { margin: 7px 0; font-size: 16px; color: #c9d8f2; line-height: 1.5; }
 #mLines p.small { font-size: 12.5px; color: #8fa3c6; max-width: 640px; margin: 4px auto; line-height: 1.4; }
+#mLines p.warn { color: #ffb347; min-height: 1.2em; }
 #mLines p.big { font-size: 22px; font-weight: 800; color: #ffe36a; }
 #mLines p.rank { font-size: 74px; font-weight: 900; line-height: 1; margin: 10px 0; color: var(--or); text-shadow: 0 0 30px rgba(255, 110, 20, .8); }
 #mLines .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 14px; margin: 14px auto 6px; max-width: 560px; text-align: left; }

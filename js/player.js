@@ -34,6 +34,7 @@ export class Player {
     if (!vr) {
       const sy = (G.settings.sensY || G.settings.sens) * (G.settings.invertY ? -1 : 1);
       this.yaw -= (s.lookDX || 0) * G.settings.sens; this.pitch = clamp(this.pitch - (s.lookDY || 0) * sy, -1.45, 1.45);
+      if (s.padLook) { const k = G.settings.padSens || 1; this.yaw -= s.padLook[0] * 3.0 * k * rdt; this.pitch = clamp(this.pitch - s.padLook[1] * 2.1 * k * rdt * (G.settings.invertY ? -1 : 1), -1.45, 1.45); }   // mando: palanca derecha
       rig.rotation.y = this.yaw; cam.rotation.x = this.pitch;
     } else {
       rig.position.y = G.settings.heightOff || 0;                                                        // modo sentado / ajuste de altura

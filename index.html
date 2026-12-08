@@ -7,6 +7,8 @@
   <meta name="description" content="Shooter de oleadas en realidad virtual (WebXR) para Meta Quest 3 y PC. Actividad 3.7 de Graficación, Instituto Tecnológico de Pachuca." />
   <meta name="theme-color" content="#050912" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050912'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%2338d4ff' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23ff7a1a'/%3E%3Cpath d='M32 6v12M32 46v12M6 32h12M46 32h12' stroke='%23ff7a1a' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
   <link rel="stylesheet" href="style.css" />
   <script type="importmap">
   { "imports": {
@@ -38,16 +40,17 @@
           <button id="btnDemo" class="btn2" title="Arranca directo en una oleada fuerte o contra un jefe">MODO DEMOSTRACIÓN</button>
           <button id="btnAch" class="btn2">LOGROS <b id="achCount"></b></button>
           <button id="btnTop" class="btn2">PUNTUACIONES</button>
+          <button id="btnSet" class="btn2">AJUSTES</button>
           <label class="ini">Iniciales <input id="iniIn" maxlength="3" spellcheck="false" autocomplete="off" /></label>
         </div>
-        <div class="loadrow"><div class="ld-bar"><i id="ldBar"></i></div><span id="ldMsg">Cargando escenario…</span></div>
+        <div class="loadrow"><div class="ld-bar"><i id="ldBar"></i></div><span id="ldMsg">Cargando escenario…</span><span id="ver" class="ver"></span></div>
         <p class="record" id="record"></p>
       </section>
 
       <section class="cv-grid">
         <article class="card">
           <h2>Controles · PC</h2>
-          <ul class="keys">
+          <ul class="keys" id="pcKeys">
             <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Moverse · <kbd>Shift</kbd> correr</span></li>
             <li><kbd>Ratón</kbd><span>Apuntar · <b>clic izquierdo</b>: disparar (alterna las 2 pistolas)</span></li>
             <li><kbd>Clic der.</kbd><span>Jalar / agarrar objetos · al soltar, lo lanzas</span></li>
@@ -106,6 +109,8 @@
     </div>
   </main>
 
+  <div id="updBanner" class="hidden" role="status"><span>Hay una versión nueva del juego</span><button id="updBtn" type="button">RECARGAR</button></div>
+
   <!-- ═════════ HUD (PC) ═════════ -->
   <div id="hud" class="hidden" aria-hidden="true">
     <div id="vig"></div>
@@ -122,12 +127,12 @@
     <div id="crosshair"><i></i><i></i><i></i><i></i><b id="hitmark"></b></div>
     <div id="hudBL">
       <div class="meter hp"><i id="hHp"></i><i id="hSh" class="sh"></i><span id="hHpTxt">100</span></div>
-      <div class="mini"><span>TIEMPO BALA <kbd>Q</kbd></span><div class="bar"><i id="hEn"></i></div></div>
+      <div class="mini"><span>TIEMPO BALA <kbd id="kSlow">Q</kbd></span><div class="bar"><i id="hEn"></i></div></div>
     </div>
     <div id="hudBR">
       <div class="gun"><span id="hGunL">PISTOLA IZQ.</span><div class="bar heat"><i id="hHeatL"></i></div></div>
       <div class="gun"><span id="hGunR">PISTOLA DER.</span><div class="bar heat"><i id="hHeatR"></i></div></div>
-      <div class="mini"><span>ESQUIVAR <kbd>ESPACIO</kbd></span><div class="bar"><i id="hDash"></i></div></div>
+      <div class="mini"><span>ESQUIVAR <kbd id="kDash">ESPACIO</kbd></span><div class="bar"><i id="hDash"></i></div></div>
       <div class="scrapc"><b id="hScrap">0</b><span>CHATARRA</span></div>
     </div>
     <div id="wbar"></div>

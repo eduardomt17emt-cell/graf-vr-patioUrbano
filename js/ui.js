@@ -72,11 +72,11 @@ export class UI {
   canBack() { return this.stack.length > 0 || !!(this.menu && this.menu.back); }
   back() { if (this.stack.length) { this.G.audio.play('click'); this.pop(); return true; } if (this.menu && this.menu.back) { this.G.audio.play('click'); this.menu.back(); return true; } return false; }
   _open(def) {
-    this.menu = def; this.render(); this.el.menu.classList.remove('hidden'); this.G.input.unlock();
+    this.menu = def; this.G.input.capture = null; this.render(); this.el.menu.classList.remove('hidden'); this.G.input.unlock();
     const first = this.el.menu.querySelector('.mbtn.primary, .ucard, .mbtn, input'); if (first && !this.G.renderer.xr.isPresenting) first.focus({ preventScroll: true });
     this.vr.openMenu(def);
   }
-  hideMenu() { this.menu = null; this.stack.length = 0; this.el.menu.classList.add('hidden'); this.vr.closeMenu(); }
+  hideMenu() { this.G.input.capture = null; this.menu = null; this.stack.length = 0; this.el.menu.classList.add('hidden'); this.vr.closeMenu(); }
   refresh() { if (this.menu) { this.render(); this.vr.dirty = true; } }
 
   render() {
@@ -118,6 +118,22 @@ export class UI {
     E.foot.textContent = str(def.foot) || '';
   }
 
+  // Mando de consola en PC: la cruceta o la palanca mueven el foco entre los botones (menús y portada), A elige y B regresa
+  padNav(s) {
+    const G = this.G, cover = $('cover'), root = this.menu ? this.el.menu : cover && !cover.classList.contains('gone') ? cover : null; if (!root) return;
+    if (s.navBack) { if (this.menu) { if (this.canBack()) this.back(); else if (G.state === 'paused') G.resume(); } return; }
+    const els = [...root.querySelectorAll('button, input')].filter((e) => !e.disabled && e.offsetParent !== null), cur = els.includes(document.activeElement) ? document.activeElement : null;
+    if (!els.length) return;
+    if (s.navOk) { if (cur && cur.tagName === 'BUTTON') cur.click(); else if (!cur) (root.querySelector('.mbtn.primary, .ucard, .btn.primary:not([disabled])') || els[0]).focus(); return; }
+    if (!s.nav) return; if (!cur) { (root.querySelector('.mbtn.primary, .ucard, .btn.primary:not([disabled])') || els[0]).focus(); return; }
+    const [nx, ny] = s.nav, r0 = cur.getBoundingClientRect(), cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2; let best = null, bd = 1e9;
+    for (const e of els) {                                                        // el más cercano en esa dirección (penaliza desviarse a los lados)
+      if (e === cur) continue; const r = e.getBoundingClientRect(), x = r.left + r.width / 2 - cx, y = r.top + r.height / 2 - cy, along = nx ? x * nx : y * ny, across = nx ? Math.abs(y) : Math.abs(x);
+      if (along <= 2) continue; const d = along + across * 2.2; if (d < bd) { bd = d; best = e; }
+    }
+    if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest' }); G.audio.play('click', { vol: 0.35 }); }
+  }
+
   // Atajos de teclado dentro de los menús (PC)
   handleInput(s) {
     const def = this.menu; if (!def) return;
@@ -133,6 +149,7 @@ export class UI {
     if (this.achT > 0) { if ((this.achT -= rdt) <= 0) E.ach.classList.remove('on'); }
     else if (this.achQ.length) { const a = this.achQ.shift(); this.achT = 3.4; E.ach.style.setProperty('--bc', a.c); E.ach.querySelector('.badge').textContent = a.g; E.ach.querySelector('strong').textContent = a.title; E.ach.querySelector('span').textContent = a.desc; E.ach.classList.remove('on'); void E.ach.offsetWidth; E.ach.classList.add('on'); this.vr.achievement(a); }
     const showHud = !vr && G.state !== 'menu'; E.hud.classList.toggle('hidden', !showHud);
+    const pad = G.input.lastDevice === 'pad'; if (L.pad !== pad) { L.pad = pad; document.body.classList.toggle('pad', pad); }
     if (showHud) {
       const P = G.player, S = G.score, set = (k, el, v, f) => { if (L[k] !== v) { L[k] = v; f(el, v); } };
       set('wave', $('hWave'), G.wave, (e, v) => (e.textContent = v));
@@ -153,6 +170,7 @@ export class UI {
       set('wbar', $('wbar'), wk, (e) => { e.innerHTML = ''; WEAPONS.forEach((W, k) => { const d = document.createElement('div'), un = Wp.unlocked.has(W.id); d.className = (Wp.w[1].wid === W.id ? 'on' : '') + (un ? '' : ' lock'); if (W.color) d.style.setProperty('--wc', 'rgb(' + W.color.map((v) => Math.round(v * 255)).join(',') + ')'); d.innerHTML = '<kbd></kbd><span></span><small></small>'; d.children[0].textContent = k + 1; d.children[1].textContent = W.short; d.children[2].textContent = !un ? 'oleada ' + W.unlock : W.ammoMax ? Wp.ammo[W.id] + ' / ' + W.ammoMax : '∞'; e.appendChild(d); }); });
       const ev = G.events.cur, et = ev === 'blitz' ? 'RELÁMPAGO · ' + Math.ceil(G.events.blitzT) + ' s' : ev ? G.events.name() : G.endless && G.wave > 20 ? 'INFINITO · PUNTOS ×' + G.scoreMultE.toFixed(1) : '';
       set('ev', $('evTag'), et, (e, v) => { e.textContent = v; e.classList.toggle('hidden', !v); });
+      const I = G.input; set('kDash', $('kDash'), I.label('dash'), (e, v) => (e.textContent = v)); set('kSlow', $('kSlow'), I.label('slowmo'), (e, v) => (e.textContent = v));
       $('hDash').style.width = (100 - clamp(P.dashCd / (CFG.DASH_CD * P.dashCdMult), 0, 1) * 100).toFixed(0) + '%';
       E.vig.style.opacity = clamp(G.fx.hurt * 0.95 + (P.hp < 30 && P.alive ? 0.22 + 0.12 * Math.sin(this.t * 6) : 0), 0, 1);
       if (this.boss) {

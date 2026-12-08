@@ -8,8 +8,10 @@ import { Billboards } from './billboards.js';
 import { clamp, damp, lerp, R, TAU, deg } from './util.js';
 import { Enemy, merge, bx, cy, sp, tor, cn, oc, mirror, lazy, hpScale } from './enemybase.js';
 export { hpScale };
-import { EXTRA } from './enemies2.js';
-import { BOSSES } from './bosses.js';
+import { EXTRA, warm as warmExtra } from './enemies2.js';
+// los jefes (≈100 KB de código) se descargan aparte: después de que el juego ya cargó y siempre antes de su oleada
+let BOSSES = null, WARM_B = null, bossP = null;
+export const loadBosses = () => bossP || (bossP = import('./bosses.js').then((m) => { BOSSES = m.BOSSES; WARM_B = m.WARM; return BOSSES; }).catch((e) => { bossP = null; throw e; }));
 import { EliteFX, makeElite, ELITES } from './elites.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _t = new THREE.Vector3(), _s = new THREE.Vector3();
@@ -338,6 +340,14 @@ export class Enemies {
     this.kills = 0; this.killsByType = {}; this.delayed = []; this.eliteFx = new EliteFX(G);
   }
   resetCounters() { this.kills = 0; this.killsByType = {}; }
+  get bossesReady() { return !!BOSSES; }
+  loadBosses() { return loadBosses(); }
+  // arma de antemano la geometría de lo que trae la oleada (durante la cuenta regresiva, no a media pelea)
+  prewarm(types, bossKind) {
+    geos(); if (types.some((t) => EXTRA[t])) warmExtra();
+    if (bossKind) loadBosses().then(() => { if (WARM_B[bossKind]) WARM_B[bossKind](); }).catch((e) => console.warn('jefes:', e));
+    if (!this.flashWarm) { this.flashWarm = true; const m = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01), this.flashMat); m.position.y = -50; this.G.scene.add(m); try { this.G.renderer.compile(m, this.G.camera); } catch (e) { /* opcional */ } this.G.scene.remove(m); m.geometry.dispose(); }
+  }
   get count() { return this.list.length; }
   allocGlow() { return this.glowFree.length ? this.glowFree.pop() : -1; }
 
@@ -345,7 +355,7 @@ export class Enemies {
     const G = this.G, w = G.wave; let e;
     if (type === 'medusa') e = new Medusa(this, gate, w); else if (type === 'mine') e = new Mine(this, gate, w); else if (type === 'brute') e = new Brute(this, gate, w);
     else if (type === 'turret') e = new Turret(this, opts.x, opts.z, w);
-    else if (type === 'boss') e = new BOSSES[opts.kind || 'titan'](this, w, opts);
+    else if (type === 'boss') { if (!BOSSES) { loadBosses(); return null; } e = new BOSSES[opts.kind || 'titan'](this, w, opts); }
     else if (EXTRA[type]) e = new EXTRA[type](this, gate, w, opts);
     else throw new Error('enemigo desconocido: ' + type);
     if (opts.weak) { e.maxHp = e.hp = Math.max(8, Math.round(e.maxHp * 0.35)); e.weak = true; }                        // enjambre del evento RELÁMPAGO

@@ -73,6 +73,8 @@ newConts.slice(0, 4).forEach((c) => newConts.push({ ...c, y: 2.6, rot: c.rot + 0
 const newPlanters = scatter(14, { rMin: 17, rMax: 37, margin: 1.2, make: (x, z) => ({ item: { x, z }, shape: { k: 'c', x, z, r: 1.85 } }) });
 const newBarriers = scatter(36, { rMin: 11, rMax: 38, margin: 0.9, make: (x, z, a) => { const rot = rotTan(a) + (scatterRng() - 0.5) * 1.6; return { item: { x, z, rot }, shape: { k: 'b', x, z, hx: 0.4, hz: 1.55, rot } }; } });
 const newBenches = scatter(13, { rMin: 15, rMax: 36, margin: 0.8, make: (x, z, a) => { const rot = rotTan(a) + (scatterRng() - 0.5) * 0.5; return { item: { x, z, rot }, shape: { k: 'b', x, z, hx: 1.0, hz: 0.35, rot } }; } });
+// paradas de autobús con vidrios que se rompen (escenario destructible)
+const shelters = scatter(4, { rMin: 17, rMax: 34, margin: 1.4, make: (x, z, a) => { const rot = rotTan(a) + (scatterRng() - 0.5) * 0.6; return { item: { x, z, rot }, shape: { k: 'b', x, z, hx: 1.95, hz: 0.9, rot } }; } });
 
 export const LAYOUT = {
   hoops: [{ s: -1, rimZ: -11.4, rimY: 3.05 }, { s: 1, rimZ: 11.4, rimY: 3.05 }],
@@ -81,35 +83,49 @@ export const LAYOUT = {
   barriers: [...baseBarriers, ...newBarriers],
   benches: [...baseBenches, ...newBenches],
   planters: [...basePlanters, ...newPlanters],
-  cars, lamps, movers: MOVERS,
+  cars, lamps, movers: MOVERS, shelters,
   signs: [[34, 'SECTOR A', 'CARGA · ISC', 188], [103, 'SECTOR B', 'TecNM Pachuca', 318], [159, 'ESTACIONAMIENTO', 'ZONA VR', 28], [201, 'ESTACIONAMIENTO', 'HORA AZUL', 150], [257, 'SECTOR C', 'GRAFICACIÓN', 188], [326, 'SECTOR D', 'PATIO URBANO', 318]],
   pedestal: { x: 0, z: 0, r: 1.5 },
 };
 
+// descarga con avance real (bytes recibidos) y crea la textura desde el blob descargado
+function fetchTexture(url, onBytes) {
+  return fetch(url).then(async (r) => {
+    if (!r.ok) throw new Error('No se pudo cargar ' + url); const total = +r.headers.get('content-length') || 0, chunks = []; let got = 0;
+    if (r.body && r.body.getReader) { const rd = r.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; chunks.push(value); got += value.length; onBytes(url, got, total); } }
+    else { const b = await r.arrayBuffer(); chunks.push(new Uint8Array(b)); got = b.byteLength; onBytes(url, got, total || got); }
+    const u = URL.createObjectURL(new Blob(chunks, { type: 'image/jpeg' }));
+    return new Promise((res, rej) => new THREE.TextureLoader().load(u, (t) => { URL.revokeObjectURL(u); res(t); }, undefined, rej));
+  });
+}
+
 export async function buildWorld(ctx) {
-  const { scene, renderer, quality } = ctx;
+  const { scene, renderer, quality } = ctx, progress = ctx.progress || (() => {});
   const group = new THREE.Group(); group.name = 'escenario'; scene.add(group);
   const world = { group, colliders: [], gates: [], hoops: [], anim: [], lights: {}, hdrLoaded: false };
   const rnd = seeded(1234);
-  const loader = new THREE.TextureLoader();
-  const loadTex = (u) => new Promise((res, rej) => loader.load(u, res, undefined, rej));
+  // todas las descargas empiezan a la vez (antes iban una tras otra); el avance se mide en bytes
+  const NET = { 'assets/textures/sky/hora_azul_4k.jpg': 650519, 'assets/textures/ground/piso_color.jpg': 345869, 'assets/textures/ground/piso_normal.jpg': 384256, 'assets/textures/ground/piso_rugosidad.jpg': 244786, 'assets/hdr/hora_azul_1k.hdr': 1405996 }, got = {};
+  const onBytes = (u, g, t) => { if (t) NET[u] = t; got[u] = g; const tot = Object.values(NET).reduce((a, b) => a + b, 0), have = Object.keys(NET).reduce((a, k) => a + Math.min(got[k] || 0, NET[k]), 0); const f = 0.6 * have / tot; progress(f, building ? null : 'Descargando texturas e iluminación…'); };
+  let building = false;                                                       // (cuando empieza la construcción, las descargas que faltan solo mueven la barra)
+  const skyP = fetchTexture('assets/textures/sky/hora_azul_4k.jpg', onBytes), floorP = Promise.all(['piso_color', 'piso_normal', 'piso_rugosidad'].map((n) => fetchTexture('assets/textures/ground/' + n + '.jpg', onBytes)));
 
   /* ───────────── Cielo (techo): foto 360° + estrellas + luna ───────────── */
-  const skyTex = await loadTex('assets/textures/sky/hora_azul_4k.jpg');
+  const skyTex = await skyP;
   skyTex.colorSpace = THREE.SRGBColorSpace; skyTex.wrapS = THREE.RepeatWrapping; skyTex.anisotropy = 4; skyTex.generateMipmaps = true; skyTex.minFilter = THREE.LinearMipmapLinearFilter;
   const sky = createSky(skyTex, TX.makeMoon(), MOON_DIR, SKY_YAW);
   scene.add(sky.mesh); world.sky = sky;
 
   // Iluminación de ambiente (IBL) a partir del HDR liviano de la práctica 3D
   const hdrPromise = new Promise((res) => {
-    new RGBELoader().load('assets/hdr/hora_azul_1k.hdr', (hdr) => {
+    new RGBELoader().load('assets/hdr/hora_azul_1k.hdr', (hdr) => { onBytes('assets/hdr/hora_azul_1k.hdr', NET['assets/hdr/hora_azul_1k.hdr'], 0);
       hdr.mapping = THREE.EquirectangularReflectionMapping;
       const pm = new THREE.PMREMGenerator(renderer);
       scene.environment = pm.fromEquirectangular(hdr).texture;
       scene.environmentRotation.set(0, SKY_YAW, 0);
       scene.environmentIntensity = 1.0;
       hdr.dispose(); pm.dispose(); world.hdrLoaded = true; res(true);
-    }, undefined, () => res(false));
+    }, (e) => { if (e && e.loaded) onBytes('assets/hdr/hora_azul_1k.hdr', e.loaded, e.total || 0); }, () => res(false));
   });
 
   scene.fog = new THREE.FogExp2(0x103c6c, 0.0072);
@@ -130,8 +146,7 @@ export async function buildWorld(ctx) {
 
   /* ───────────── Piso con textura (PBR) ───────────── */
   const TILE = 3.2;
-  const tl = (u) => loadTex(u);
-  const [pc, pn, pr] = await Promise.all([tl('assets/textures/ground/piso_color.jpg'), tl('assets/textures/ground/piso_normal.jpg'), tl('assets/textures/ground/piso_rugosidad.jpg')]);
+  const [pc, pn, pr] = await floorP; building = true; progress(0.62, 'Pintando el patio…'); await new Promise((r) => setTimeout(r, 0));
   for (const t of [pc, pn, pr]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = quality.aniso; }
   pc.colorSpace = THREE.SRGBColorSpace; pn.colorSpace = THREE.NoColorSpace; pr.colorSpace = THREE.NoColorSpace;
   const floorMat = new THREE.MeshStandardMaterial({ map: pc, normalMap: pn, roughnessMap: pr, roughness: 1, metalness: 0, normalScale: new THREE.Vector2(1.25, 1.25), color: 0xb8bcc8 });
@@ -145,12 +160,14 @@ export async function buildWorld(ctx) {
   const outer = new THREE.Mesh(outerGeo, outerMat); outer.position.y = -0.02; outer.receiveShadow = true; group.add(outer);
 
   const DECAL = (FL - 0.2) * 2;
-  const decalMat = new THREE.MeshStandardMaterial({ map: TX.makeFloorDecal(DECAL, 3072, CFG.ARENA_R, { gates: GATES, cars: LAYOUT.cars, containers: LAYOUT.containers }), transparent: true, roughness: 0.78, metalness: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const decalPx = quality.decal || 3072;                          // en el Quest y en BAJA se pinta a 2048 (carga más rápida, casi igual de nítido)
+  const decalMat = new THREE.MeshStandardMaterial({ map: TX.makeFloorDecal(DECAL, decalPx, CFG.ARENA_R, { gates: GATES, cars: LAYOUT.cars, containers: LAYOUT.containers }), transparent: true, roughness: 0.78, metalness: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const decal = new THREE.Mesh(new THREE.PlaneGeometry(DECAL, DECAL).rotateX(-Math.PI / 2), decalMat); decal.position.y = 0.004; decal.receiveShadow = true; decal.name = 'pintura_piso'; group.add(decal);
   const puddleMat = new THREE.MeshStandardMaterial({ color: 0x0b1424, roughness: 0.14, metalness: 0.0, alphaMap: TX.makePuddleMask(DECAL, 1536, CFG.ARENA_R, CFG.START[1]), transparent: true, opacity: 0.86, depthWrite: false, envMapIntensity: 1.7, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   const puddles = new THREE.Mesh(new THREE.PlaneGeometry(DECAL, DECAL).rotateX(-Math.PI / 2), puddleMat); puddles.position.y = 0.007; puddles.name = 'charcos'; group.add(puddles);
   world.puddles = puddles; world.floorMat = floorMat; world.decalSize = DECAL;
 
+  progress(0.7, 'Construyendo la ciudad…'); await new Promise((r) => setTimeout(r, 0));
   /* ───────────── Materiales de apoyo ───────────── */
   const pal = TX.makePalette();
   const palMat = new THREE.MeshStandardMaterial({ map: pal.map, emissiveMap: pal.emissive, emissive: 0xffffff, emissiveIntensity: 2.0, roughness: 0.5, metalness: 0.45 });
@@ -288,17 +305,39 @@ export async function buildWorld(ctx) {
     world.colliders.push({ k: 'b', x: b.x, z: b.z, hx: 0.97, hz: 0.3, rot: b.rot, h: 0.9 });
   }
 
-  /* ───────────── Autos estacionados (cajas con paleta; faros emisivos) ───────────── */
+  /* ───────────── Autos estacionados (cada uno es su propia malla: se pueden destruir) ───────────── */
+  world.cars = []; world.panes = [];
   {
     const wheelG = cyl(0.34, 0.34, 0.24, 14).rotateZ(Math.PI / 2);
-    for (const car of LAYOUT.cars) {
-      const c = Math.cos(car.rot), s = Math.sin(car.rot), at3 = (lx, ly, lz) => [car.x + lx * c + lz * s, ly, car.z - lx * s + lz * c];
-      const put = (g, nm, lx, ly, lz) => { const p = at3(lx, ly, lz); addPart(g, nm, mat4(p[0], p[1], p[2], car.rot)); };
-      put(box(1.86, 0.55, 4.3), car.c, 0, 0.62, 0); put(box(1.58, 0.46, 2.2), car.c, 0, 1.14, 0.25); put(box(1.62, 0.3, 1.95), 'glass', 0, 1.16, 0.25); put(box(1.5, 0.05, 1.7), car.c, 0, 1.4, 0.25);
+    const glassI = new THREE.InstancedMesh(TX.paint(box(1.62, 0.3, 1.95), 'glass'), palMat, LAYOUT.cars.length); glassI.castShadow = true; group.add(glassI); world.carGlass = glassI;
+    LAYOUT.cars.forEach((car, ci) => {
+      const parts = [], put = (g, nm, lx, ly, lz) => { let q = g.clone(); q.applyMatrix4(mat4(lx, ly, lz)); TX.paint(q, nm); q = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(q.attributes)) if (!['position', 'normal', 'uv'].includes(k)) q.deleteAttribute(k); parts.push(q); };
+      put(box(1.86, 0.55, 4.3), car.c, 0, 0.62, 0); put(box(1.58, 0.46, 2.2), car.c, 0, 1.14, 0.25); put(box(1.5, 0.05, 1.7), car.c, 0, 1.4, 0.25);
       put(box(1.9, 0.2, 0.14), 'metalDark', 0, 0.42, -2.18); put(box(1.9, 0.2, 0.14), 'metalDark', 0, 0.42, 2.18);
       for (const sx of [-1, 1]) { put(box(0.42, 0.14, 0.06), 'lamp', sx * 0.6, 0.72, -2.16); put(box(0.4, 0.12, 0.06), 'eyeRed', sx * 0.62, 0.76, 2.16); for (const sz of [-1.36, 1.36]) put(wheelG, 'rubber', sx * 0.93, 0.34, sz); }
-      world.colliders.push({ k: 'b', x: car.x, z: car.z, hx: 0.96, hz: 2.16, rot: car.rot, h: 1.45 });
+      const mesh = new THREE.Mesh(mergeGeometries(parts, false), palMat); mesh.position.set(car.x, 0, car.z); mesh.rotation.y = car.rot; mesh.castShadow = mesh.receiveShadow = true; mesh.name = 'auto_' + ci; group.add(mesh);
+      const gm = mat4(car.x, 0, car.z, car.rot).multiply(mat4(0, 1.16, 0.25)); glassI.setMatrixAt(ci, gm);
+      const col = { k: 'b', x: car.x, z: car.z, hx: 0.96, hz: 2.16, rot: car.rot, h: 1.45 }; world.colliders.push(col);
+      world.cars.push({ i: ci, x: car.x, z: car.z, rot: car.rot, mesh, glassM: gm, col });
+    });
+  }
+
+  /* ───────────── Paradas de autobús con vidrios rompibles ───────────── */
+  {
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0xa8d8ff, roughness: 0.04, metalness: 0.25, transparent: true, opacity: 0.28, envMapIntensity: 1.6, depthWrite: false, side: THREE.DoubleSide });
+    const panes = []; LAYOUT.shelters.forEach((sh) => { panes.push([sh, 0, -0.78, 3.6, 0], [sh, -1.82, -0.05, 1.45, Math.PI / 2], [sh, 1.82, -0.05, 1.45, Math.PI / 2]); });
+    const paneI = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 2.05, 0.04), glassMat, panes.length); paneI.renderOrder = 4; group.add(paneI); world.paneMesh = paneI;
+    for (const sh of LAYOUT.shelters) {
+      const c = Math.cos(sh.rot), s = Math.sin(sh.rot), P = (lx, lz) => [sh.x + lx * c + lz * s, sh.z - lx * s + lz * c];
+      for (const [lx, lz] of [[-1.85, -0.8], [1.85, -0.8], [-1.85, 0.75], [1.85, 0.75]]) { const [x, z] = P(lx, lz); addPart(cyl(0.06, 0.06, 2.45, 8), 'metalMid', mat4(x, 1.225, z)); world.colliders.push({ k: 'c', x, z, r: 0.08, h: 2.45 }); }
+      const [rx, rz] = P(0, 0); addPart(box(3.95, 0.1, 1.8), 'metalDark', mat4(rx, 2.48, rz, sh.rot)); addPart(box(3.9, 0.05, 0.06), 'neon', mat4(...[P(0, 0.88)[0], 2.44, P(0, 0.88)[1]], sh.rot));
+      const [bx2, bz2] = P(0, -0.45); addPart(box(2.4, 0.08, 0.45), 'wood', mat4(bx2, 0.48, bz2, sh.rot)); addPart(box(2.4, 0.42, 0.06), 'metalDark', mat4(bx2, 0.24, bz2, sh.rot)); world.colliders.push({ k: 'b', x: bx2, z: bz2, hx: 1.2, hz: 0.24, rot: sh.rot, h: 0.52 });
+      const [px2, pz2] = P(1.2, -0.76); addPart(box(0.9, 1.3, 0.05), 'teal', mat4(px2, 1.2, pz2, sh.rot));
     }
+    panes.forEach(([sh, lx, lz, w, ry], k) => {
+      const c = Math.cos(sh.rot), s = Math.sin(sh.rot), x = sh.x + lx * c + lz * s, z = sh.z - lx * s + lz * c, rot = sh.rot + ry, m = mat4(x, 1.12, z, rot, w, 1, 1); paneI.setMatrixAt(k, m);
+      const col = { k: 'b', x, z, hx: w / 2, hz: 0.05, rot, h: 2.15 }; world.colliders.push(col); world.panes.push({ i: k, x, z, rot, w, m, col });
+    });
   }
 
   /* ───────────── Carteles luminosos sobre el muro (de cara al centro) ───────────── */
@@ -426,6 +465,7 @@ export async function buildWorld(ctx) {
     });
   }
 
+  progress(0.82, 'Uniendo geometría…'); await new Promise((r) => setTimeout(r, 0));
   /* ───────────── Todo el "decor" en una sola malla ───────────── */
   {
     const merged = mergeGeometries(decor, false);
@@ -479,7 +519,7 @@ export async function buildWorld(ctx) {
           vec4 mv = viewMatrix * vec4(p, 1.0); mv.xy += position.xy * (0.025 + iSeed.w * 0.04); gl_Position = projectionMatrix * mv; }`,
       fragmentShader: 'varying float vA; varying vec2 vUv; void main(){ float d = length(vUv); if (d > 1.0) discard; gl_FragColor = vec4(vec3(0.55, 0.75, 1.0) * (1.0 - d) * vA * 0.9, 1.0); }',
     });
-    const motes = new THREE.Mesh(g, mm); motes.frustumCulled = false; motes.renderOrder = 5; group.add(motes); world.motes = mm;
+    const motes = new THREE.Mesh(g, mm); motes.frustumCulled = false; motes.renderOrder = 5; group.add(motes); world.motes = mm; world.motesMesh = motes;
   }
 
   /* ───────────── Aviones lejanos (luces que cruzan el cielo) ───────────── */
@@ -495,7 +535,7 @@ export async function buildWorld(ctx) {
     });
   }
 
-  await hdrPromise;
+  await hdrPromise; progress(0.88, 'Preparando física, armas y enemigos…');
 
   /* ───────────── API ───────────── */
   world.resolve = (p, rad) => {                                    // empuja (x,z) fuera de los obstáculos y dentro del cilindro
