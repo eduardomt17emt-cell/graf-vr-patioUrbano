@@ -14,7 +14,9 @@ Docente: M.T.I. Luis Alejandro Santana Valadez.
 
 ## ¿De qué trata?
 
-La ciudad duerme bajo la luna y las máquinas entran al patio por seis compuertas. Con **dos pistolas de plasma** (una en cada mano) debes sobrevivir a **20 oleadas**, usar el entorno (agarrar y lanzar pelotas, cajas y barriles explosivos), esquivar, ralentizar el tiempo y derrotar a **4 jefes distintos**. Al ganar puedes seguir en **modo infinito**.
+La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges una de **3 arenas** (Patio, Azotea o Estacionamiento) y con **un arma en cada mano** debes sobrevivir a **20 oleadas**: usa el entorno (agarra y lanza pelotas, cajas y barriles explosivos, revienta autos y vidrios), esquiva, ralentiza el tiempo y derrota a **4 jefes distintos**. Las armas nuevas se desbloquean por oleada y se mejoran en el **taller**. Al ganar puedes seguir en **modo infinito**.
+
+> **Versión 4.0.0.** El número aparece abajo de la barra de carga en la portada. Las novedades de esta versión están en [Novedades](#novedades-versión-4).
 
 - **9 tipos de enemigos** que van apareciendo conforme avanzan las oleadas:
 
@@ -32,7 +34,7 @@ La ciudad duerme bajo la luna y las máquinas entran al patio por seis compuerta
 
 - **4 jefes**, cada 5 oleadas, con modelo, puntos débiles y un repertorio de ataques que **cambia según baja su vida** (3 fases; al repetir el ciclo suben de nivel): **Titán** (oleada 5: núcleo orbital con escudos y engranes; ondas de energía con huecos, muro de rayos, pozo de gravedad, supernova, lluvia de rayos), **Goliat** (10: mecha con ametralladora, cañón, lanzallamas, misiles teledirigidos, morteros, pisotón, embestida y láser giratorio), **Matriarca** (15: ácido que deja charcos, redes pegajosas, salto, se entierra y emerge bajo ti, crías y frenesí final) y **Leviatán** (20: serpiente mecánica de cabeza articulada con picadas, misiles buscadores, tormenta de rayos, pasada rasante con fuego y placas con cañones).
 - **Balas que se ven volar:** cada disparo es un proyectil de plasma real (95 m/s) con cabeza brillante y estela; con el *tiempo bala* se ven avanzar despacio. En VR cada pistola proyecta una mira láser tenue. Hay ayuda de puntería que adelanta el disparo hacia donde estará el enemigo.
-- **Arena enorme:** patio circular de **104 m de diámetro** con seis compuertas, cancha, edificios, coches, contenedores, árboles y charcos. El radar de la muñeca (y del HUD) cubre 48 m.
+- **3 arenas** (ver [Arenas](#arenas)): el **Patio** (104 m de diámetro), la **Azotea** (80 m) y el **Estacionamiento** (92 m), cada una con seis compuertas. El radar de la muñeca y del HUD cubre 48 m.
 - **39 mejoras con rareza** (común, rara, épica y legendaria): tras cada oleada eliges **1 de 4 cartas** y tienes relanzamientos (+1 tras cada jefe). Hay mejoras de armas (perforante, explosiva, incendiaria, arco voltaico, cañón múltiple…), defensa (escudo, regeneración, vampirismo, armadura reactiva, *Segundo aliento* que te revive una vez), movimiento (esquiva eléctrica), tiempo (concentración), física (granada improvisada) y habilidades automáticas (**dron de combate**, **campo de plasma**, **rayo orbital**).
 - **Continuar donde caíste:** si mueres en la oleada N puedes **retomar desde el inicio de la oleada N** (con tus mejoras y tu puntaje de ese momento) o **empezar desde cero**.
 - **Efectos:** explosiones con onda de choque en el piso y escombros, columnas de luz cuando aparece un enemigo, rayos de los jefes y cámara lenta cuando cae un jefe.
@@ -44,25 +46,43 @@ La ciudad duerme bajo la luna y las máquinas entran al patio por seis compuerta
 
 | Control | Acción |
 |---|---|
-| Gatillo (cada mano) | Disparar esa pistola |
-| Botón de agarre (grip) | Jalar, agarrar y lanzar objetos |
-| Palanca izquierda | Moverse |
-| Palanca derecha | Girar (por pasos o suave, ajustable en el menú) |
+| Gatillo (cada mano) | Disparar el arma de esa mano |
+| Botón de agarre (grip) | Jalar, agarrar y lanzar objetos; tomar munición, botiquines y baterías |
+| Palanca izquierda | Moverse (empujada a fondo: correr) |
+| Palanca derecha | Girar (suave por defecto; por pasos en Ajustes) |
+| Clic en la palanca | Cambiar el arma de esa mano (también se elige tocándola en el panel de la muñeca) |
 | A | Esquivar (impulso) |
 | B | Tiempo bala |
-| X | Ventilar pistolas (enfriar) |
+| X | Ventilar armas (enfriar) |
 | Y | Pausa / menú (se apunta con el láser y se elige con el gatillo) |
+
+En **Ajustes** hay modo zurdo (se invierten las manos), viñeta para reducir el mareo, velocidad de giro, altura y modo sentado.
 
 **PC**
 
 | Tecla / ratón | Acción |
 |---|---|
 | `W A S D` + ratón | Moverse y mirar (`Shift` para correr) |
-| Clic izquierdo | Disparar (alterna las dos pistolas) |
+| Clic izquierdo | Disparar (alterna las dos armas) |
 | Clic derecho o `E` | Agarrar / lanzar objetos |
 | `Espacio` · `Q` · `R` | Esquivar · tiempo bala · ventilar |
-| `1` `2` `3` `4` | Elegir una carta de mejora (también con el ratón) |
-| `P` o `Esc` · `M` | Pausa · silenciar |
+| `1` a `5`, rueda, `Z` / `X` | Elegir o cambiar de arma (entre oleadas, `1`–`4` eligen una carta de mejora) |
+| `P` o `Esc` · `M` · `F3` | Pausa · silenciar · medidor de FPS |
+
+Las teclas se pueden **reasignar** en *Ajustes › Controles y mando › Cambiar teclas*; si la tecla ya la usaba otra acción, avisa y las intercambia. También hay sensibilidad horizontal y vertical por separado, invertir el eje Y y restaurar valores.
+
+**Mando de Xbox o PlayStation (en PC)**
+
+| Mando | Acción |
+|---|---|
+| Palanca izquierda · L3 | Moverse · correr |
+| Palanca derecha | Apuntar (zona muerta y curva de precisión) |
+| RT / R2 · LT / L2 | Disparar · agarrar |
+| A / ✕ · B / ○ · X / □ | Esquivar · ventilar · tiempo bala |
+| Y / △ o RB / R1 · LB / L1 · cruceta | Arma siguiente · anterior · cambiar arma |
+| START / OPTIONS | Pausa (en los menús: cruceta para moverse, A elige, B regresa) |
+
+El mando vibra y los íconos en pantalla cambian a los del mando cuando se usa.
 
 ## Cómo ejecutarlo
 
@@ -74,60 +94,119 @@ Se debe abrir desde un servidor web (no con doble clic en el archivo):
 
 **En el Meta Quest 3:** abrir en el navegador del visor la dirección pública (GitHub Pages, que usa HTTPS) y pulsar **ENTRAR EN VR**. WebXR exige HTTPS o `localhost`.
 
+**Sin internet (PWA):** después de la primera carga el juego queda guardado en el navegador y funciona sin conexión; también se puede instalar como app. Con internet siempre se busca primero la versión nueva. Si se publica una mientras juegas, aparece el aviso **"Hay una versión nueva · RECARGAR"**, que nunca interrumpe una partida.
+
+**Modo demostración:** botón en la portada y en el menú de VR. Arranca directo contra un jefe (oleadas 5, 10, 15 y 20), con élites (8), en la tormenta (12), en la oleada relámpago (13) o en modo infinito (21). Ya trae armas y mejoras puestas y no cuenta para récords ni logros.
+
 ## Estructura (estructura `assets` del repositorio de ejemplo)
 
 ```
 graf-vr-patioUrbano/
-├── index.html        portada (título, instrucciones, integrantes) + HUD + menús
+├── index.html        portada (título, instrucciones, integrantes, arena) + HUD + menús
 ├── style.css         estilos de la portada, HUD y menús
-├── main.js           arranque: renderer WebXR, mundo, juego y botones de la portada
+├── main.js           arranque: renderer WebXR, barra de carga real, mundo, juego, versión y aviso de versión nueva
+├── sw.js · manifest.webmanifest   funcionamiento sin internet (PWA) e instalación
 ├── js/               módulos del juego
-│   ├── config.js     parámetros (arena, velocidades, daño, compuertas…)
-│   ├── world.js      escenario: piso, edificios, farolas, mobiliario, límite invisible, aros
+│   ├── config.js     parámetros y las 3 arenas (radio, muro, inicio y compuertas de cada una)
+│   ├── world.js      lo común a las arenas: cielo, luces, piso PBR, portales, límite invisible, choques y rayos
+│   ├── arena_patio.js · arena_azotea.js · arena_estacionamiento.js   cada arena (solo se descarga la elegida)
+│   ├── arenakit.js   piezas compartidas: muro, edificios, autos, barreras, bancas, lámparas, vidrios, letreros
+│   ├── destruct.js   autos con vida (humo, explosión y casco) y vidrios que se rompen
+│   ├── atmos.js      hora del día, lluvia, niebla, relámpagos y apagón (con linterna)
 │   ├── sky.js        techo: cielo nocturno con estrellas y luna (esfera con shader)
 │   ├── physics.js    física con cannon-es: objetos, plataformas móviles, agarrar/lanzar, explosiones
 │   ├── player.js     jugador, movimiento, esquiva, tiempo bala
 │   ├── input.js      teclado/ratón y los 2 controles de mando de VR (hápticos incluidos)
-│   ├── weapons.js    dos pistolas con calor y ventilación (mira láser en VR)
-│   ├── bolts.js      balas de plasma en vuelo: movimiento, choques, ayuda de puntería
+│   ├── arsenal.js    las 5 armas, cuándo se desbloquean y el taller (costos y mejoras)
+│   ├── weapons.js    un arma por mano con calor, munición y ventilación (mira láser en VR)
+│   ├── bolts.js      balas, perdigones, granadas y rayos en vuelo: choques y ayuda de puntería
 │   ├── streaks.js    estelas luminosas (balas, rayos, tentáculos): una sola llamada de dibujo
 │   ├── enemybase.js  base de los enemigos: geometría fusionada por paleta, esferas de impacto, movimiento con rodeo de obstáculos
 │   ├── enemies.js    medusas, minas, colosos y torretas + administrador (aparición, daño, muertes)
 │   ├── enemies2.js   saltarín, guardián, francotirador, sanador y mortero
 │   ├── bosses.js     jefes Titán, Goliat, Matriarca y Leviatán
-│   ├── waves.js      director de oleadas (presupuesto por tipo, jefes cada 5, modo infinito)
+│   ├── elites.js · events.js   enemigos élite y eventos de oleada (apagón, tormenta, cápsulas, relámpago)
+│   ├── waves.js      director de oleadas (presupuesto por tipo, jefes cada 5, hora del día, modo infinito)
 │   ├── upgrades.js   39 mejoras con rareza, elección de cartas y relanzamientos
 │   ├── abilities.js  habilidades automáticas: dron, campo de plasma, rayo orbital, segundo aliento…
-│   ├── score.js · pickups.js   puntaje con combos y premios
-│   ├── audio.js      efectos de sonido sintetizados + música (crossfade calma/combate)
+│   ├── score.js · pickups.js   puntaje con combos, premios y chatarra
+│   ├── stats.js · progress.js  estadísticas de la partida, logros y top 10
+│   ├── audio.js      efectos de sonido sintetizados, viento, lluvia + música (calma/combate)
+│   ├── music.js      música de combate generada en el juego, por capas según la intensidad
 │   ├── ui.js · vrui.js · hudutil.js    HUD de escritorio y panel/láser/muñeca en VR
 │   └── fx.js · billboards.js · textures.js · util.js   partículas, ondas de choque, escombros, relámpagos
 └── assets/
     ├── audio/        musica_calma.mp3 · musica_combate.mp3
     ├── hdr/          hora_azul_1k.hdr (iluminación y reflejos)
     ├── textures/     sky/ (cielo 360°) · ground/ (piso: color, normal, rugosidad)
+    ├── icons/        íconos de la app (PWA)
     └── libs/         three.module.min.js (r170) + addons · cannon-es.js
 ```
 
-Peso total aproximado: **9 MB**.
+Peso total aproximado: **9.8 MB** (la música son 4.8 MB; el código, 0.8 MB). Las texturas de edificios, pintura del piso, letreros y objetos se dibujan con código al cargar.
 
 ## Reglas de la actividad 3.7 → dónde están
 
 | Regla | Implementación |
 |---|---|
-| Límites invisibles | Cilindro invisible de radio 52 m (`limite_invisible_cilindro`, brilla al acercarse) + colisión en `world.resolve()` |
-| Piso con textura | Asfalto PBR (color + normal + rugosidad) con pintura de cancha y charcos |
+| Límites invisibles | Cilindro invisible (`limite_invisible_cilindro`, brilla al acercarse) de radio 52 m en el Patio, 40 m en la Azotea y 46 m en el Estacionamiento + colisión en `world.resolve()` |
+| Piso con textura | Asfalto PBR (color + normal + rugosidad) con pintura propia de cada arena (cancha, helipuerto, cajones) y charcos |
 | Techo con textura | `techo_cielo`: cielo nocturno (foto 360° de hora azul), estrellas y luna |
-| Objetos fijos / aleatorios / en movimiento | Fijos: edificios, farolas, árboles, contenedores. Aleatorios: enemigos, premios, torretas, cartas de mejora. En movimiento: plataformas, medusas, balas de plasma, escudos y proyectiles de los jefes, drones, compuertas |
-| Música de fondo | `musica_calma.mp3` (menú y descansos) y `musica_combate.mp3` (oleadas) |
+| Objetos fijos / aleatorios / en movimiento | Fijos: edificios, farolas, árboles, contenedores, tinacos, columnas. Aleatorios: enemigos, élites, premios, torretas, cápsulas, cartas de mejora. En movimiento: plataformas, ventiladores, plumas de las casetas, manga de viento, medusas, balas, escudos y proyectiles de los jefes, drones, compuertas |
+| Música de fondo | `musica_calma.mp3` (descansos entre oleadas). En combate, `musica_combate.mp3` o, por defecto, música generada en el juego que se intensifica por capas (se elige en Ajustes) |
 | Efectos de sonido | Disparos, impactos, explosiones, premios, alertas, menús (sintetizados con WebAudio, sonido 3D) |
-| Visión y 2 controles de mando | Visión estéreo WebXR (`immersive-vr`, piso local), locomoción por palanca, giro por pasos, una pistola por mano, agarre y lanzamiento, vibración |
+| Visión y 2 controles de mando | Visión estéreo WebXR (`immersive-vr`, piso local), locomoción por palanca, giro suave o por pasos, un arma por mano, agarre y lanzamiento, vibración distinta por arma |
 | Portada web | Título, instrucciones e integrantes en `index.html` |
-| Estructura `assets` y peso | Ver árbol anterior (≈ 9 MB) |
+| Estructura `assets` y peso | Ver árbol anterior (≈ 9.8 MB) |
+
+## Novedades (versión 4)
+
+### Arenas
+Se elige en la portada (también mientras carga), en el menú de VR o en Ajustes, y la elección se guarda. Solo se descarga y construye la arena elegida; cambiarla recarga el juego (en VR hay que volver a pulsar ENTRAR EN VR).
+
+| Arena | Cómo es |
+|---|---|
+| **Patio** (radio 52 m) | La original: patio de contenedores con cancha de básquet, autos, paradas de autobús, jardineras, pilones de luz y el holograma central |
+| **Azotea** (40 m) | Techo de un rascacielos: pretil con barandal de vidrio y el vacío alrededor, helipuerto, cuartos de máquinas, tinacos, antenas con balizas, paneles solares, aires acondicionados con ventilador, terraza con vidrios rompibles y viento (rachas visibles, manga de viento y sonido) |
+| **Estacionamiento** (46 m) | Último piso a cielo abierto: cajones numerados, 15 autos destructibles, columnas con tubos fluorescentes, rampas, torres de elevadores, casetas con pluma y la calle 14 m abajo |
+
+### Combate
+- **Armas por oleada** (pistola, escopeta en la 3, rifle de ráfaga en la 6, lanzagranadas en la 10 y arma de rayos en la 14), cada una con sonido, fogonazo, retroceso y vibración propios. En VR cada mano lleva su arma.
+- **Taller:** la chatarra que sueltan los enemigos se gasta entre oleadas en 5 mejoras por arma (daño, cadencia, velocidad, penetración y efecto especial) hasta nivel 5.
+- **Élites** desde la oleada 8 (blindado, veloz, explosivo, regenerador y vampírico; máximo 2 a la vez).
+- **Eventos de oleada:** apagón con linterna en el arma, tormenta con rayos que caen en zonas marcadas, cápsulas que caen del cielo y oleada relámpago de 30 s.
+- **Objetos:** barriles que explotan en cadena, cajas de munición, botiquines (+25%) y baterías de escudo; autos con vida (humo a la mitad, explosión y un casco que sigue cubriendo) y vidrios que se rompen.
+- **Modo infinito** después de la oleada 20: la dificultad sube poco a poco, hay multiplicador de puntos y los jefes regresan con +25% de vida y daño cada vez. La mejor oleada se guarda aparte.
+
+### Ambiente y sonido
+- **Hora del día por oleada** (atardecer → noche → noche cerrada → madrugada) que cambia cielo, niebla, luna y ventanas; lluvia ligera o niebla al azar y truenos con destello. Hay charcos con brillo y ondas de lluvia.
+- **Música de combate generada en el juego** por capas (pad, bajo, bombo, platillos, caja, arpegio y acordes del jefe) que entran según cuántos enemigos quedan, el jefe, los eventos y la vida baja. Cada fase del jefe acelera el ritmo y en pausa la música se apaga. La música y los efectos tienen volumen por separado.
+
+### Interfaz y progreso
+- Barra de vida del jefe fija arriba, con marcas de fase al 66% y 33%, aviso "FASE 2" y destello suave sin sacudir la cámara.
+- Indicador direccional de daño (más suave en VR) y vibración al recibir daño, al agarrar y con explosiones cercanas.
+- **Estadísticas al terminar:** precisión por arma, daño hecho y recibido, bajas por tipo, combo máximo, tiempo de cada jefe y el enemigo que más daño te hizo. Se guarda la mejor partida.
+- **Top 10** por modo (normal e infinito) con iniciales y arena, y **25 logros** con insignia y aviso.
+- Medidor de FPS (`F3` o en Ajustes; en VR va en la muñeca).
+
+### Ajustes y rendimiento
+- **Gráficos por separado:** resolución, sombras, partículas, lluvia/clima y reflejos. ALTA y BAJA quedan como atajos. No se guardan: el juego siempre abre en ALTA. El suavizado de bordes cambia al recargar.
+- **Carga más rápida:** las descargas van en paralelo con barra de avance real. El código de los jefes y de las arenas no elegidas se baja aparte. La geometría de cada oleada se prepara durante la cuenta regresiva.
+- Controles reasignables, mando de consola y comodidad en VR (ver [Controles](#controles)).
+
+### Errores corregidos
+- La lluvia nunca se dibujaba: los cuadros de las gotas quedaban de espaldas a la cámara y se descartaban.
+- Un Enter que quedaba guardado activaba solo el siguiente menú.
+- Entrar a VR con el juego en pausa reiniciaba la vida y las mejoras.
+- Las fases de un jefe podían regresar si se curaba.
+- Los contadores de bajas por enemigo nunca se reiniciaban entre partidas.
+- Las medusas que aparecían en un punto marcado regresaban volando a la compuerta.
+- La barra de carga volvía a decir "Descargando…" cuando ya se estaba construyendo el escenario.
+- El medidor de FPS mostraba mal la escala de resolución en VR.
 
 ## Créditos
 
 - [Three.js](https://threejs.org) r170 (MIT) y [cannon-es](https://github.com/pmndrs/cannon-es) (MIT).
 - Cielo e iluminación: HDRI *Blue Hour* (Poly Haven, CC0), reutilizado de la práctica 3D del equipo (3.4 + 3.5).
 - Textura de piso y música (`musica.mp3`, `Snow-Informer.mp3`): recursos de la práctica 3D del equipo.
-- Modelos de enemigos, armas, edificios y objetos: geometría 3D propia creada con código.
+- Modelos de enemigos, armas, edificios y objetos, texturas de las arenas y la música de combate dinámica: creados con código.
