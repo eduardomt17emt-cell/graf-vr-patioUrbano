@@ -6,6 +6,7 @@ import { CFG } from './config.js';
 import { clamp } from './util.js';
 import { fmt, drawRadar } from './hudutil.js';
 import { VRUI } from './vrui.js';
+import { WEAPONS, WBY } from './arsenal.js';
 
 const $ = (id) => document.getElementById(id);
 const _a = new THREE.Vector3();
@@ -80,7 +81,7 @@ export class UI {
 
   render() {
     const def = this.menu, E = this.el;
-    E.title.textContent = str(def.title); E.lines.innerHTML = ''; E.cards.innerHTML = ''; E.items.innerHTML = ''; E.items.className = def.grid ? 'grid' : '';
+    E.title.textContent = str(def.title); E.lines.innerHTML = ''; E.cards.innerHTML = ''; E.items.innerHTML = ''; E.items.className = def.grid ? 'grid' : ''; E.cards.className = (def.cards || []).length >= 5 ? 'five' : '';
     for (const ln of def.lines || []) { const p = document.createElement('p'); const o = typeof ln === 'string' ? { t: ln } : ln; p.textContent = str(o.t); if (o.cls) p.className = o.cls; E.lines.appendChild(p); }
     if (def.stats) { const d = document.createElement('div'); d.className = 'stats'; for (const [k, v] of def.stats) { const c = document.createElement('div'); c.append(k); const b = document.createElement('b'); b.textContent = v; c.appendChild(b); d.appendChild(c); } E.lines.appendChild(d); }
     if (def.badges) {                                                             // insignias de logros
@@ -144,7 +145,14 @@ export class UI {
       $('hHp').style.width = (clamp(P.hp / P.hpMax, 0, 1) * 100).toFixed(1) + '%'; $('hSh').style.width = (clamp(P.shield / P.shieldMax, 0, 1) * 100).toFixed(1) + '%';
       set('hp', $('hHpTxt'), Math.ceil(P.hp) + '|' + Math.ceil(P.shield), (e) => { e.textContent = Math.ceil(P.hp) + (P.shield > 0 ? ' +' + Math.ceil(P.shield) : ''); e.parentElement.classList.toggle('low', P.hp < 30); });
       $('hEn').style.width = P.energy.toFixed(0) + '%'; $('hEn').style.opacity = P.slow ? 1 : 0.75;
-      for (const [id, w] of [['hHeatL', 0], ['hHeatR', 1]]) { const g = G.weapons.w[w], el = $(id); el.style.width = clamp(g.heat, 0, 100) + '%'; el.style.backgroundSize = (10000 / Math.max(10, g.heat)) + '% 100%'; el.style.filter = g.lock > 0 ? 'hue-rotate(0deg) brightness(1.4)' : 'none'; }
+      const Wp = G.weapons;
+      for (const [id, w] of [['hHeatL', 0], ['hHeatR', 1]]) { const g = Wp.w[w], el = $(id); el.style.width = clamp(g.heat, 0, 100) + '%'; el.style.backgroundSize = (10000 / Math.max(10, g.heat)) + '% 100%'; el.style.filter = g.lock > 0 ? 'hue-rotate(0deg) brightness(1.4)' : 'none'; }
+      for (const [id, w, sd] of [['hGunL', 0, 'IZQ.'], ['hGunR', 1, 'DER.']]) { const g = Wp.w[w], W = WBY[g.wid], a = W.ammoMax ? ' · ' + Wp.ammo[g.wid] : ''; set('gun' + w, $(id), W.short + ' ' + sd + a + (g.lock > 0 ? ' · ¡CALOR!' : ''), (e, v) => (e.textContent = v)); }
+      set('scrap', $('hScrap'), G.scrap, (e, v) => (e.textContent = fmt(v)));
+      const wk = WEAPONS.map((W) => (Wp.unlocked.has(W.id) ? 1 : 0) + ':' + (Wp.ammo[W.id] | 0)).join() + Wp.w[1].wid;
+      set('wbar', $('wbar'), wk, (e) => { e.innerHTML = ''; WEAPONS.forEach((W, k) => { const d = document.createElement('div'), un = Wp.unlocked.has(W.id); d.className = (Wp.w[1].wid === W.id ? 'on' : '') + (un ? '' : ' lock'); if (W.color) d.style.setProperty('--wc', 'rgb(' + W.color.map((v) => Math.round(v * 255)).join(',') + ')'); d.innerHTML = '<kbd></kbd><span></span><small></small>'; d.children[0].textContent = k + 1; d.children[1].textContent = W.short; d.children[2].textContent = !un ? 'oleada ' + W.unlock : W.ammoMax ? Wp.ammo[W.id] + ' / ' + W.ammoMax : '∞'; e.appendChild(d); }); });
+      const ev = G.events.cur, et = ev === 'blitz' ? 'RELÁMPAGO · ' + Math.ceil(G.events.blitzT) + ' s' : ev ? G.events.name() : G.endless && G.wave > 20 ? 'INFINITO · PUNTOS ×' + G.scoreMultE.toFixed(1) : '';
+      set('ev', $('evTag'), et, (e, v) => { e.textContent = v; e.classList.toggle('hidden', !v); });
       $('hDash').style.width = (100 - clamp(P.dashCd / (CFG.DASH_CD * P.dashCdMult), 0, 1) * 100).toFixed(0) + '%';
       E.vig.style.opacity = clamp(G.fx.hurt * 0.95 + (P.hp < 30 && P.alive ? 0.22 + 0.12 * Math.sin(this.t * 6) : 0), 0, 1);
       if (this.boss) {

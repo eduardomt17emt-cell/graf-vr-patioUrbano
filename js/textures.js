@@ -412,3 +412,28 @@ export function makeGrass() {
   for (let i = 0; i < 250; i++) { x.fillStyle = `hsla(${r.range(40, 60)},60%,${r.range(30, 50)}%,0.35)`; x.fillRect(r.range(0, W), r.range(0, W), 3, 3); }   // pasto seco
   return tex(c, { aniso: 8 });
 }
+
+/* ───────────────────────── Objetos interactivos: caja de munición, botiquín y batería de escudo ───────────────────────── */
+export function makeAmmoBox() {
+  const W = 256, [c, x] = mk(W, W);
+  x.fillStyle = '#3d4a2a'; x.fillRect(0, 0, W, W); x.fillStyle = '#4b5a33'; x.fillRect(10, 10, W - 20, W - 20);
+  x.fillStyle = '#e6b81f'; for (let i = -W; i < W * 2; i += 40) { x.save(); x.beginPath(); x.rect(0, 0, W, 34); x.clip(); x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 20, 0); x.lineTo(i - 14, 34); x.lineTo(i - 34, 34); x.fill(); x.restore(); }
+  x.fillStyle = '#1b1f14'; x.fillRect(0, 34, W, 4);
+  x.fillStyle = '#ffd84a'; for (let k = 0; k < 3; k++) { const bx = 70 + k * 44; x.fillRect(bx, 86, 22, 62); x.beginPath(); x.moveTo(bx, 86); x.lineTo(bx + 11, 62); x.lineTo(bx + 22, 86); x.fill(); x.fillStyle = '#b8902a'; x.fillRect(bx, 140, 22, 8); x.fillStyle = '#ffd84a'; }
+  x.font = '900 34px "Segoe UI", Arial, sans-serif'; x.textAlign = 'center'; x.fillStyle = '#f4f0d8'; x.fillText('MUNICIÓN', W / 2, 200);
+  return tex(c, { wrap: false, aniso: 4 });
+}
+export function makeMedkit() {
+  const W = 256, [c, x] = mk(W, W);
+  x.fillStyle = '#eef1f4'; x.fillRect(0, 0, W, W); x.fillStyle = '#d6dbe2'; x.fillRect(0, 0, W, 16); x.fillRect(0, W - 16, W, 16);
+  x.fillStyle = '#e0262f'; x.fillRect(W / 2 - 22, 52, 44, 120); x.fillRect(W / 2 - 60, 90, 120, 44);
+  x.font = '900 30px "Segoe UI", Arial, sans-serif'; x.textAlign = 'center'; x.fillStyle = '#b01a22'; x.fillText('BOTIQUÍN', W / 2, 214);
+  return tex(c, { wrap: false, aniso: 4 });
+}
+export function makeBattery() {
+  const W = 256, [c, x] = mk(W, W);
+  const g = x.createLinearGradient(0, 0, 0, W); g.addColorStop(0, '#1c3f8a'); g.addColorStop(1, '#0e1f4a'); x.fillStyle = g; x.fillRect(0, 0, W, W);
+  x.fillStyle = '#38d4ff'; for (let k = 0; k < 4; k++) x.fillRect(20 + k * 56, 180, 40, 40);
+  x.fillStyle = '#ffffff'; x.beginPath(); x.moveTo(140, 30); x.lineTo(92, 112); x.lineTo(126, 112); x.lineTo(110, 168); x.lineTo(166, 84); x.lineTo(132, 84); x.closePath(); x.fill();
+  return tex(c, { wrap: true, aniso: 4 });
+}

@@ -10,6 +10,7 @@ import { Enemy, merge, bx, cy, sp, tor, cn, oc, mirror, lazy, hpScale } from './
 export { hpScale };
 import { EXTRA } from './enemies2.js';
 import { BOSSES } from './bosses.js';
+import { EliteFX, makeElite, ELITES } from './elites.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _t = new THREE.Vector3(), _s = new THREE.Vector3();
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -334,7 +335,7 @@ export class Enemies {
     for (let i = 0; i < 150; i++) { this.glow.add(0, -200, 0, 0, 0, 0, 0, 0, 0); this.glowFree.push(149 - i); }
     this.NORB = 130; this.orbBB = new Billboards(this.NORB * 2 + 8, { renderOrder: 16 }); G.scene.add(this.orbBB.mesh);
     for (let i = 0; i < this.NORB; i++) { const o = new Orb(); o.hi = this.orbBB.add(0, -200, 0, 0, 0, 0, 0, 0, 0); o.ci = this.orbBB.add(0, -200, 0, 0, 0, 0, 0, 0, 1); this.orbs.push(o); }
-    this.kills = 0; this.killsByType = {};
+    this.kills = 0; this.killsByType = {}; this.delayed = []; this.eliteFx = new EliteFX(G);
   }
   resetCounters() { this.kills = 0; this.killsByType = {}; }
   get count() { return this.list.length; }
@@ -347,9 +348,15 @@ export class Enemies {
     else if (type === 'boss') e = new BOSSES[opts.kind || 'titan'](this, w, opts);
     else if (EXTRA[type]) e = new EXTRA[type](this, gate, w, opts);
     else throw new Error('enemigo desconocido: ' + type);
+    if (opts.weak) { e.maxHp = e.hp = Math.max(8, Math.round(e.maxHp * 0.35)); e.weak = true; }                        // enjambre del evento RELÁMPAGO
+    if (type !== 'boss' && G.hpMult && G.hpMult !== 1) e.maxHp = e.hp = Math.round(e.maxHp * G.hpMult);                // modo infinito: más vida con cada oleada
+    if (opts.elite) makeElite(G, e, opts.elite);
     e.group.traverse((o) => { if (o.isMesh) o.userData.mat = o.material === this.mat ? this.mat : o.material; });
     G.scene.add(e.group); this.list.push(e);
-    if (opts.at) { e.group.position.x = opts.at.x; e.group.position.z = opts.at.z; G.fx.ring(_v.set(opts.at.x, 0.4, opts.at.z), 0.4, 3.0, e.gateColor || [0.6, 1, 0.4], 0.6); }
+    if (opts.at) {                                                                                    // aparece en un punto (cápsulas, crías de jefes): su recorrido de entrada también
+      const x = opts.at.x, z = opts.at.z; e.group.position.x = x; e.group.position.z = z; if (e.base0) e.base0.set(x, e.base0.y, z); if (e.start) e.start.set(x, e.start.y, z); if (e.tgt) e.tgt.set(x, e.tgt.y, z);
+      G.fx.ring(_v.set(x, 0.4, z), 0.4, 3.0, e.gateColor || [0.6, 1, 0.4], 0.6);
+    }
     else if (type !== 'turret' && type !== 'boss') {
       const gg = G.world.gates[gate], sc = e.gateColor || (type === 'medusa' ? [0.55, 1, 0.3] : type === 'mine' ? [1, 0.4, 0.2] : [1, 0.62, 0.2]);
       G.fx.beam(gg.outX, 0.2, gg.outZ, gg.outX, 15, gg.outZ, 0.3, sc, 0.9, 1); G.fx.ring(_v.set(gg.outX, 0.4, gg.outZ), 0.4, 3.4, sc, 0.7); G.world.flashGate(gate, 1);
@@ -403,8 +410,13 @@ export class Enemies {
     G.waves.onGone(m);
   }
 
-  remove(e) { if (e.onDeath) e.onDeath(); this.G.scene.remove(e.group); const i = this.list.indexOf(e); if (i >= 0) this.list.splice(i, 1); }
-  clearAll() { for (const e of [...this.list]) this.remove(e); for (const o of this.orbs) this.destroyOrb(o, false); }
+  remove(e) {
+    if (e.onDeath) e.onDeath(); if (e.auraIdx >= 0) { this.glow.set(e.auraIdx, 0, -200, 0, 0, 0, 0, 0, 0, 0); this.glowFree.push(e.auraIdx); e.auraIdx = -1; }
+    this.G.scene.remove(e.group); const i = this.list.indexOf(e); if (i >= 0) this.list.splice(i, 1);
+  }
+  clearAll() { for (const e of [...this.list]) this.remove(e); for (const o of this.orbs) this.destroyOrb(o, false); this.delayed.length = 0; this.eliteFx.update([], 0); }
+  // un enemigo del enjambre (o cualquiera) desaparece sin dar puntos
+  vanish(e) { if (e.dead) return; e.dead = true; const p = e.center(new THREE.Vector3()); this.G.fx.sparks(p, 12, { speed: 4, color: [0.6, 0.8, 1], size: 0.06, life: 0.5, grav: 2 }); this.G.fx.flare(p, 1.2, [0.6, 0.8, 1], 0.15, 3); this.remove(e); }
 
   // enemigo vivo más cercano a un punto (para rayos en cadena, pulsos, compañero...)
   nearest(p, maxD = 20, filter = null, los = false) {
@@ -440,6 +452,12 @@ export class Enemies {
     dmg = e.filterDamage(dmg, info, point, crit);                           // escudos / partes de jefes
     if (dmg <= 0) { if (info.kind === 'bullet') G.ui.hitMarker(false); return; }
     if (!crit) dmg *= e.armor;
+    e.lastHit = e.age;
+    if (e.eSh > 0) {                                                                                  // élite BLINDADO: el escudo absorbe primero
+      const a = Math.min(e.eSh, dmg); e.eSh -= a; dmg -= a; G.fx.sparks(point, 5, { speed: 4, color: [0.4, 0.75, 1], size: 0.05, life: 0.3, grav: 0 }); G.audio.play('shieldHit', { pos: point, vol: 0.6 });
+      if (e.eSh <= 0) { G.fx.popup('¡ESCUDO ROTO!', _t.copy(point).add(_s.set(0, 0.4, 0)), '#7aa2ff', 0.9); G.fx.ring(point, 0.3, 2.2, [0.4, 0.75, 1], 0.4); }
+      if (dmg <= 0) { if (info.kind === 'bullet') G.ui.hitMarker(false); e.setFlash(); return; }
+    }
     if (G.stats) G.stats.dealtDmg(info.wid || info.kind, Math.min(dmg, Math.max(0, e.hp)));
     e.hp -= dmg; e.setFlash();
     if (info.kind === 'bullet') {
@@ -471,6 +489,11 @@ export class Enemies {
     if (info && info.kind !== 'chain') { G.stats.kill(e, info.wid); G.progress.onKill(e, info, info.wid); } if (e.type === 'boss') G.stats.bossDown(e);
     G.score.kill(e, p, info || {}, head);
     G.pickups.drop(e, p); G.player.energy = Math.min(100, G.player.energy + (e.type === 'boss' ? 40 : 4));
+    if (e.weak && G.events && G.events.cur === 'blitz') G.score.add(50, null, '', true);                    // RELÁMPAGO: bono por baja
+    if (e.elite === 'volatile') {                                                                     // élite EXPLOSIVO: estalla un instante después
+      const q = new THREE.Vector3(p.x, 0.5, p.z); G.fx.mark(q.x, q.z, 4.4, 0.75, [1, 0.45, 0.12]); G.audio.play('charge', { pos: q, dur: 0.7, vol: 0.8, pitch: 1.4 });
+      this.delayed.push({ t: 0.75, fn: () => { const ps = G.srcE; G.srcE = { type: e.type, label: 'Élite explosivo' }; G.physics.explode(q, 4.4, 60, { big: true, playerScale: 1.0 }); G.srcE = ps; } });
+    }
     G.abilities.onKill(e, p, info || {});
     this.remove(e); G.waves.onGone(e);
     if (e.type === 'boss') {                                             // al caer el jefe, las máquinas restantes se destruyen en cadena
@@ -542,7 +565,9 @@ export class Enemies {
     for (const e of [...this.list]) {
       if (e.dead) continue; const P = e.group.position, px = P.x, py = P.y, pz = P.z; G.srcE = e;
       if (e.burn > 0) { e.burn -= gdt; this.damageDot(e, e.burnDps * gdt); if (e.dead) continue; if (Math.random() < gdt * 14) { const c = e.center(_t); G.fx.add.emit(c.x + R.range(-0.4, 0.4) * e.radius, c.y + R.range(-0.2, 0.5) * e.radius, c.z + R.range(-0.4, 0.4) * e.radius, 0, 1.4, 0, 0.5, 0.14, 0.02, 1, 0.45, 0.1, 0.8, -0.4, 1, 1); } }
-      if (e.stun > 0 && e.type !== 'brute' && !e.stunImmune) { e.stun -= gdt; e.update(0); } else e.update(gdt);
+      const k = e.elite === 'swift' ? 1.4 : 1;                                                          // élite VELOZ: todo más rápido
+      if (e.stun > 0 && e.type !== 'brute' && !e.stunImmune) { e.stun -= gdt; e.update(0); } else e.update(gdt * k);
+      if (e.elite === 'regen' && !e.dead && e.hp < e.maxHp && e.age - (e.lastHit || -9) > 1.6) { e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.04 * gdt); if (Math.random() < gdt * 10) { const c = e.center(_t); G.fx.add.emit(c.x + R.range(-0.5, 0.5), c.y, c.z + R.range(-0.5, 0.5), 0, 1.2, 0, 0.6, 0.12, 0.02, 0.3, 1, 0.5, 0.9, -0.3, 1, 1); } }
       if (e.dead) continue;
       if (gdt > 1e-5 && e.type !== 'boss') e.idleFx(gdt);
       if (gdt > 1e-5) { e.vw.x += ((P.x - px) / gdt - e.vw.x) * 0.35; e.vw.y += ((P.y - py) / gdt - e.vw.y) * 0.35; e.vw.z += ((P.z - pz) / gdt - e.vw.z) * 0.35; }   // velocidad real: sirve para que las balas "lleven ventaja"
@@ -563,6 +588,8 @@ export class Enemies {
       }
       this.drawOrb(o, gdt);
     }
-    G.srcE = null; this.glow.update(G.time); this.orbBB.update(G.time);
+    G.srcE = null;
+    for (let i = this.delayed.length - 1; i >= 0; i--) { const d = this.delayed[i]; d.t -= gdt; if (d.t <= 0) { this.delayed.splice(i, 1); d.fn(); } }
+    this.eliteFx.update(this.list, G.time); this.glow.update(G.time); this.orbBB.update(G.time);
   }
 }

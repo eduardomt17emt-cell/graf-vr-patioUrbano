@@ -23,7 +23,7 @@ const MINIONS = () => ['mine', 'medusa'].concat(EXTRA.leaper ? ['leaper', 'leape
 /* ═══════════════════════════ BASE DE JEFES ═══════════════════════════ */
 class BossBase extends Enemy {
   constructor(M, wave, o, cfg) {
-    super(M, 'boss'); this.wave = wave; this.tier = o.tier || 1; this.k = 1 + 0.6 * (this.tier - 1); this.dm = 1 + 0.1 * (this.tier - 1);
+    super(M, 'boss'); this.wave = wave; this.tier = o.tier || 1; this.k = o.hpBoost || (1 + 0.6 * (this.tier - 1)); this.dm = o.dmgBoost || (1 + 0.1 * (this.tier - 1));
     // los 3 primeros jefes eran muy fáciles: más vida, más daño y ataques más seguidos
     const HARD = { 'TITÁN': [1.45, 1.35, 1.28], 'GOLIAT': [1.4, 1.3, 1.25], 'MATRIARCA': [1.45, 1.3, 1.25] }[cfg.title]; this.tempo = 1; if (HARD) { this.k *= HARD[0]; this.dm *= HARD[1]; this.tempo = HARD[2]; }
     Object.assign(this, { title: cfg.title, subtitle: cfg.subtitle, accent: cfg.accent, accent2: cfg.accent2, rgb: cfg.rgb, deathColor: cfg.rgb, rageText: cfg.rage, openText: cfg.open });

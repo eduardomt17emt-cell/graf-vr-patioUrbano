@@ -28,7 +28,7 @@ export class Input {
     this.ctrl.forEach((c, i) => { c.addEventListener('connected', onConn(i)); c.addEventListener('disconnected', onDisc(i)); });
 
     this.hist = [[], []];               // muestras de posición de cada mano (para estimar la velocidad al lanzar)
-    this.prev = { fire: [false, false], grab: [false, false], a: false, b: false, x: false, y: false };
+    this.prev = { fire: [false, false], grab: [false, false], a: false, b: false, x: false, y: false, stick: [false, false] }; this.wheel = 0;
     this.snapLatch = false;
     this.s = this._blank();
     this.hands = [0, 1].map(() => ({ pos: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1), quat: new THREE.Quaternion(), vel: new THREE.Vector3(), present: false }));
@@ -42,6 +42,7 @@ export class Input {
       if (G.wantsLock() && !this.mouse.locked) this.lock();
     });
     addEventListener('mouseup', (e) => { if (e.button === 0) this.mouse.left = false; if (e.button === 2) this.mouse.right = false; });
+    addEventListener('wheel', (e) => { if (this.mouse.locked || G.noLockNeeded) this.wheel += Math.sign(e.deltaY); }, { passive: true });   // rueda: cambiar de arma
     cv.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('mousemove', (e) => { if (this.mouse.locked) { this.mouse.dx += e.movementX || 0; this.mouse.dy += e.movementY || 0; } this.pointer = { x: e.clientX, y: e.clientY }; });
     document.addEventListener('pointerlockchange', () => { const was = this.mouse.locked; this.mouse.locked = document.pointerLockElement === cv; if (was && !this.mouse.locked) G.onLockLost && G.onLockLost(); });
@@ -107,6 +108,7 @@ export class Input {
     s.dash = this.pressed('Space'); s.vent = this.pressed('KeyR'); const q = this.pressed('KeyQ'), f = this.pressed('KeyF'); s.slowmo = q || f;
     const esc = this.pressed('Escape'), p = this.pressed('KeyP'); s.pause = esc || p;
     for (let i = 0; i < 5; i++) if (this.pressed('Digit' + (i + 1)) || this.pressed('Numpad' + (i + 1))) { s.pick = i; s.weapon = i; }
+    if (this.wheel) { s.cycle[1] = this.wheel > 0 ? 1 : -1; this.wheel = 0; }
     if (this.pressed('KeyM')) G.audio.toggleMute();
     if (this.pressed('F3')) G.toggleFps && G.toggleFps();
     s.lookDX = this.mouse.dx; s.lookDY = this.mouse.dy; this.mouse.dx = this.mouse.dy = 0;
@@ -126,10 +128,10 @@ export class Input {
       s.fire[hi] = !!(b[0] && (b[0].pressed || b[0].value > 0.55)); s.grab[hi] = !!(b[1] && (b[1].pressed || b[1].value > 0.55));
       const sx = ax.length >= 4 ? ax[2] : ax[0] || 0, sy = ax.length >= 4 ? ax[3] : ax[1] || 0;
       const b4 = !!(b[4] && b[4].pressed), b5 = !!(b[5] && b[5].pressed), k4 = name === 'left' ? 'x' : 'a', k5 = name === 'left' ? 'y' : 'b', e4 = b4 && !pv[k4], e5 = b5 && !pv[k5]; pv[k4] = b4; pv[k5] = b5;
-      s.stickClick[hi] = !!(b[3] && b[3].pressed);
-      if (name === moveHand) {                                               // mano de movimiento: palanca = caminar · botón inferior = ventilar · superior = pausa
+      s.stickClick[hi] = !!(b[3] && b[3].pressed); if (s.stickClick[hi] && !pv.stick[hi]) s.cycle[hi] = 1; pv.stick[hi] = s.stickClick[hi];   // clic en la palanca: cambia el arma de esa mano
+      if (name === moveHand) {                                               // mano de movimiento: palanca = caminar (a fondo = correr) · botón inferior = ventilar · superior = pausa
         s.move.x = Math.abs(sx) > DEAD ? sx : 0; s.move.z = Math.abs(sy) > DEAD ? sy : 0;
-        if (e4) s.vent = true; if (e5) s.pause = true; s.sprint = s.stickClick[hi];
+        if (e4) s.vent = true; if (e5) s.pause = true; s.sprint = Math.hypot(sx, sy) > 0.93;
       } else {                                                               // mano de giro: palanca = girar · botón inferior = esquivar · superior = tiempo bala
         if (e4) s.dash = true; if (e5) s.slowmo = true;
         if (G.settings.smoothTurn) { const a = Math.abs(sx), v = a > 0.18 ? Math.pow((a - 0.18) / 0.82, 1.35) : 0; s.turnSmooth = Math.sign(sx) * v; }   // giro continuo con zona muerta y curva progresiva

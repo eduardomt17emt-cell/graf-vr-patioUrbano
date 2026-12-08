@@ -14,8 +14,8 @@ const FRAG = /* glsl */`
   precision highp float;
   varying vec3 vDir;
   uniform sampler2D uMap, uMoonMap;
-  uniform float uYaw, uTime, uStars, uMask;
-  uniform vec3 uMoonDir;
+  uniform float uYaw, uTime, uStars, uMask, uFlash;
+  uniform vec3 uMoonDir, uTint, uHorizon;
   const float PI = 3.14159265359;
 
   vec3 rotY(vec3 d, float a){ float c = cos(a), s = sin(a); return vec3(c*d.x + s*d.z, d.y, -s*d.x + c*d.z); }
@@ -40,7 +40,8 @@ const FRAG = /* glsl */`
     vec2 uvB = vec2(fract(uvA.x + 0.5), uvA.y);                       // alternativa sin costura para las derivadas
     vec2 dx = dFdx(uvA), dy = dFdy(uvA);
     if (fwidth(uvB.x) < fwidth(uvA.x)) { dx = dFdx(uvB); dy = dFdy(uvB); }
-    vec3 col = textureGrad(uMap, uvA, dx, dy).rgb;                   // lineal (la GPU decodifica sRGB)
+    vec3 col = textureGrad(uMap, uvA, dx, dy).rgb * uTint;           // lineal (la GPU decodifica sRGB) · uTint: hora del día / apagón / tormenta
+    col += uHorizon * pow(1.0 - clamp(abs(d.y + 0.02) * 2.4, 0.0, 1.0), 2.2);   // resplandor del horizonte (atardecer / madrugada)
 
     // estrellas: solo en el cielo alto y oscuro
     float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
@@ -68,6 +69,7 @@ const FRAG = /* glsl */`
         col = mix(col, m.rgb * vec3(1.55, 1.55, 1.5), edge * m.a);
       }
     }
+    col += vec3(0.55, 0.62, 0.95) * uFlash * (0.35 + 0.65 * smoothstep(-0.05, 0.5, d.y));          // relámpago
     gl_FragColor = vec4(col, uMask);
     #include <colorspace_fragment>
   }`;
@@ -76,6 +78,7 @@ export function createSky(skyTex, moonTex, moonDir, yaw) {
   const uniforms = {
     uMap: { value: skyTex }, uMoonMap: { value: moonTex }, uYaw: { value: yaw }, uTime: { value: 0 },
     uStars: { value: 1.0 }, uMoonDir: { value: moonDir.clone().normalize() }, uMask: { value: 1.0 },
+    uTint: { value: new THREE.Color(1, 1, 1) }, uHorizon: { value: new THREE.Color(0, 0, 0) }, uFlash: { value: 0 },
   };
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(500, 56, 36), mat);

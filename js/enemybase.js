@@ -62,7 +62,7 @@ export class Enemy {
   hitSphereTest(pt, r) { if (!this.hittable) return false; for (const s of this.spheres()) if (s.c.distanceTo(pt) < s.r + r) return true; return false; }
   setFlash() { this.flash = 0.07; for (const m of this.meshes) m.material = this.M.flashMat; }
   tickFlash(dt) { if (this.flash > 0) { this.flash -= dt; if (this.flash <= 0) for (const m of this.meshes) m.material = m.userData.mat || this.M.mat; } }
-  setGlow(x, y, z, size, c, a) { if (this.glowIdx < 0) this.glowIdx = this.M.allocGlow(); if (this.glowIdx >= 0) this.M.glow.set(this.glowIdx, x, y, z, size, c[0], c[1], c[2], a, 0); }
+  setGlow(x, y, z, size, c, a) { if (this.glowIdx < 0) this.glowIdx = this.M.allocGlow(); const b = this.M.glowBoost || 1; if (this.glowIdx >= 0) this.M.glow.set(this.glowIdx, x, y, z, size * (1 + (b - 1) * 0.6), c[0], c[1], c[2], Math.min(1, a * b), 0); }   // en el APAGÓN los ojos brillan más
   hideGlow() { if (this.glowIdx >= 0) { this.M.glow.set(this.glowIdx, 0, -200, 0, 0, 0, 0, 0, 0, 0); this.M.glowFree.push(this.glowIdx); this.glowIdx = -1; } }
   faceTo(target, rate, dt) { const dx = target.x - this.group.position.x, dz = target.z - this.group.position.z, want = Math.atan2(-dx, -dz); let d = ((want - this.group.rotation.y + Math.PI * 3) % TAU) - Math.PI; this.group.rotation.y += clamp(d, -rate * dt, rate * dt); }
   // movimiento por el suelo con rodeo de obstáculos: si algo lo frena (edificio, contenedor), da un paso lateral hasta pasar de largo

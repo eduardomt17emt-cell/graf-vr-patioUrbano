@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { CFG } from './config.js';
 import { clamp, damp } from './util.js';
 import { fmt, roundRect, wrapText, drawRadar } from './hudutil.js';
+import { WEAPONS, WBY } from './arsenal.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _m = new THREE.Matrix4(), _o = new THREE.Vector3(), _d = new THREE.Vector3(), _c = new THREE.Color();
 const FONT = '"Segoe UI", system-ui, Arial, sans-serif';
@@ -33,9 +34,9 @@ export class VRUI {
     this.lasers = [0, 1].map((i) => { const m = new THREE.Mesh(lg, new THREE.MeshBasicMaterial({ color: i ? 0x7fe9ff : 0xff7ae0, transparent: true, opacity: 0.85, depthTest: false, toneMapped: false, fog: false })); m.renderOrder = 1001; m.visible = false; m.frustumCulled = false; scene.add(m); return m; });
     this.dots = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, toneMapped: false, fog: false })); m.renderOrder = 1002; m.visible = false; scene.add(m); return m; });
 
-    /* panel de muñeca (0.20 × 0.125 m, 512 × 320) — va en la mano NO dominante */
-    this.wr = canvasTex(512, 320);
-    this.wrist = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.125), basic(this.wr.tx, { side: THREE.DoubleSide })); this.wrist.renderOrder = 900; this.wrist.visible = false;
+    /* panel de muñeca (0.22 × 0.172 m, 512 × 400) — va en la mano NO dominante; abajo, las armas de cada mano (se eligen tocándolas con la otra mano) */
+    this.wr = canvasTex(512, 400); this.WW = 0.22; this.WH = 0.172; this.pokeT = 0; this.slots = [];
+    this.wrist = new THREE.Mesh(new THREE.PlaneGeometry(this.WW, this.WH), basic(this.wr.tx, { side: THREE.DoubleSide })); this.wrist.renderOrder = 900; this.wrist.visible = false;
 
     /* mensajes en el aire */
     this.tt = canvasTex(1024, 256); this.toastS = new THREE.Sprite(basic(this.tt.tx, { depthTest: false })); this.toastS.scale.set(2.0, 0.5, 1); this.toastS.renderOrder = 999; this.toastS.visible = false; scene.add(this.toastS); this.toastT = 0; this.toastDur = 1;
@@ -164,11 +165,11 @@ export class VRUI {
   wristHand() { return this.G.settings.lefty ? 'right' : 'left'; }
   attachWrist() {
     const G = this.G, inp = G.input, o = inp.map[this.wristHand()]; this.wrist.parent && this.wrist.parent.remove(this.wrist);
-    if (o >= 0) { inp.ctrl[o].add(this.wrist); this.wrist.position.set(0, 0.075, 0.115); this.wrist.rotation.set(-Math.PI / 2 + 0.55, 0, 0); this.wrist.visible = true; } else this.wrist.visible = false;
+    if (o >= 0) { inp.ctrl[o].add(this.wrist); this.wrist.position.set(0, 0.085, 0.13); this.wrist.rotation.set(-Math.PI / 2 + 0.55, 0, 0); this.wrist.visible = true; } else this.wrist.visible = false;
   }
   drawWrist() {
-    const G = this.G, c = this.wr.c, P = G.player, S = G.score; c.clearRect(0, 0, 512, 320);
-    c.fillStyle = 'rgba(6,12,28,.88)'; roundRect(c, 3, 3, 506, 314, 22); c.fill(); c.strokeStyle = 'rgba(120,210,255,.8)'; c.lineWidth = 3; c.stroke();
+    const G = this.G, c = this.wr.c, P = G.player, S = G.score; c.clearRect(0, 0, 512, 400);
+    c.fillStyle = 'rgba(6,12,28,.88)'; roundRect(c, 3, 3, 506, 394, 22); c.fill(); c.strokeStyle = 'rgba(120,210,255,.8)'; c.lineWidth = 3; c.stroke();
     c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.font = `800 18px ${FONT}`; c.fillStyle = '#93a6c8'; c.fillText('OLEADA' + (G.demo ? '  · DEMO' : ''), 20, 34); c.font = `900 44px ${FONT}`; c.fillStyle = '#fff'; c.fillText(String(G.wave), 20, 78);
     c.font = `700 17px ${FONT}`; c.fillStyle = '#38d4ff'; const left = G.waves.phase === 'intro' ? 'PREPÁRATE' : G.waves.phase === 'fight' ? G.waves.remaining() + ' enemigos' : ''; c.fillText(left, 20, 102);
     c.font = `900 38px ${FONT}`; c.fillStyle = '#ffe36a'; c.fillText(fmt(S.value), 20, 150); c.font = `800 22px ${FONT}`; c.fillStyle = '#ff9a3a'; c.fillText(S.combo > 0 ? '×' + S.mult + '  COMBO ' + S.combo : '', 20, 178);
@@ -177,10 +178,27 @@ export class VRUI {
     c.fillStyle = '#93a6c8'; c.fillText('TIEMPO BALA', 20, 268); bar(20, 274, 270, 12, P.energy / 100, P.slow ? '#e0a8ff' : '#9d6bff'); c.fillStyle = '#93a6c8'; c.fillText('ESQUIVAR', 20, 304); bar(150, 292, 140, 10, 1 - P.dashCd / (CFG.DASH_CD * P.dashCdMult), '#38d4ff');
     c.font = `900 26px ${FONT}`; c.fillStyle = '#fff'; c.textAlign = 'right'; c.fillText(String(Math.ceil(P.hp)), 292, 208);
     drawRadar(c, 398, 112, 94, G, this.t);
-    c.textAlign = 'center'; c.font = `800 15px ${FONT}`; c.fillStyle = '#93a6c8'; c.fillText('PISTOLAS', 398, 232);
-    G.weapons.w.forEach((w, i) => { bar(318 + i * 90, 244, 76, 14, w.heat / 100, w.lock > 0 ? '#ff3d4a' : i ? '#38d4ff' : '#ff5ad9'); });
-    c.font = `700 14px ${FONT}`; c.fillStyle = '#7e90b0'; c.fillText(G.settings.fps && G.fpsText ? G.fpsText.split(' · ').slice(0, 3).join(' · ') : (G.settings.lefty ? 'B = pausa' : 'Y = pausa'), 398, 296, 186);
+    // calor y munición de cada mano
+    const Wp = G.weapons; c.textAlign = 'center';
+    Wp.w.forEach((w, i) => { const W = WBY[w.wid], x = 318 + i * 90; c.font = `800 13px ${FONT}`; c.fillStyle = i ? '#7fe9ff' : '#ff8ae6'; c.fillText(W.short, x + 38, 230, 84); bar(x, 238, 76, 12, w.heat / 100, w.lock > 0 ? '#ff3d4a' : i ? '#38d4ff' : '#ff5ad9'); c.font = `700 13px ${FONT}`; c.fillStyle = '#dce8ff'; c.fillText(W.ammoMax ? String(Wp.ammo[w.wid]) : '∞', x + 38, 266); });
+    c.font = `800 15px ${FONT}`; c.fillStyle = '#ffcf6a'; c.fillText('CHATARRA ' + fmt(G.scrap), 398, 288);
+    c.font = `700 13px ${FONT}`; c.fillStyle = '#7e90b0'; const ev = G.events.cur; c.fillText(G.settings.fps && G.fpsText ? G.fpsText.split(' · ').slice(0, 3).join(' · ') : ev === 'blitz' ? 'RELÁMPAGO ' + Math.ceil(G.events.blitzT) + ' s' : ev ? G.events.name() : (G.settings.lefty ? 'B = pausa' : 'Y = pausa'), 398, 304, 186);
+    // armas por mano (toca un icono con la otra mano para elegir)
+    this.slots.length = 0; c.textAlign = 'center';
+    for (let i = 0; i < 2; i++) {
+      const y = 316 + i * 40, sel = Wp.w[i].wid; c.font = `900 13px ${FONT}`; c.fillStyle = i ? '#7fe9ff' : '#ff8ae6'; c.fillText(i ? 'DER' : 'IZQ', 26, y + 23);
+      WEAPONS.forEach((W, k) => { const x = 50 + k * 91, un = Wp.unlocked.has(W.id), on = sel === W.id, ok = Wp.usable(W.id); c.globalAlpha = un ? (ok ? 1 : 0.5) : 0.28; c.fillStyle = on ? (i ? 'rgba(56,212,255,.55)' : 'rgba(255,90,217,.5)') : 'rgba(255,255,255,.1)'; roundRect(c, x, y, 85, 34, 9); c.fill(); if (on) { c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); }
+        c.font = `800 13px ${FONT}`; c.fillStyle = '#fff'; c.fillText(un ? W.short : 'OL. ' + W.unlock, x + 42, y + 22, 80); c.globalAlpha = 1; if (un) this.slots.push({ x, y, w: 85, h: 34, hand: i, id: W.id }); });
+    }
     this.wr.tx.needsUpdate = true;
+  }
+  // tocar con la punta del otro control un icono del panel de muñeca = elegir esa arma para esa mano
+  poke(rdt) {
+    const G = this.G; this.pokeT -= rdt; if (this.pokeT > 0 || !this.wrist.visible || G.state !== 'playing') return;
+    const other = G.input.hands[this.wristHand() === 'left' ? 1 : 0]; if (!other.present) return;
+    _o.copy(other.pos); this.wrist.worldToLocal(_o); if (Math.abs(_o.z) > 0.035) return;
+    const px = (_o.x / this.WW + 0.5) * 512, py = (0.5 - _o.y / this.WH) * 400;
+    for (const sl of this.slots) if (px >= sl.x && px <= sl.x + sl.w && py >= sl.y && py <= sl.y + sl.h) { this.pokeT = 0.45; if (G.weapons.select(sl.hand, sl.id)) { this.wristT = 0; G.input.hapticBoth(0.35, 40); } return; }
   }
 
   drawBoss() {
@@ -211,6 +229,7 @@ export class VRUI {
     const wh = this.wristHand(), key = wh + G.input.map[wh]; if (this.wristKey !== key) { this.wristKey = key; this.attachWrist(); }
     this.wrist.visible = G.input.map[wh] >= 0 && G.state !== 'menu' && !this.def;
     if (this.wrist.visible && (this.wristT -= rdt) <= 0) { this.wristT = 0.1; this.drawWrist(); }
+    if (this.wrist.visible) { this.wrist.updateMatrixWorld(true); this.poke(rdt); }
 
     // mensajes (aparecen frente a la mirada y se quedan quietos)
     G.camera.getWorldDirection(_v); _v.y = 0; _v.normalize();

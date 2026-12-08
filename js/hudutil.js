@@ -34,7 +34,7 @@ export function drawRadar(c, cx, cy, rad, G, t) {
   c.strokeStyle = 'rgba(80,190,255,.65)'; c.lineWidth = 2; c.beginPath();
   for (let i = 0; i <= 48; i++) { const a = (i / 48) * Math.PI * 2, [px, py] = P(Math.cos(a) * CFG.ARENA_R, Math.sin(a) * CFG.ARENA_R); i ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke();
   // premios
-  if (G.pickups) for (const it of G.pickups.items) { const [px, py] = P(it.x, it.z); c.fillStyle = it.kind === 'health' ? '#5dffa0' : it.kind === 'shield' ? '#7aa2ff' : it.kind === 'coolant' ? '#7fe9ff' : '#cf8dff'; c.fillRect(px - 2, py - 2, 4, 4); }
+  if (G.pickups) for (const it of G.pickups.items) { if (it.kind === 'scrap') continue; const [px, py] = P(it.x, it.z); c.fillStyle = it.kind === 'health' ? '#5dffa0' : it.kind === 'shield' ? '#7aa2ff' : it.kind === 'coolant' ? '#7fe9ff' : '#cf8dff'; c.fillRect(px - 2, py - 2, 4, 4); }
   // enemigos
   for (const e of G.enemies.list) {
     if (e.dead) continue; const [px, py] = P(e.group.position.x, e.group.position.z), r = e.type === 'boss' ? 6 : (e.type === 'brute' || e.type === 'guardian' || e.type === 'artillery') ? 4.5 : 3.2;

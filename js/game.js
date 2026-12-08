@@ -19,6 +19,9 @@ import { pickUpgrades, cardOf, BY_ID } from './upgrades.js';
 import { Abilities } from './abilities.js';
 import { RunStats, mmss } from './stats.js';
 import { Progress, ACHIEVEMENTS, MODES } from './progress.js';
+import { Atmos } from './atmos.js';
+import { WaveEvents } from './events.js';
+import { WEAPONS, WBY, WORKSHOP, shopInfo } from './arsenal.js';
 import { fmt } from './hudutil.js';
 
 const SKEY = 'patioUrbanoVR_ajustes';
@@ -37,7 +40,7 @@ const DEMO_PICKS = ['dmg', 'rate', 'hp', 'shield', 'cool', 'pierce', 'regen', 'd
 export function createGame(base) {
   const G = base, { renderer, scene, camera, rig } = G, params = new URLSearchParams(location.search);
   Object.assign(G, { head: new THREE.Vector3(0, CFG.EYE_H, CFG.START[1]), _v1: new THREE.Vector3(), time: 0, rtime: 0, timeScale: 1, state: 'menu', wave: 0, upgrades: {},
-    cine: 0, godMode: params.has('god'), noLockNeeded: params.has('test') || navigator.webdriver === true, demo: false, srcE: null, fpsText: '' });
+    cine: 0, godMode: params.has('god'), noLockNeeded: params.has('test') || navigator.webdriver === true, demo: false, srcE: null, fpsText: '', scrap: 0, hpMult: 1, enemyDmg: 1, scoreMultE: 1 });
 
   /* ───── ajustes (se guardan en el navegador; la calidad gráfica NO: el juego siempre abre en ALTA) ───── */
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (e) { /* sin almacenamiento */ }
@@ -60,6 +63,8 @@ export function createGame(base) {
   G.bolts = new Bolts(G);
   G.abilities = new Abilities(G); G.picks = []; G.rerolls = 2; G.continues = 0; G.endless = false; G.checkpoint = null;
   G.enemies = new Enemies(G);
+  G.atmos = new Atmos(G);
+  G.events = new WaveEvents(G);
   G.waves = new Waves(G);
   G.pickups = new Pickups(G);
   G.score = new Score(G);
@@ -82,13 +87,15 @@ export function createGame(base) {
   G.toggleFps = () => { G.settings.fps = !G.settings.fps; saveSettings(); G.ui.refresh(); };
 
   /* ───── partida ───── */
-  const prepare = () => { G.enemies.clearAll(); G.bolts.clear(); G.pickups.clear(); G.physics.reset(); G.fx.debris.clear(); G.timeScale = 1; G.time = 0; G.cine = 0; G.fx.hurt = 0; G.fx.shakeAmt = 0; G.ui.hideMenu(); G.ui.bossBar(false); };
+  const prepare = () => { G.enemies.clearAll(); G.bolts.clear(); G.pickups.clear(); G.physics.reset(); G.fx.debris.clear(); G.events.reset(); G.atmos.clearWeather(); G.timeScale = 1; G.time = 0; G.cine = 0; G.fx.hurt = 0; G.fx.shakeAmt = 0; G.ui.hideMenu(); G.ui.bossBar(false); };
   // arranca una partida: desde la oleada 1, desde un punto guardado (continuar) o con una preparación (demostración)
   function beginRun({ wave = 1, picks = [], endless = false, demo = false, cp = null } = {}) {
     prepare(); G.player.reset(); G.weapons.resetUpgrades(); G.abilities.reset(); G.score.reset(); G.upgrades = {}; G.picks = []; G.enemies.resetCounters(); G._shown = null;
-    G.demo = demo; G.endless = endless; G.stats.reset(); G.progress.resetRun(); endCache = null; lastEntry = null;
+    G.demo = demo; G.endless = endless; G.stats.reset(); G.progress.resetRun(); endCache = null; lastEntry = null; G.scrap = 0; G.hpMult = 1; G.enemyDmg = 1; G.scoreMultE = 1;
+    if (wave > 1) G.weapons.unlockUpTo(wave);
+    if (demo) { G.scrap = 40 * wave; for (const id of G.weapons.unlocked) { G.weapons.lv[id].dmg = Math.min(5, Math.floor(wave / 6)); G.weapons.lv[id].rate = Math.min(5, Math.floor(wave / 8)); } }
     for (const id of picks) { const u = BY_ID[id]; if (!u || (G.upgrades[id] || 0) >= u.max) continue; u.apply(G); G.upgrades[id] = (G.upgrades[id] || 0) + 1; G.picks.push(id); G.progress.onPick(id); }
-    if (cp) { G.rerolls = cp.rerolls; Object.assign(G.score, cp.score); G.player.stats = { ...cp.stats }; G.stats.restore(cp.rs); Object.assign(G.progress.run, cp.prog || {}); G.player.heal(999); G.player.addShield(40); G.continues++; }
+    if (cp) { G.rerolls = cp.rerolls; Object.assign(G.score, cp.score); G.player.stats = { ...cp.stats }; G.stats.restore(cp.rs); Object.assign(G.progress.run, cp.prog || {}); G.weapons.restore(cp.weap); G.scrap = cp.scrap || 0; G.player.heal(999); G.player.addShield(40); G.continues++; }
     else { G.rerolls = 2 + Math.floor((wave - 1) / 5); G.continues = 0; startedAt = G.rtime; if (wave > 1) { G.player.heal(999); G.player.addShield(60); } }
     G.state = 'playing'; newRecord = false; G.audio.setMusic('calm', 1.2); G.waves.start(wave);
     if (!renderer.xr.isPresenting) G.input.lock();
@@ -98,7 +105,7 @@ export function createGame(base) {
   G.pause = () => { if (G.state !== 'playing') return; G.state = 'paused'; pausedAt = G.rtime; dropHeld(); G.ui.showMenu(pauseMenu()); };
   G.resume = () => { if (G.state !== 'paused') return; G.ui.hideMenu(); G.state = 'playing'; if (!renderer.xr.isPresenting) G.input.lock(); };
   G.toMenu = () => {
-    G.enemies.clearAll(); G.bolts.clear(); G.pickups.clear(); G.ui.bossBar(false); G.ui.hideMenu(); G.state = 'menu'; G.timeScale = 1; G.demo = false; G.audio.setMusic('off', 1.0); dropHeld();
+    G.enemies.clearAll(); G.bolts.clear(); G.pickups.clear(); G.events.reset(); G.atmos.reset(); G.ui.bossBar(false); G.ui.hideMenu(); G.state = 'menu'; G.timeScale = 1; G.demo = false; G.audio.setMusic('off', 1.0); dropHeld();
     if (renderer.xr.isPresenting) { G.player.reset(); G.ui.showMenu(titleMenu()); } else { updateCover(); cover.classList.remove('gone'); }
   };
   G.gameOver = () => {
@@ -111,7 +118,7 @@ export function createGame(base) {
   };
   // guarda el estado al EMPEZAR cada oleada (mejoras elegidas, puntaje y estadísticas) para poder continuar desde ahí si mueres
   G.saveCheckpoint = () => {
-    const S = G.score; G.checkpoint = { wave: G.wave, picks: [...G.picks], rerolls: G.rerolls, score: { value: S.value, kills: S.kills, headshots: S.headshots, thrown: S.thrown, bonus: S.bonus, maxCombo: S.maxCombo }, stats: { ...G.player.stats }, endless: G.endless, demo: G.demo, rs: G.stats.snapshot(), prog: { ...G.progress.run } };
+    const S = G.score; G.checkpoint = { wave: G.wave, picks: [...G.picks], rerolls: G.rerolls, score: { value: S.value, kills: S.kills, headshots: S.headshots, thrown: S.thrown, bonus: S.bonus, maxCombo: S.maxCombo }, stats: { ...G.player.stats }, endless: G.endless, demo: G.demo, rs: G.stats.snapshot(), prog: { ...G.progress.run }, weap: G.weapons.snapshot(), scrap: G.scrap };
   };
   // continúa desde el inicio de la oleada donde caíste, con las mejoras que tenías en ese momento
   G.continueRun = () => { const cp = G.checkpoint; if (!cp) { G.newGame(); return; } const c = G.continues; beginRun({ wave: cp.wave, picks: cp.picks, endless: !!cp.endless, demo: !!cp.demo, cp }); G.continues = c + 1; };
@@ -126,8 +133,21 @@ export function createGame(base) {
     G.ui.showMenu({ title: 'ELIGE UNA MEJORA', lines: ['Oleada ' + G.wave + ' superada · ' + Object.keys(G.upgrades).length + ' mejoras activas'], foot: 'Teclas 1 · 2 · 3 · 4 o clic / gatillo', items,
       cards: cards.map((u) => cardOf(G, u, () => choose(u))) });
   };
-  // después de las cartas: siguiente oleada
-  function afterCards() { G.ui.hideMenu(); G.state = 'playing'; G.waves.next(); if (!renderer.xr.isPresenting) G.input.lock(); }
+  // después de las cartas: el TALLER (si alcanza la chatarra) y luego la siguiente oleada
+  function afterCards() { if (G.weapons.minCost() <= G.scrap) { G.ui.showMenu(workshopMenu()); return; } startNext(); }
+  function startNext() { G.ui.hideMenu(); G.state = 'playing'; G.waves.next(); if (!renderer.xr.isPresenting) G.input.lock(); }
+  // TALLER: cinco mejoras por arma hasta nivel 5, pagadas con chatarra
+  function workshopMenu() {
+    let wid = G.weapons.w[G.settings.lefty ? 0 : 1].wid; const ids = () => WEAPONS.filter((W) => G.weapons.unlocked.has(W.id)).map((W) => W.id);
+    const cards = () => WORKSHOP.map((k) => { const lv = G.weapons.level(wid, k), c = G.weapons.cost(wid, k), [t, d] = shopInfo(wid, k), can = c <= G.scrap;
+      return { tag: WBY[wid].short, rname: 'NIVEL ' + lv + '/5', col: lv >= 5 ? '#ffb23a' : can ? '#6dff8d' : '#7e90b0', title: t, desc: d, foot: lv >= 5 ? 'NIVEL MÁXIMO' : 'COSTO ' + c + ' CHATARRA' + (can ? '' : ' · te falta ' + (c - G.scrap)), off: lv >= 5 || !can,
+        onClick: () => { if (G.weapons.buy(wid, k)) { G.audio.play('equip'); G.input.hapticBoth(0.4, 60); G.ui.toast(t.toUpperCase() + ' ' + (lv + 1), 0.9, WBY[wid].short); } else G.audio.play('lock'); def.cards = cards(); G.ui.refresh(); } }; });
+    const def = { title: () => 'TALLER · ' + G.scrap + ' CHATARRA', lines: [{ t: 'Mejora tus armas con la chatarra que sueltan los enemigos. Las mejoras duran toda la partida.', cls: 'small' }], cardH: 400,
+      cards: cards(), items: [{ label: () => 'Arma  ' + WBY[wid].short, dec: () => { const L = ids(); wid = L[(L.indexOf(wid) - 1 + L.length) % L.length]; def.cards = cards(); }, inc: () => { const L = ids(); wid = L[(L.indexOf(wid) + 1) % L.length]; def.cards = cards(); } },
+        { label: 'CONTINUAR · OLEADA ' + (G.wave + 1), primary: true, onClick: () => startNext() }], primary: () => startNext(), foot: 'Clic o gatillo en una mejora para comprarla' };
+    return def;
+  }
+  G.menus_workshop = workshopMenu;
   G.afterCards = afterCards;
   function dropHeld() { for (let i = 0; i < 2; i++) { const h = G.physics.hands[i]; h.want = false; if (h.prop) G.physics.throwFrom(i, _z.set(0, 0, 0)); h.pulling = null; } }
 
@@ -213,7 +233,7 @@ export function createGame(base) {
   }
   function endMenu(win) {
     const S = G.score, f = finishRun(win), cp = G.checkpoint, can = !win && cp && cp.wave >= 2;
-    const lines = [{ t: f.rank, cls: 'rank' }, { t: 'PUNTAJE  ' + fmt(S.value), cls: 'big' }, newRecord ? '¡NUEVO RÉCORD!' + (f.pos ? ' · #' + f.pos + ' del top 10 (' + MODES[f.mode] + ')' : '') : f.pos ? 'Entraste al top 10: puesto #' + f.pos + ' (' + MODES[f.mode] + ')' : (win ? 'Derrotaste al Leviatán y aseguraste el patio.' : 'Llegaste a la oleada ' + G.wave + '.')];
+    const lines = [{ t: f.rank, cls: 'rank' }, { t: 'PUNTAJE  ' + fmt(S.value) + (G.endless ? '  ·  INFINITO (mejor oleada ' + Math.max(S.bestInf, G.wave) + ')' : ''), cls: 'big' }, newRecord ? '¡NUEVO RÉCORD!' + (f.pos ? ' · #' + f.pos + ' del top 10 (' + MODES[f.mode] + ')' : '') : f.pos ? 'Entraste al top 10: puesto #' + f.pos + ' (' + MODES[f.mode] + ')' : (win ? 'Derrotaste al Leviatán y aseguraste el patio.' : 'Llegaste a la oleada ' + G.wave + '.')];
     if (G.demo) lines.push({ t: 'Modo demostración: no cuenta para récords ni logros.', cls: 'small' });
     if (can) lines.push({ t: 'Puedes continuar desde el inicio de la oleada ' + cp.wave + ' con las mejoras que tenías en ese momento (tu puntaje vuelve al de entonces).', cls: 'small' });
     const items = win ? [{ label: 'SEGUIR (MODO INFINITO)', primary: true, onClick: () => G.keepPlaying() }, { label: 'TERMINAR', onClick: () => G.toMenu() }]
@@ -316,7 +336,8 @@ export function createGame(base) {
     G.physics.update(rdt, gdt);
     if (live) G.fx.streaks.clear();
     G.weapons.update(rdt, rdt, sg);
-    if (live) { G.bolts.update(gdt); G.enemies.update(rdt, gdt); G.waves.update(gdt); G.abilities.update(gdt); G.pickups.update(gdt, G.time); G.score.update(gdt); }
+    if (live) { G.bolts.update(gdt); G.enemies.update(rdt, gdt); G.waves.update(gdt); G.events.update(gdt); G.abilities.update(gdt); G.pickups.update(gdt, G.time); G.score.update(gdt); }
+    G.atmos.update(rdt, G.rtime);
     G.fx.update(gdt, G.time);
     if (!vr) { const k = G.fx.shakeAmt; camera.rotation.z = (Math.random() - 0.5) * k * 0.06; camera.position.x += (Math.random() - 0.5) * k * 0.05; camera.position.y += (Math.random() - 0.5) * k * 0.05; }
     if (G.state === 'dying') { dyingT -= rdt; if (dyingT <= 0) { G.timeScale = 1; G.state = 'over'; playTime = G.rtime - startedAt; G.ui.showMenu(endMenu(false)); } }

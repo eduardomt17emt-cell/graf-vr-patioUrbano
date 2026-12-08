@@ -1,0 +1,102 @@
+// atmos.js — ambiente: hora del día (atardecer → noche → noche cerrada → madrugada), clima (lluvia, niebla, tormenta),
+// apagón (con linterna en el arma) y relámpagos. Mezcla suavemente cielo, niebla, luces, ventanas de los edificios y farolas.
+// La lluvia son partículas en la GPU (una sola llamada de dibujo) que siguen a la cámara.
+import * as THREE from 'three';
+import { clamp, damp, lerp, R, TAU } from './util.js';
+
+// preajustes de hora del día: tinte del cielo, resplandor del horizonte, luces, niebla, estrellas y ventanas
+const TOD = {
+  dusk:  { name: 'ATARDECER', tint: [1.1, 1.0, 1.0], hor: [0.34, 0.15, 0.05], moon: 0.95, warm: 1.7, env: 1.15, fog: [0.2, 0.26, 0.42], fogK: 0.9, stars: 0.45, fac: 0.8 },
+  night: { name: 'NOCHE', tint: [1, 1, 1], hor: [0, 0, 0], moon: 1, warm: 1, env: 1, fog: [0.063, 0.235, 0.424], fogK: 1, stars: 1, fac: 1 },
+  deep:  { name: 'NOCHE CERRADA', tint: [0.7, 0.75, 0.9], hor: [0, 0, 0.02], moon: 0.85, warm: 0.8, env: 0.72, fog: [0.035, 0.12, 0.26], fogK: 1.15, stars: 1.45, fac: 0.85 },
+  dawn:  { name: 'MADRUGADA', tint: [0.98, 0.93, 1.05], hor: [0.3, 0.12, 0.24], moon: 0.9, warm: 1.25, env: 1.05, fog: [0.16, 0.17, 0.36], fogK: 0.95, stars: 0.6, fac: 0.7 },
+};
+export const todFor = (n) => { const m = ((Math.max(1, n) - 1) % 20) + 1; return m <= 4 ? 'dusk' : m <= 12 ? 'night' : m <= 17 ? 'deep' : 'dawn'; };
+
+export class Atmos {
+  constructor(G) {
+    this.G = G; const W = G.world, L = W.lights;
+    this.base = { moon: L.moon.intensity, warm: L.warm.intensity, fill: L.fillBack.intensity, env: G.scene.environmentIntensity || 1, fogD: G.scene.fog.density, fac: W.facadeMat ? W.facadeMat.emissiveIntensity : 1, pools: W.lampPools ? W.lampPools.material.opacity : 0.55, pud: W.puddles ? W.puddles.material.envMapIntensity : 1.7 };
+    this.cur = this.preset('night'); this.want = 'night';
+    this.b = 0; this.bT = 0; this.r = 0; this.rT = 0; this.f = 0; this.fT = 0; this.flash = 0; this.thunderQ = [];
+    this._c = new THREE.Color(); this._fog = new THREE.Color();
+
+    /* linterna (en el arma): siempre en la escena con intensidad 0 para no recompilar shaders al encenderla */
+    this.spot = new THREE.SpotLight(0xfff1dc, 0, 40, 0.5, 0.6, 1.35); this.spot.castShadow = false; this.spotT = new THREE.Object3D(); this.spot.target = this.spotT; this.mountLight(false);
+
+    /* lluvia: gotas como líneas finas que caen alrededor de la cámara */
+    const N = this.NR = 1800, g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    const seed = new Float32Array(N * 4); for (let i = 0; i < seed.length; i++) seed[i] = Math.random(); g.setAttribute('iSeed', new THREE.InstancedBufferAttribute(seed, 4)); g.instanceCount = 0;
+    this.rainMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, uniforms: { uT: { value: 0 }, uC: { value: new THREE.Vector3() }, uA: { value: 0 } },
+      vertexShader: `attribute vec4 iSeed; uniform float uT, uA; uniform vec3 uC; varying float vA; varying vec2 vUv;
+        void main(){ vec3 box = vec3(34.0, 16.0, 34.0); float sp = 16.0 + iSeed.w * 6.0;
+          vec3 p = vec3(iSeed.x * box.x, mod(iSeed.y * box.y - uT * sp, box.y), iSeed.z * box.z);
+          p.xz = mod(p.xz - uC.xz + box.xz * 0.5, box.xz) - box.xz * 0.5 + uC.xz; p.x += p.y * 0.12;
+          vec4 mv = viewMatrix * vec4(p, 1.0); vec4 mv2 = viewMatrix * vec4(p + vec3(0.06, 0.55, 0.0), 1.0); vec2 dir = normalize(mv2.xy - mv.xy + 1e-5);
+          mv.xy += vec2(-dir.y, dir.x) * position.x * 0.012 + dir * (position.y + 0.5) * 0.55; vUv = position.xy + 0.5; vA = uA * (0.35 + 0.65 * iSeed.w) * smoothstep(0.0, 1.5, p.y);
+          gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: 'varying float vA; varying vec2 vUv; void main(){ float a = (1.0 - abs(vUv.x * 2.0 - 1.0)) * vUv.y; gl_FragColor = vec4(vec3(0.62, 0.72, 0.92) * a * vA * 0.55, 1.0); }',
+    });
+    this.rain = new THREE.Mesh(g, this.rainMat); this.rain.frustumCulled = false; this.rain.renderOrder = 9; this.rain.visible = false; G.scene.add(this.rain);
+  }
+  preset(k) { const p = TOD[k]; return { tint: [...p.tint], hor: [...p.hor], moon: p.moon, warm: p.warm, env: p.env, fog: [...p.fog], fogK: p.fogK, stars: p.stars, fac: p.fac }; }
+  // la linterna va en la cámara (PC) o en la mano dominante (VR)
+  mountLight(vr) {
+    const G = this.G; let par = G.camera; if (vr) { const o = G.input.map[G.settings.lefty ? 'left' : 'right']; if (o >= 0) par = G.input.ctrl[o]; }
+    if (this.spot.parent === par) return; for (const o of [this.spot, this.spotT]) o.parent && o.parent.remove(o);
+    par.add(this.spot, this.spotT); this.spot.position.set(0, vr ? 0.02 : 0, vr ? -0.42 : -0.6); this.spotT.position.set(0, -0.5, -10);     // delante del arma: ilumina la escena, no la propia arma
+  }
+
+  /* ───── órdenes ───── */
+  setTime(k) { if (TOD[k]) this.want = k; }
+  todName() { return TOD[this.want].name; }
+  setBlackout(on) { this.bT = on ? 1 : 0; }
+  setRain(v) { this.rT = clamp(v, 0, 1); }
+  setFog(v) { this.fT = clamp(v, 0, 1); }
+  clearWeather() { this.bT = 0; this.rT = 0; this.fT = 0; }
+  reset() { this.clearWeather(); this.b = this.r = this.f = 0; this.flash = 0; this.thunderQ.length = 0; this.want = 'night'; this.cur = this.preset('night'); this.G.audio.rain(0); }
+  // relámpago: destello del cielo y de las luces; el trueno llega después según la distancia
+  lightning(dist = 30, big = true) {
+    this.flash = Math.max(this.flash, big ? 1 : 0.6); this.flick = 0.22; this.thunderQ.push({ t: clamp(dist / 340, 0.05, 1.6), v: big ? 1 : 0.6 });
+  }
+
+  update(dt, t) {
+    const G = this.G, W = G.world, L = W.lights, S = W.sky.uniforms, q = G.settings, vr = G.renderer.xr.isPresenting;
+    // mezcla hacia la hora del día deseada (lenta)
+    const P = TOD[this.want], k = 1 - Math.exp(-0.5 * dt), C = this.cur;
+    for (let i = 0; i < 3; i++) { C.tint[i] = lerp(C.tint[i], P.tint[i], k); C.hor[i] = lerp(C.hor[i], P.hor[i], k); C.fog[i] = lerp(C.fog[i], P.fog[i], k); }
+    for (const key of ['moon', 'warm', 'env', 'fogK', 'stars', 'fac']) C[key] = lerp(C[key], P[key], k);
+    this.b = damp(this.b, this.bT, this.bT > this.b ? 1.4 : 0.9, dt); this.r = damp(this.r, this.rT, 0.6, dt); this.f = damp(this.f, this.fT, 0.5, dt);
+    this.flash = Math.max(0, this.flash - dt * 2.6); if (this.flick > 0) this.flick -= dt;
+    const fl = this.flash * (this.flick > 0 && this.flick < 0.12 ? 0.35 : 1);
+    for (let i = this.thunderQ.length - 1; i >= 0; i--) { const th = this.thunderQ[i]; th.t -= dt; if (th.t <= 0) { this.thunderQ.splice(i, 1); G.audio.play('thunder', { vol: th.v }); G.input.hapticBoth(0.25 * th.v, 160); } }
+    const b = this.b, r = this.r, f = this.f, dark = lerp(1, 0.22, b) * lerp(1, 0.62, r);
+    // cielo
+    S.uTint.value.setRGB(C.tint[0] * dark, C.tint[1] * dark, C.tint[2] * dark * lerp(1, 1.08, r)); S.uHorizon.value.setRGB(C.hor[0] * (1 - b) * (1 - r * 0.7), C.hor[1] * (1 - b) * (1 - r * 0.7), C.hor[2] * (1 - b) * (1 - r * 0.7));
+    S.uStars.value = clamp(C.stars * lerp(1, 1.5, b) * (1 - r * 0.85) * (1 - f * 0.6), 0, 1.6); S.uFlash.value = fl * 0.9;
+    // luces
+    L.moon.intensity = this.base.moon * C.moon * lerp(1, 0.2, b) * lerp(1, 0.55, r) + fl * 2.6; L.moon.color.setRGB(0.66 + fl * 0.3, 0.76 + fl * 0.2, 1);
+    L.warm.intensity = this.base.warm * C.warm * lerp(1, 0.08, b) * lerp(1, 0.7, r); L.fillBack.intensity = this.base.fill * lerp(1, 0.45, b) + fl * 0.6;
+    G.scene.environmentIntensity = this.base.env * C.env * lerp(1, 0.3, b) * lerp(1, 0.75, r) + fl * 0.8;
+    // niebla (la tormenta y la niebla bajan la visibilidad)
+    this._fog.setRGB(C.fog[0], C.fog[1], C.fog[2]).multiplyScalar(lerp(1, 0.38, b)).lerp(this._c.setRGB(0.32, 0.36, 0.44), f * 0.55); G.scene.fog.color.copy(this._fog).lerp(this._c.setRGB(0.6, 0.66, 0.85), fl * 0.25);
+    G.scene.fog.density = this.base.fogD * C.fogK * lerp(1, 1.2, b) * lerp(1, 1.55, r) * lerp(1, 2.6, f);
+    // ciudad: ventanas y farolas (en el apagón se apagan con parpadeo)
+    if (W.facadeMat) W.facadeMat.emissiveIntensity = this.base.fac * C.fac * lerp(1, 0.04, b);
+    const flk = b > 0.04 && b < 0.9 ? (Math.random() < 0.35 ? 0.15 : 1) : 1, lamp = (1 - b) * flk;
+    if (W.lampGlow) for (const [i, a] of W.lampGlow) W.glow.setAlpha(i, a * lamp);
+    if (W.lampPools) W.lampPools.material.opacity = this.base.pools * lamp;
+    if (W.puddles) W.puddles.material.envMapIntensity = this.base.pud * (1 + r * 0.6) * (q.reflections === false ? 0.2 : 1);
+    G.enemies.glowBoost = 1 + 0.8 * b;
+    // linterna
+    if (G.state !== 'menu') this.mountLight(vr);
+    this.spot.intensity = b * 75 * (G.state === 'menu' ? 0 : 1);
+    // lluvia (partículas + salpicaduras + sonido)
+    const rainOn = r > 0.02 && q.weather !== false;
+    this.rain.visible = rainOn; if (rainOn) { const geo = this.rain.geometry, pk = q.particles === 'low' ? 0.35 : q.particles === 'mid' ? 0.65 : 1; geo.instanceCount = Math.round(this.NR * clamp(r, 0, 1) * pk); this.rainMat.uniforms.uT.value = t; this.rainMat.uniforms.uC.value.copy(G.head); this.rainMat.uniforms.uA.value = 0.6 + 0.4 * r;
+      if (G.state === 'playing' && Math.random() < dt * 30 * r * pk) { const a = Math.random() * TAU, d = R.range(1.2, 9); G.fx.add.emit(G.head.x + Math.cos(a) * d, 0.04, G.head.z + Math.sin(a) * d, 0, 0, 0, 0.35, 0.05, 0.28, 0.6, 0.7, 0.9, 0.5, 0, 0, 2); } }
+    G.audio.rain(rainOn ? r : 0);
+  }
+}

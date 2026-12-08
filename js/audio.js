@@ -89,6 +89,14 @@ export class GameAudio {
     switch (name) {
       case 'shoot': { const j = rnd(0.94, 1.06); o('sawtooth', 1500 * j, 190, 0.1, 0.20); o('square', 700 * j, 95, 0.12, 0.16); n('bandpass', 4200, 900, 0.9, 0.06, 0.26); o('sine', 90, 45, 0.12, 0.28); break; }
       case 'shootBig': { o('sawtooth', 900, 70, 0.28, 0.3); o('square', 420, 55, 0.3, 0.2); n('lowpass', 2600, 160, 0.7, 0.3, 0.4); break; }
+      case 'shotgun': { n('lowpass', 3200, 140, 0.7, 0.32, 0.85); n('bandpass', 1400, 300, 0.8, 0.18, 0.5); o('sine', 110, 38, 0.22, 0.8); o('square', 300, 60, 0.12, 0.18); break; }
+      case 'rifle': { const j = rnd(0.95, 1.05); o('square', 1100 * j, 160, 0.07, 0.18); n('bandpass', 5200, 1500, 1.1, 0.05, 0.28); o('sine', 120, 50, 0.08, 0.25); break; }
+      case 'launcher': { o('sine', 160, 60, 0.25, 0.7); n('lowpass', 900, 200, 0.8, 0.22, 0.5); n('highpass', 3000, 1200, 0.7, 0.12, 0.15); break; }
+      case 'zap': { const j = rnd(0.9, 1.1); o('sawtooth', 2200 * j, 700, 0.07, 0.09); n('bandpass', 6000 * j, 2500, 2.5, 0.08, 0.18); o('square', 90, 70, 0.08, 0.06); break; }
+      case 'equip': o('square', 330, 330, 0.04, 0.1); this._osc(d, 'square', 520, 520, t + 0.06, 0.05, 0.1 * vol); n('highpass', 3500, 3500, 1, 0.04, 0.15); break;
+      case 'scrap': { const f = rnd(1800, 2600); o('triangle', f, f * 0.9, 0.08, 0.12); this._osc(d, 'sine', f * 1.5, f * 1.5, t + 0.03, 0.06, 0.06 * vol); break; }
+      case 'thunder': { o('sine', 55, 28, 2.4, 0.9); n('lowpass', 420, 60, 0.6, 2.6, 0.9, { a: 0.08 }); n('lowpass', 1600, 200, 0.6, 0.9, 0.35); this._tail(d, vol); break; }
+      case 'pod': { o('sawtooth', 120, 420, 1.6, 0.12); n('bandpass', 400, 2600, 1.2, 1.6, 0.25, { a: 0.4 }); break; }
       case 'overheat': { o('square', 880, 880, 0.12, 0.2); this._osc(d, 'square', 660, 660, t + 0.15, 0.14, 0.2 * vol); n('highpass', 5200, 2600, 0.7, 0.6, 0.25); break; }
       case 'lock': n('highpass', 4800, 4800, 0.8, 0.025, 0.2); o('square', 180, 120, 0.04, 0.08); break;
       case 'vent': n('highpass', 6000, 1800, 0.6, 0.55, 0.28); o('sine', 900, 380, 0.45, 0.07); break;
@@ -133,6 +141,12 @@ export class GameAudio {
       default: break;
     }
   }
+  // lluvia: ruido continuo filtrado (volumen según la intensidad)
+  rain(v) {
+    if (!this.ok) return; const c = this.ctx;
+    if (!this.rainG) { if (v <= 0.01) return; const s = c.createBufferSource(), f = c.createBiquadFilter(), f2 = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.noiseBuf; s.loop = true; f.type = 'lowpass'; f.frequency.value = 2600; f2.type = 'highpass'; f2.frequency.value = 400; g.gain.value = 0; s.connect(f); f.connect(f2); f2.connect(g); g.connect(this.sfx); s.start(); this.rainG = g; }
+    this.rainG.gain.setTargetAtTime(Math.max(0, v) * 0.22, c.currentTime, 0.4);
+  }
   _tail(d, vol) {                              // cola reverberante para explosiones grandes
     if (!this.rev) return; const c = this.ctx, g = c.createGain(); g.gain.value = 0.5 * vol;
     const s = c.createBufferSource(), f = c.createBiquadFilter(), v = c.createGain(); s.buffer = this.noiseBuf; f.type = 'lowpass'; f.frequency.value = 700; v.gain.setValueAtTime(0.0001, c.currentTime); v.gain.linearRampToValueAtTime(0.3 * vol, c.currentTime + 0.05); v.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.7);
@@ -140,4 +154,4 @@ export class GameAudio {
   }
 }
 
-const LIMIT = { shoot: 0.045, hit: 0.03, headshot: 0.05, kill: 0.04, bounce: 0.06, crate: 0.08, step: 0.2, heart: 0.5, armor: 0.06, orb: 0.06, turret: 0.05, ui: 0.04, cone: 0.1 };
+const LIMIT = { zap: 0.06, rifle: 0.04, scrap: 0.05, thunder: 0.5, shoot: 0.045, hit: 0.03, headshot: 0.05, kill: 0.04, bounce: 0.06, crate: 0.08, step: 0.2, heart: 0.5, armor: 0.06, orb: 0.06, turret: 0.05, ui: 0.04, cone: 0.1 };

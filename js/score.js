@@ -7,8 +7,8 @@ const _p = new THREE.Vector3();
 
 export class Score {
   constructor(G) {
-    this.G = G; this.best = 0; this.bestWave = 0;
-    try { const r = JSON.parse(localStorage.getItem(KEY) || '{}'); this.best = r.best | 0; this.bestWave = r.wave | 0; } catch (e) { /* sin almacenamiento */ }
+    this.G = G; this.best = 0; this.bestWave = 0; this.bestInf = 0;
+    try { const r = JSON.parse(localStorage.getItem(KEY) || '{}'); this.best = r.best | 0; this.bestWave = r.wave | 0; this.bestInf = r.inf | 0; } catch (e) { /* sin almacenamiento */ }
     this.reset();
   }
   reset() { this.value = 0; this.combo = 0; this.comboT = 0; this.maxCombo = 0; this.kills = 0; this.headshots = 0; this.thrown = 0; this.bonus = 0; }
@@ -18,7 +18,7 @@ export class Score {
 
   // Suma puntos (con el multiplicador actual) y muestra el texto flotante en 3D
   add(n, pos, label = '', plain = false) {
-    const pts = Math.round(plain ? n : n * this.mult); this.value += pts;
+    const pts = Math.round((plain ? n : n * this.mult) * (this.G.scoreMultE || 1)); this.value += pts;          // en el modo infinito los puntos valen más cada oleada
     if (pos) this.G.fx.popup((label ? label + ' ' : '') + '+' + pts, _p.copy(pos).add({ x: 0, y: 0.4, z: 0 }), '#ffe36a', 0.8);
     return pts;
   }
@@ -44,8 +44,8 @@ export class Score {
 
   // Guarda el récord (solo si lo supera). Devuelve true si es nuevo récord.
   commit(wave) {
-    const rec = this.value > this.best; if (rec) this.best = this.value; if (wave > this.bestWave) this.bestWave = wave;
-    try { localStorage.setItem(KEY, JSON.stringify({ best: this.best, wave: this.bestWave })); } catch (e) { /* sin almacenamiento */ }
+    const rec = this.value > this.best; if (rec) this.best = this.value; if (wave > this.bestWave) this.bestWave = wave; if (this.G.endless && wave > this.bestInf) this.bestInf = wave;     // mejor oleada del modo infinito, aparte
+    try { localStorage.setItem(KEY, JSON.stringify({ best: this.best, wave: this.bestWave, inf: this.bestInf })); } catch (e) { /* sin almacenamiento */ }
     return rec;
   }
 }

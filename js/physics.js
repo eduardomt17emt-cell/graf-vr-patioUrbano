@@ -5,6 +5,7 @@ import * as CANNON from 'cannon-es';
 import { CFG } from './config.js';
 import { LAYOUT } from './world.js';
 import * as TX from './textures.js';
+import { Billboards } from './billboards.js';
 import { clamp, R, TAU, deg, seeded } from './util.js';
 
 const BARREL_SRC = { type: 'barrel', label: 'Barriles' };
@@ -13,6 +14,10 @@ const KINDS = {
   crate:  { n: 20, mass: 6.0, r: 0.4, hit: 26, speedHit: 3.2 },
   barrel: { n: 20, mass: 14, r: 0.42, hit: 30, speedHit: 1.5 },
   cone:   { n: 14, mass: 1.3, r: 0.3, hit: 6, speedHit: 0.4 },
+  // objetos que se USAN al agarrarlos (grip en VR, clic derecho / E en PC): munición, botiquín (cura 25%) y batería de escudo
+  ammo:    { n: 3, mass: 3.0, r: 0.3, hit: 0, speedHit: 0, use: true, glow: [1, 0.85, 0.3], label: '+MUNICIÓN', col: '#ffd84a', y0: 0.2 },
+  medkit:  { n: 3, mass: 1.5, r: 0.26, hit: 0, speedHit: 0, use: true, glow: [1, 0.3, 0.3], label: '+VIDA', col: '#6dff8d', y0: 0.12 },
+  battery: { n: 3, mass: 2.0, r: 0.22, hit: 0, speedHit: 0, use: true, glow: [0.35, 0.75, 1], label: '+ESCUDO', col: '#7aa2ff', y0: 0.21 },
 };
 
 export class Physics {
@@ -49,18 +54,24 @@ export class Physics {
     }
 
     /* — props dinámicos (instanciados: una llamada de dibujo por tipo) — */
-    const ballTex = TX.makeBall(), crateTex = TX.makeCrate(), barrelTex = TX.makeBarrel(), stripe = TX.makeStripe();
+    const ballTex = TX.makeBall(), crateTex = TX.makeCrate(), barrelTex = TX.makeBarrel(), stripe = TX.makeStripe(), batTex = TX.makeBattery(); batTex.repeat.set(2, 1);
     const mats = {
       ball: new THREE.MeshStandardMaterial({ map: ballTex, roughness: 0.62, metalness: 0 }),
       crate: new THREE.MeshStandardMaterial({ map: crateTex, roughness: 0.78, metalness: 0.1 }),
       barrel: new THREE.MeshStandardMaterial({ map: barrelTex, roughness: 0.45, metalness: 0.6 }),
       cone: new THREE.MeshStandardMaterial({ map: stripe, roughness: 0.6, metalness: 0 }),
+      ammo: new THREE.MeshStandardMaterial({ map: TX.makeAmmoBox(), roughness: 0.7, metalness: 0.2 }),
+      medkit: new THREE.MeshStandardMaterial({ map: TX.makeMedkit(), roughness: 0.5, metalness: 0.05, emissive: 0x330000 }),
+      battery: new THREE.MeshStandardMaterial({ map: batTex, roughness: 0.35, metalness: 0.5, emissive: 0x08204a }),
     };
     const geos = {
       ball: new THREE.SphereGeometry(0.125, 22, 16),
       crate: new THREE.BoxGeometry(0.8, 0.8, 0.8),
       barrel: new THREE.CylinderGeometry(0.34, 0.34, 0.95, 20),
       cone: new THREE.ConeGeometry(0.2, 0.7, 14).translate(0, 0.0, 0),
+      ammo: new THREE.BoxGeometry(0.56, 0.38, 0.38),
+      medkit: new THREE.BoxGeometry(0.46, 0.24, 0.32),
+      battery: new THREE.CylinderGeometry(0.14, 0.14, 0.42, 16),
     };
     this.props = []; this.meshes = {};
     for (const [kind, K] of Object.entries(KINDS)) {
@@ -70,6 +81,9 @@ export class Physics {
         if (kind === 'ball') body.addShape(new CANNON.Sphere(0.125));
         else if (kind === 'crate') body.addShape(new CANNON.Box(new CANNON.Vec3(0.4, 0.4, 0.4)));
         else if (kind === 'barrel') body.addShape(new CANNON.Cylinder(0.34, 0.34, 0.95, 12));
+        else if (kind === 'ammo') body.addShape(new CANNON.Box(new CANNON.Vec3(0.28, 0.19, 0.19)));
+        else if (kind === 'medkit') body.addShape(new CANNON.Box(new CANNON.Vec3(0.23, 0.12, 0.16)));
+        else if (kind === 'battery') body.addShape(new CANNON.Cylinder(0.14, 0.14, 0.42, 10));
         else body.addShape(new CANNON.Cylinder(0.06, 0.2, 0.7, 10));
         const p = { kind, i, body, im, mass: K.mass, r: K.r, held: null, pulled: null, dead: false, respawnAt: 0, hp: kind === 'barrel' ? 40 : 1e9, cool: 0, fuse: 0, sndT: 0, scored: 0, prev: new THREE.Vector3() };
         body.addEventListener('collide', (e) => this._onCollide(p, e));
@@ -94,10 +108,13 @@ export class Physics {
       return [0, 14];
     };
     for (const kind of Object.keys(KINDS)) {
-      const list = this.props.filter((p) => p.kind === kind); const y0 = kind === 'ball' ? 0.5 : kind === 'crate' ? 0.4 : kind === 'barrel' ? 0.48 : 0.35;
-      list.forEach((p, i) => { const f = fixedPos[kind][i]; const q = f || (() => { const [x, z] = spot(7, CFG.ARENA_R - 3.5); return [x, y0, z]; })(); p.body.position.set(q[0], q[1] + (kind === 'ball' ? i * 0.01 : 0), q[2]); });
+      const list = this.props.filter((p) => p.kind === kind); const y0 = KINDS[kind].y0 || (kind === 'ball' ? 0.5 : kind === 'crate' ? 0.4 : kind === 'barrel' ? 0.48 : 0.35);
+      list.forEach((p, i) => { const f = (fixedPos[kind] || [])[i]; const q = f || (() => { const [x, z] = spot(KINDS[kind].use ? 9 : 7, CFG.ARENA_R - (KINDS[kind].use ? 8 : 3.5), KINDS[kind].use ? 6 : 2); return [x, y0, z]; })(); p.body.position.set(q[0], q[1] + (kind === 'ball' ? i * 0.01 : 0), q[2]); });
     }
     this.barrels = this.props.filter((p) => p.kind === 'barrel');
+    // halos que delatan los objetos utilizables (se ven de lejos)
+    this.usable = this.props.filter((p) => KINDS[p.kind].use); this.halo = new Billboards(this.usable.length * 2, { renderOrder: 12 }); scene.add(this.halo.mesh);
+    this.usable.forEach((p) => { p.hi = this.halo.add(0, -200, 0, 0, 0, 0, 0, 0, 0); p.hi2 = this.halo.add(0, -200, 0, 0, 0, 0, 0, 0, 2); });
 
     /* — plataformas móviles (carros de carga con trayecto definido) — */
     this.movers = [];
@@ -166,14 +183,14 @@ export class Physics {
       const k = (1 - d / radius) * strength * Math.sqrt(p.mass), dx = (b.x - pos.x) / (d || 1), dz = (b.z - pos.z) / (d || 1); p.body.wakeUp(); p.body.applyImpulse(new CANNON.Vec3(dx * k, 0.55 * k, dz * k));
     }
   }
-  explode(pos, radius, dmg, { fromBarrel = null, playerScale = 0.5, big = true } = {}) {
+  explode(pos, radius, dmg, { fromBarrel = null, playerScale = 0.5, big = true, wid = undefined } = {}) {
     const G = this.G, v = new THREE.Vector3();
     G.fx.explosion(pos, radius / 4.2, { shake: big ? 0.6 : 0.35 });
     G.audio.play(big ? 'bigBoom' : 'boom', { pos, vol: 1 });
     // enemigos
     for (const e of G.enemies.list) {
       if (e.dead) continue; const d = e.center(v).distanceTo(pos) - e.radius * 0.6;
-      if (d < radius) G.enemies.damage(e, dmg * clamp(1 - Math.max(0, d) / radius, 0.25, 1), e.center(v), { kind: 'explosion', burst: true, dir: v.clone().sub(pos).normalize() });
+      if (d < radius && dmg > 0) G.enemies.damage(e, dmg * clamp(1 - Math.max(0, d) / radius, 0.25, 1), e.center(v), { kind: 'explosion', burst: true, dir: v.clone().sub(pos).normalize(), wid });
     }
     // props
     for (const p of this.props) {
@@ -184,14 +201,16 @@ export class Physics {
         if (p.kind === 'barrel' && d < radius * 0.8) p.fuse = p.fuse > 0 ? p.fuse : 0.12 + Math.random() * 0.12;
       }
     }
+    // escenario destructible (autos, vidrios)
+    if (G.world.blast && dmg > 0) G.world.blast(pos, radius, dmg);
     // jugador
     const hd = G.head.distanceTo(pos);
-    if (hd < radius) G.player.hurt(dmg * 0.55 * playerScale * clamp(1 - hd / radius, 0.2, 1), pos);
+    if (hd < radius && playerScale > 0) G.player.hurt(dmg * 0.55 * playerScale * clamp(1 - hd / radius, 0.2, 1), pos);
     G.player.nudge(pos, radius);
   }
 
   killProp(p) {
-    p.dead = true; p.respawnAt = this.G.time + (p.kind === 'barrel' ? 16 : 6);
+    p.dead = true; p.respawnAt = this.G.time + (p.kind === 'barrel' ? 16 : KINDS[p.kind].use ? R.range(28, 40) : 6);
     this._release(p); p.body.type = CANNON.Body.STATIC; p.body.position.set(0, -60, 0); p.body.velocity.setZero(); p.body.updateMassProperties();
   }
   respawn(p) {
@@ -205,9 +224,20 @@ export class Physics {
   setHand(i, pos, dir, vel, quat) { const h = this.hands[i]; h.pos.copy(pos); h.dir.copy(dir); h.vel.copy(vel); if (quat) h.quat.copy(quat); }
   _release(p) { if (p.held) { p.held.prop = null; p.held = null; } if (p.pulled) { p.pulled.pulling = null; p.pulled = null; } }
   _take(h, p, i) {
-    h.pulling = null; p.pulled = null; if (p.held) return; h.prop = p; p.held = h; h.heldIdx = i;
+    h.pulling = null; p.pulled = null; if (p.held) return;
+    if (KINDS[p.kind].use) { this.use(p, i); return; }
+    h.prop = p; p.held = h; h.heldIdx = i;
     p.body.type = CANNON.Body.KINEMATIC; p.body.velocity.setZero(); p.body.angularVelocity.setZero(); p.body.wakeUp();
     this.G.audio.play('grab', { pos: p.body.position, vol: 0.8 }); this.G.input.haptic(i, 0.5, 70);
+  }
+  // usar un objeto interactivo al agarrarlo
+  use(p, i) {
+    const G = this.G, K = KINDS[p.kind], P = G.player, at = new THREE.Vector3(p.body.position.x, p.body.position.y + 0.3, p.body.position.z); let label = K.label;
+    if (p.kind === 'ammo') { const got = G.weapons.ammoBox(); if (!got) { G.weapons.coolDown(); P.energy = Math.min(100, P.energy + 30); label = G.weapons.unlocked.size > 1 ? 'MUNICIÓN LLENA' : 'REFRIGERANTE'; } G.audio.play('equip', { vol: 0.9 }); }
+    else if (p.kind === 'medkit') { P.heal(P.hpMax * 0.25); G.audio.play('heal', { vol: 1 }); }
+    else { P.addShield(40); G.audio.play('pickup', { vol: 1, pitch: 0.8 }); }
+    G.fx.popup(label, at, K.col, 0.9); G.fx.ring(at, 0.2, 1.8, K.glow, 0.45); G.fx.sparks(at, 14, { speed: 3, color: K.glow, size: 0.05, life: 0.5, grav: 0 }); G.input.haptic(i, 0.6, 90);
+    this.killProp(p);
   }
   throwFrom(i, vel) {
     const h = this.hands[i], p = h.prop; if (!p) return false;
@@ -278,7 +308,7 @@ export class Physics {
       if (b.position.y < -2 || Math.hypot(b.position.x, b.position.z) > CFG.WALL_R + 2) this.respawn(p);
       if (p.held) continue;
       const sp = Math.hypot(b.velocity.x, b.velocity.y, b.velocity.z);
-      if (sp > 3.0 && p.cool <= 0) {                                         // daño a enemigos por golpe
+      if (sp > 3.0 && p.cool <= 0 && !KINDS[p.kind].use) {                  // daño a enemigos por golpe
         v.set(b.position.x, b.position.y, b.position.z);
         for (const e of G.enemies.list) {
           if (e.dead) continue; const k = KINDS[p.kind];
@@ -313,5 +343,6 @@ export class Physics {
       pr.im.setMatrixAt(pr.i, m);
     }
     for (const k in this.meshes) this.meshes[k].instanceMatrix.needsUpdate = true;
+    if (this.halo) { const t = this.G.rtime; for (const pr of this.usable) { const c = KINDS[pr.kind].glow, b = pr.body.position; if (pr.dead) { this.halo.set(pr.hi, 0, -200, 0, 0, 0, 0, 0, 0, 0); this.halo.set(pr.hi2, 0, -200, 0, 0, 0, 0, 0, 0, 2); continue; } const k = 0.75 + 0.25 * Math.sin(t * 3 + pr.i); this.halo.set(pr.hi, b.x, b.y + 0.15, b.z, 1.3 * k, c[0], c[1], c[2], 0.55, 0); this.halo.set(pr.hi2, b.x, 0.06, b.z, 1.1 + 0.3 * ((t * 0.8 + pr.i * 0.3) % 1), c[0], c[1], c[2], 0.5 * (1 - ((t * 0.8 + pr.i * 0.3) % 1)), 2); } this.halo.update(t); }
   }
 }

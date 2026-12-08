@@ -13,8 +13,12 @@ const TYPES = {
   coolant: { glow: [0.3, 0.9, 1], label: 'REFRIGERANTE', col: '#7fe9ff' },
   shield:  { glow: [0.35, 0.55, 1], label: '+ESCUDO', col: '#7aa2ff' },
   energy:  { glow: [0.8, 0.4, 1], label: '+TIEMPO BALA', col: '#cf8dff' },
+  scrap:   { glow: [1, 0.72, 0.25], label: 'CHATARRA', col: '#ffcf6a', cap: 40, small: true },      // se gasta en el TALLER entre oleadas
+  ammo:    { glow: [1, 0.85, 0.3], label: '+MUNICIÓN', col: '#ffd84a' },
 };
 const CAP = 10;
+// chatarra que suelta cada enemigo
+const SCRAP = { medusa: 3, mine: 2, turret: 6, brute: 9, leaper: 4, medic: 6, guardian: 9, sniper: 6, artillery: 9, boss: 60 };
 
 function mk(parts) {
   const gs = parts.map(([geo, pal, x = 0, y = 0, z = 0]) => { let g = geo.clone(); g.translate(x, y, z); TX.paint(g, pal); g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); return g; });
@@ -25,19 +29,21 @@ function geometry(kind) {
   if (kind === 'health') return mk([[B(0.34, 0.34, 0.14), 'white'], [B(0.1, 0.26, 0.16), 'green'], [B(0.26, 0.1, 0.16), 'green']]);
   if (kind === 'coolant') return mk([[new THREE.CylinderGeometry(0.1, 0.1, 0.3, 12), 'eyeCyan'], [new THREE.CylinderGeometry(0.115, 0.115, 0.05, 12), 'metalLight', 0, 0.16, 0], [new THREE.CylinderGeometry(0.115, 0.115, 0.05, 12), 'metalLight', 0, -0.16, 0], [new THREE.TorusGeometry(0.17, 0.012, 6, 20).rotateX(Math.PI / 2), 'neon']]);
   if (kind === 'shield') return mk([[new THREE.OctahedronGeometry(0.2, 0), 'blue'], [new THREE.TorusGeometry(0.26, 0.014, 6, 24).rotateX(Math.PI / 2), 'neon']]);
+  if (kind === 'scrap') { const teeth = []; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; teeth.push([new THREE.BoxGeometry(0.05, 0.05, 0.06).rotateZ(a), 'metalLight', Math.cos(a) * 0.12, Math.sin(a) * 0.12, 0]); } return mk([[new THREE.TorusGeometry(0.1, 0.035, 6, 16), 'metalLight'], [new THREE.CylinderGeometry(0.035, 0.035, 0.07, 8).rotateX(Math.PI / 2), 'yellow'], ...teeth]); }
+  if (kind === 'ammo') return mk([[B(0.3, 0.2, 0.2), 'green'], [B(0.32, 0.05, 0.21), 'yellow'], [new THREE.CylinderGeometry(0.03, 0.03, 0.14, 8), 'yellow', -0.07, 0.17, 0], [new THREE.CylinderGeometry(0.03, 0.03, 0.14, 8), 'yellow', 0.07, 0.17, 0]]);
   return mk([[new THREE.IcosahedronGeometry(0.17, 0), 'purple'], [new THREE.TorusGeometry(0.25, 0.012, 6, 24), 'pink']]);
 }
 
 export class Pickups {
   constructor(G) {
     this.G = G; this.items = []; this.kinds = {};
-    this.glow = new Billboards(CAP * 4 + 4, { renderOrder: 12 }); G.scene.add(this.glow.mesh);
+    const tot = Object.values(TYPES).reduce((s, t) => s + (t.cap || CAP), 0); this.glow = new Billboards(tot + 4, { renderOrder: 12 }); G.scene.add(this.glow.mesh);
     for (const k of Object.keys(TYPES)) {
-      const im = new THREE.InstancedMesh(geometry(k), G.world.palMat, CAP); im.castShadow = true; im.frustumCulled = false; im.count = 0; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); G.scene.add(im);
+      const im = new THREE.InstancedMesh(geometry(k), G.world.palMat, TYPES[k].cap || CAP); im.castShadow = !TYPES[k].small; im.frustumCulled = false; im.count = 0; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); G.scene.add(im);
       this.kinds[k] = { im, n: 0, glowBase: -1 };
     }
     this.pool = []; let gi = 0;
-    for (const k of Object.keys(TYPES)) for (let i = 0; i < CAP; i++) { const g = this.glow.add(0, -200, 0, 0, 0, 0, 0, 0, 0); this.pool.push({ k, idx: i, g, on: false }); gi++; }
+    for (const k of Object.keys(TYPES)) for (let i = 0; i < (TYPES[k].cap || CAP); i++) { const g = this.glow.add(0, -200, 0, 0, 0, 0, 0, 0, 0); this.pool.push({ k, idx: i, g, on: false }); gi++; }
     this.clear();
   }
 
@@ -47,17 +53,22 @@ export class Pickups {
   // Suelta objetos al morir un enemigo
   drop(e, p) {
     const G = this.G, hpLow = 1 - G.player.hp / G.player.hpMax;
-    if (e.type === 'boss') { for (const k of ['health', 'health', 'shield', 'coolant', 'energy']) this.spawn(k, p); return; }
-    if (e.type === 'chain') return;
+    // chatarra (siempre): repartida en 1–6 piezas
+    let sc = (SCRAP[e.type] || 2) * (e.elite ? 2 : 1) * (e.weak ? 0.34 : 1); sc = Math.max(1, Math.round(sc)); const pieces = Math.min(6, Math.max(1, Math.round(sc / 4)));
+    for (let k = 0; k < pieces; k++) this.spawn('scrap', p, Math.round(sc / pieces) || 1);
+    if (e.type === 'boss') { for (const k of ['health', 'health', 'shield', 'coolant', 'energy', 'ammo']) this.spawn(k, p); return; }
+    if (e.weak) return;
+    if (G.weapons.unlocked.size > 1 && Math.random() < 0.05 * ({ brute: 3, guardian: 3, artillery: 3, turret: 2, sniper: 2 }[e.type] || 1) * G.perks.luck) this.spawn('ammo', p);
     let pr = { health: 0.07 + hpLow * 0.2, coolant: 0.08, shield: 0.05 + (G.player.shield < 20 ? 0.03 : 0), energy: 0.08 };
     const mul = { brute: 3.2, guardian: 3.4, artillery: 3.2, turret: 2.2, sniper: 2.4, medic: 2.2, leaper: 1.3, mine: 0.8 }[e.type] || 1;
     for (const k of Object.keys(pr)) if (R.f() < pr[k] * mul * G.perks.luck) this.spawn(k, p);
   }
 
-  spawn(kind, p) {
-    const slots = this.pool.filter((s) => s.k === kind && !s.on); if (!slots.length) return;
+  spawn(kind, p, value = 1) {
+    const slots = this.pool.filter((s) => s.k === kind && !s.on);
+    if (!slots.length) { if (kind === 'scrap') this.G.scrap += value; return; }                       // sin espacio: la chatarra se suma directo
     const slot = slots[0]; slot.on = true;
-    const it = { kind, slot, x: p.x, y: Math.max(0.5, p.y), z: p.z, vx: R.range(-1.6, 1.6), vy: R.range(2.2, 4), vz: R.range(-1.6, 1.6), age: 0, life: 16, spin: R.range(0, TAU) };
+    const it = { kind, slot, value, x: p.x, y: Math.max(0.5, p.y), z: p.z, vx: R.range(-1.6, 1.6), vy: R.range(2.2, 4), vz: R.range(-1.6, 1.6), age: 0, life: kind === 'scrap' ? 24 : 16, spin: R.range(0, TAU) };
     this.items.push(it); this._rebuild();
   }
 
@@ -68,14 +79,19 @@ export class Pickups {
     if (it.kind === 'health') { P.heal(28); G.audio.play('heal', { vol: 0.9 }); }
     else if (it.kind === 'coolant') { G.weapons.coolDown(); G.audio.play('vent', { vol: 0.7 }); }
     else if (it.kind === 'shield') { P.addShield(45); G.audio.play('pickup', { vol: 0.9 }); }
+    else if (it.kind === 'scrap') { G.scrap += it.value; G.audio.play('scrap', { vol: 0.6 }); G.fx.popup('+' + it.value, _h, t.col, 0.6); this._hide(it); it.dead = true; G.input.hapticBoth(0.15, 25); return; }
+    else if (it.kind === 'ammo') { const got = G.weapons.ammoBox(); G.audio.play('equip', { vol: 0.8 }); if (!got) G.weapons.coolDown(); }
     else { P.energy = Math.min(100, P.energy + 55); G.audio.play('pickup', { vol: 0.9, pitch: 1.3 }); }
     G.fx.popup(t.label, _h, t.col, 0.85); G.fx.ring(_h, 0.2, 1.6, t.glow, 0.4); G.fx.sparks(_h, 10, { speed: 3, color: t.glow, size: 0.05, life: 0.5, grav: 0 });
     G.input.hapticBoth(0.35, 60); this._hide(it); it.dead = true;
   }
 
+  // al terminar la oleada, la chatarra que quedó en el piso vuela hacia ti
+  vacuum() { for (const it of this.items) if (it.kind === 'scrap') it.vac = true; }
   update(dt, time) {
     const G = this.G, head = G.head, hands = G.input.vr ? G.input.hands : null; let changed = false;
     for (const it of this.items) {
+      if (it.vac && !it.dead) { const dx = head.x - it.x, dy = head.y - 0.5 - it.y, dz = head.z - it.z, d = Math.hypot(dx, dy, dz) || 1, sp = Math.min(d, 28 * dt); it.x += dx / d * sp; it.y += dy / d * sp; it.z += dz / d * sp; it.age = Math.max(it.age, 1); }
       it.age += dt; it.life -= dt;
       if (it.age < 0.9 || it.y > 0.62) {                                    // caída con rebote
         it.vy -= 9.8 * dt; it.x += it.vx * dt; it.z += it.vz * dt; it.y += it.vy * dt;
@@ -89,10 +105,10 @@ export class Pickups {
       if (!take && hands) for (const H of hands) if (H.present && Math.hypot(H.pos.x - it.x, H.pos.y - it.y, H.pos.z - it.z) < 0.4) take = true;
       if (take && G.player.alive) { this.collect(it); changed = true; continue; }
       if (it.life <= 0) { this._hide(it); it.dead = true; changed = true; continue; }
-      const K = this.kinds[it.kind], blink = it.life < 3.2 && Math.sin(time * 22) > 0 ? 0.0 : 1.0, sc = (blink ? 1 : 0.0) * clamp(it.age * 5, 0, 1);
+      const K = this.kinds[it.kind], blink = it.life < 3.2 && Math.sin(time * 22) > 0 ? 0.0 : 1.0, sc = (blink ? 1 : 0.0) * clamp(it.age * 5, 0, 1) * (it.kind === 'scrap' ? 0.8 + 0.08 * Math.min(4, it.value) : 1);
       _e.set(Math.sin(time * 1.3 + it.spin) * 0.25, time * 1.8 + it.spin, 0); _q.setFromEuler(_e); _p.set(it.x, base, it.z); _s.set(sc, sc, sc); _m.compose(_p, _q, _s);
       K.im.setMatrixAt(it.i, _m); const c = TYPES[it.kind].glow;
-      this.glow.set(it.slot.g, it.x, base, it.z, 0.62 * sc, c[0], c[1], c[2], 0.75 + 0.2 * Math.sin(time * 5 + it.spin), 0);
+      this.glow.set(it.slot.g, it.x, base, it.z, (it.kind === 'scrap' ? 0.4 : 0.62) * sc, c[0], c[1], c[2], 0.75 + 0.2 * Math.sin(time * 5 + it.spin), 0);
     }
     if (changed) { this.items = this.items.filter((i) => !i.dead); this._rebuild(); }
     for (const k in this.kinds) this.kinds[k].im.instanceMatrix.needsUpdate = true;

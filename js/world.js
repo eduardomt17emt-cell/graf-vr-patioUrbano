@@ -149,6 +149,7 @@ export async function buildWorld(ctx) {
   const decal = new THREE.Mesh(new THREE.PlaneGeometry(DECAL, DECAL).rotateX(-Math.PI / 2), decalMat); decal.position.y = 0.004; decal.receiveShadow = true; decal.name = 'pintura_piso'; group.add(decal);
   const puddleMat = new THREE.MeshStandardMaterial({ color: 0x0b1424, roughness: 0.14, metalness: 0.0, alphaMap: TX.makePuddleMask(DECAL, 1536, CFG.ARENA_R, CFG.START[1]), transparent: true, opacity: 0.86, depthWrite: false, envMapIntensity: 1.7, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   const puddles = new THREE.Mesh(new THREE.PlaneGeometry(DECAL, DECAL).rotateX(-Math.PI / 2), puddleMat); puddles.position.y = 0.007; puddles.name = 'charcos'; group.add(puddles);
+  world.puddles = puddles; world.floorMat = floorMat; world.decalSize = DECAL;
 
   /* ───────────── Materiales de apoyo ───────────── */
   const pal = TX.makePalette();
@@ -190,7 +191,7 @@ export async function buildWorld(ctx) {
   /* ───────────── Edificios alrededor (ventanas iluminadas) ───────────── */
   {
     const fac = TX.makeFacade();
-    const wallMat = new THREE.MeshStandardMaterial({ map: fac.map, emissiveMap: fac.emissive, emissive: 0xffffff, emissiveIntensity: 1.35, vertexColors: true, roughness: 0.82, metalness: 0.05 });
+    const wallMat = new THREE.MeshStandardMaterial({ map: fac.map, emissiveMap: fac.emissive, emissive: 0xffffff, emissiveIntensity: 1.35, vertexColors: true, roughness: 0.82, metalness: 0.05 }); world.facadeMat = wallMat;
     const roofMat = new THREE.MeshStandardMaterial({ color: 0x1a1e27, roughness: 0.95 });
     const pos = [], nor = [], uvs = [], col = [], roofPos = [], roofNor = [], idx = [], roofIdx = [];
     const R = seeded(2026), lights = [];
@@ -343,7 +344,7 @@ export async function buildWorld(ctx) {
   }
 
   /* ───────────── Lámparas con charcos de luz y destellos ───────────── */
-  const glow = new Billboards(220); world.glow = glow; group.add(glow.mesh);
+  const glow = new Billboards(220); world.glow = glow; group.add(glow.mesh); world.lampGlow = [];
   {
     const poolG = new THREE.CircleGeometry(5.2, 40).rotateX(-Math.PI / 2);
     const poolMat = new THREE.MeshBasicMaterial({ map: TX.makeGlow(256), color: new THREE.Color(1.0, 0.62, 0.3), transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
@@ -357,10 +358,9 @@ export async function buildWorld(ctx) {
       addPart(box(0.24, 0.04, 0.52), 'lamp', mat4(hx, 6.2, hz, yaw));
       world.colliders.push({ k: 'c', x, z, r: 0.16, h: 6.3 });
       pools.setMatrixAt(i, mat4(hx, 0.012, hz));
-      glow.add(hx, 6.1, hz, 2.4, 1.0, 0.62, 0.30, 0.9, 0);
-      glow.add(hx, 6.1, hz, 0.55, 1.0, 0.92, 0.75, 1.0, 1);
+      world.lampGlow.push([glow.add(hx, 6.1, hz, 2.4, 1.0, 0.62, 0.30, 0.9, 0), 0.9], [glow.add(hx, 6.1, hz, 0.55, 1.0, 0.92, 0.75, 1.0, 1), 1.0]);
     });
-    group.add(pools);
+    group.add(pools); world.lampPools = pools;
   }
 
   /* ───────────── Pilones de luz: puntos de referencia en la arena grande (cobertura alta + radar visual) ───────────── */

@@ -2,11 +2,18 @@
 import * as THREE from 'three';
 import { CFG } from './config.js';
 import { R } from './util.js';
+import { WEAPONS } from './arsenal.js';
+import { rollElite } from './elites.js';
+import { EVENTS } from './events.js';
 
 export const FINAL_WAVE = 20;
-// jefes en orden (cada 5 oleadas); al dar la vuelta al ciclo sube el nivel (tier) de todos
+// jefes en orden (cada 5 oleadas). En el modo infinito regresan rotando, con +25% de vida y daño acumulativo por cada regreso
 export const BOSS_ORDER = ['titan', 'goliat', 'matriarca', 'leviatan'];
-export const bossFor = (n) => { const i = Math.max(0, Math.round(n / 5) - 1); return { kind: BOSS_ORDER[i % BOSS_ORDER.length], tier: 1 + Math.floor(i / BOSS_ORDER.length) }; };
+export const bossFor = (n) => {
+  const i = Math.max(0, Math.round(n / 5) - 1), o = { kind: BOSS_ORDER[i % BOSS_ORDER.length], tier: 1 + Math.floor(i / BOSS_ORDER.length) };
+  if (n > FINAL_WAVE) { const m = Math.round((n - FINAL_WAVE) / 5), b = 1 + 0.25 * m; o.hpBoost = b; o.dmgBoost = b; }
+  return o;
+};
 // c = costo en puntos de presupuesto · from = oleada en la que aparece · w = peso al elegir · max = tope por oleada
 const TYPES = {
   medusa: { c: 1, from: 1, w: 5, max: 12 }, mine: { c: 1, from: 2, w: 4, max: 10 }, turret: { c: 3, from: 3, w: 2, max: 3 }, brute: { c: 4, from: 4, w: 2.4, max: 5 },
@@ -19,13 +26,14 @@ export class Waves {
   constructor(G) { this.G = G; this.reset(); }
 
   reset() {
-    this.queue = []; this.phase = 'idle'; this.t = 0; this.spawnT = 0; this.total = 0; this.dmg0 = 0; this.bossWave = false; this.G.wave = 0;
+    this.queue = []; this.phase = 'idle'; this.t = 0; this.spawnT = 0; this.total = 0; this.dmg0 = 0; this.bossWave = false; this.G.wave = 0; this.weatherRain = 0;
     this.lull = 0; this.k0 = 0; this.revealed = false; this.beaconT = 0;
   }
 
   // Composición de cada oleada (presupuesto de puntos repartido entre los tipos ya desbloqueados)
-  plan(n) {
+  plan(n, ev = null) {
     const L = [], add = (type, k) => { for (let i = 0; i < k; i++) L.push(type); }, boss = n % 5 === 0;
+    if (ev === 'blitz') { for (let i = 0; i < 90; i++) L.push(i % 3 === 2 ? 'mine' : 'medusa'); return L; }        // RELÁMPAGO: enjambre de enemigos débiles
     if (n <= 4) {
       add('medusa', Math.min(9, 2 + n)); if (n >= 2) add('mine', Math.min(8, n)); if (n >= 4) add('brute', Math.floor((n - 2) / 2)); if (n >= 3) add('turret', Math.min(3, Math.floor((n - 1) / 2)));
     } else if (n === 5) { add('boss', 1); add('medusa', 3); }
@@ -49,10 +57,15 @@ export class Waves {
   start(from = 1) { this.reset(); this.G.wave = Math.max(0, from - 1); this.next(); }
 
   next() {
-    const G = this.G, n = ++G.wave; if (G.saveCheckpoint) G.saveCheckpoint(); this.queue = this.plan(n); this.total = this.queue.length; this.bossWave = this.queue.includes('boss');
+    const G = this.G, n = ++G.wave;
+    for (const W of WEAPONS) if (W.unlock === n && W.unlock > 1) G.weapons.unlock(W.id);                       // armas nuevas por oleada
+    // modo infinito: cada oleada los enemigos tienen más vida y daño, y los puntos valen más
+    const e = Math.max(0, n - FINAL_WAVE); G.hpMult = 1 + 0.07 * e; G.enemyDmg = 1 + 0.04 * e; G.scoreMultE = 1 + 0.1 * e;
+    if (G.saveCheckpoint) G.saveCheckpoint();
+    const ev = G.events.pick(n); this.queue = this.plan(n, ev); this.total = this.queue.length; this.bossWave = this.queue.includes('boss');
     this.phase = 'intro'; this.t = n === 1 ? 3.6 : 2.6; this.spawnT = 0; this.dmg0 = G.player.stats.dmgTaken;
-    G.audio.play('wave'); G.audio.setMusic('combat', 1.5);
-    G.ui.toast('OLEADA ' + n, 2.2, this.bossWave ? '¡Jefe en camino!' : n === FINAL_WAVE ? 'Última oleada' : n > FINAL_WAVE ? 'Modo infinito' : '');
+    G.audio.play('wave'); G.audio.setMusic('combat', 1.5); if (ev) G.events.begin(ev);
+    G.ui.toast('OLEADA ' + n, 2.2, this.bossWave ? '¡Jefe en camino!' + (n > FINAL_WAVE ? ' · más fuerte' : '') : ev ? 'Evento: ' + EVENTS[ev].name : n === FINAL_WAVE ? 'Última oleada' : n > FINAL_WAVE ? 'Modo infinito · puntos ×' + G.scoreMultE.toFixed(1) : '');
     const H = {
       1: 'Dispara a las medusas de plasma · apunta al núcleo cian · agarra objetos y lánzalos', 2: 'Las minas rodantes explotan cerca de ti · ¡esquívalas o dispárales!', 3: 'Los barriles rojos explotan · lánzalos contra los enemigos',
       4: 'Los colosos tienen armadura: apunta a la cabeza o al núcleo azul', 6: 'Los SALTARINES se agachan antes de saltar · ¡muévete cuando brillen en rosa! · Encesta una pelota en el aro para un bonus',
@@ -62,7 +75,8 @@ export class Waves {
     if (H[n]) G.ui.hint(H[n], n === 6 ? 6.5 : 5.5);
   }
 
-  remaining() { return this.queue.length + this.G.enemies.list.length; }
+  remaining() { return this.queue.length + this.G.enemies.list.length + this.G.events.pending(); }
+  eliteFor(type) { return this.G.events.cur === 'blitz' ? null : rollElite(this.G, type); }
 
   pickGate() {
     const G = this.G, gs = G.world.gates, c = [];
@@ -97,17 +111,19 @@ export class Waves {
     if (type === 'turret') { const [x, z] = this.turretSpot(); return G.enemies.spawn('turret', 0, { x, z }); }
     if (type === 'sniper') return G.enemies.spawn('sniper', 0, { at: this.farSpot('sniper', 32, 46) });
     if (type === 'artillery') return G.enemies.spawn('artillery', 0, { at: this.farSpot('artillery', 28, 44) });
-    return G.enemies.spawn(type, this.pickGate());
+    if (G.events.wantsPod(type)) { G.events.queuePod(type); return null; }                                    // CÁPSULAS: llegan del cielo
+    if (G.events.cur === 'blitz') return G.enemies.spawn(type, this.pickGate(), { weak: true, quiet: Math.random() < 0.6 });
+    return G.enemies.spawn(type, this.pickGate(), { elite: this.eliteFor(type) });
   }
 
   update(dt) {
     const G = this.G; if (G.state !== 'playing' || !G.player.alive) return;
     if (this.phase === 'intro') { this.t -= dt; if (this.t <= 0) { this.phase = 'fight'; this.spawnT = 0.2; } return; }
     if (this.phase === 'fight') {
-      const n = G.wave, cap = Math.min(CFG.MAX_ENEMIES, 5 + 2 * n), interval = Math.max(0.5, 1.9 - 0.1 * n);
+      const n = G.wave, blitz = G.events.cur === 'blitz', cap = blitz ? 22 : Math.min(CFG.MAX_ENEMIES, 5 + 2 * n), interval = blitz ? 0.26 : Math.max(0.5, 1.9 - 0.1 * n);
       this.spawnT -= dt;
       if (this.queue.length && this.spawnT <= 0 && G.enemies.list.length < cap) { this.spawnOne(this.queue.shift()); this.spawnT = this.queue[0] === 'boss' ? 0.2 : interval * R.range(0.7, 1.2); }
-      if (!this.queue.length && !G.enemies.list.length) this.clear();
+      if (!this.queue.length && !G.enemies.list.length && !G.events.pending()) this.clear();
       this.lastStand(dt);
     } else if (this.phase === 'clear') {
       this.t -= dt; if (this.t <= 0) { this.phase = 'idle'; if (G.wave >= FINAL_WAVE && !G.endless) G.victory(); else G.openUpgrade(); }
@@ -128,12 +144,13 @@ export class Waves {
   }
 
   clear() {
-    const G = this.G, n = G.wave; this.phase = 'clear'; this.t = 2.0;
+    const G = this.G, n = G.wave; this.phase = 'clear'; this.t = 2.0; G.pickups.vacuum();
     const perfect = G.player.stats.dmgTaken === this.dmg0, base = 250 * n;
     G.score.add(base, null, '', true); if (perfect) G.score.add(500, null, '', true); G.progress.onWaveClear(n, perfect);
     G.player.heal(20); G.audio.play('clear'); G.audio.setMusic('calm', 2.0);
     G.ui.toast(n >= FINAL_WAVE && !G.endless ? '¡ZONA ASEGURADA!' : 'OLEADA ' + n + ' SUPERADA', 2.2, '+' + base + ' pts' + (perfect ? ' · SIN DAÑO +500' : ''));
     if (this.bossWave) G.player.addShield(30);
+    G.events.end();
   }
 
   onGone() { /* el conteo se calcula en update() */ }
