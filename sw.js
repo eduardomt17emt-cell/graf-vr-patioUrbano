@@ -2,7 +2,7 @@
 // · Código (HTML, JS, CSS): primero la red, así siempre se juega la versión más nueva; sin conexión, la copia guardada.
 // · Texturas, cielo, música e iconos: primero la copia guardada (no cambian entre versiones).
 // · Una versión nueva se instala en segundo plano y la página ofrece recargar (nunca se fuerza a media partida).
-const VERSION = '4.2.0';
+const VERSION = '4.2.1';
 const CACHE = 'patio-urbano-' + VERSION;
 const CORE = [
   './', 'index.html', 'main.js', 'style.css', 'manifest.webmanifest',

@@ -86,7 +86,8 @@ export class Progress {
   onHoop() { if (this.on && ++this.run.hoops >= 3) this.unlock('hoops'); }
   onPick(id) { if (id === 'shield' || id === 'sregen') this.run.shieldPick = true; }
   onWaveClear(n, perfect) {
-    if (!this.on) return; if (this.G.missions) this.G.missions.ev('wave', { n, perfect });
+    if (!this.on) return; if (this.G.rush) { if (this.G.missions) this.G.missions.ev('wave', { n: 0, perfect }); if (perfect && n >= 5) this.unlock('perfect'); return; }      // JEFES SEGUIDOS: solo cuenta 'sin daño'
+    if (this.G.missions) this.G.missions.ev('wave', { n, perfect });
     if (perfect && n >= 5) this.unlock('perfect');
     if (n >= 10 && !this.run.shieldPick) this.unlock('noshield');
     if (n >= 25 && this.G.endless) this.unlock('endless');

@@ -117,7 +117,7 @@ class Titan extends BossBase {
   crossAtk() {
     const G = this.G, P = this.group.position, ph = this.phase; this.crossCd = 15; this.crossT = 5.6;
     this.hz.rays((out) => out.set(P.x, 1.05, P.z), { n: 4, ang0: R.range(0, TAU), spin: (0.42 + 0.08 * ph) * R.sign(), warn: 1.4, dur: 4.2, dmg: 15, color: [0.9, 0.45, 1], hw: 0.22, y: 1.05 });
-    G.audio.play('charge', { pos: P, dur: 1.4, vol: 1, pitch: 0.6 }); G.ui.hint('¡Láser en cruz! Cruza los rayos con el impulso (esquiva) cuando se acerquen', 3);
+    G.audio.play('charge', { pos: P, dur: 1.4, vol: 1, pitch: 0.6 }); if (!G._tipCross) { G._tipCross = 1; G.ui.hint('¡Láser en cruz! Cruza los rayos con el impulso (esquiva) cuando se acerquen', 3); }
   }
   // fase final: el núcleo estalla, las placas se abren de golpe y suelta una supernova
   onPhase(ph) {
@@ -605,7 +605,7 @@ class Leviatan extends BossBase {
       if (this.seekCd <= 0) opts.push('seekers', 'seekers'); if (ph >= 2 && this.stormCd <= 0) opts.push('storm', 'storm'); if (ph >= 2 && (this.roarCd || 0) <= 0) opts.push('roar', 'roar'); if (this.strafeCd <= 0 && (ph >= 2 || this.age > 40)) opts.push('strafe', 'strafe');
       const n = opts[R.int(0, opts.length - 1)];
       if (n === 'barrage') { this.bursts = 7 + 2 * ph; this.burstT = 0.4; this.atk = 3.2; G.audio.play('charge', { pos: P, dur: 0.4, vol: 0.7 }); }
-      else if (n === 'roar') { this.roarCd = 13 - ph; this.roarT = 1.1; this.sc = 1.6; this.atk = 4.2; G.audio.play('charge', { pos: P, dur: 1.1, vol: 1, pitch: 0.5 }); G.ui.hint('¡Rugido sónico! Busca el hueco de la onda o crúzala con impulso', 2.8); }
+      else if (n === 'roar') { this.roarCd = 13 - ph; this.roarT = 1.1; this.sc = 1.6; this.atk = 4.2; G.audio.play('charge', { pos: P, dur: 1.1, vol: 1, pitch: 0.5 }); if (!G._tipRoar) { G._tipRoar = 1; G.ui.hint('¡Rugido sónico! Busca el hueco de la onda o crúzala con impulso', 2.8); } }
       else if (n === 'seekers') { this.seekCd = 9 - ph; this.atk = 3.0; this.sc = 1.2; _w.set(0, 0.1 * HS, -1.9 * HS).applyQuaternion(this.hq).add(P); seekers(this, _w, 4 + 2 * ph, { sp: 9, dmg: 10, seek: 2.0 + 0.3 * ph, up: 0.7, spread: 1.2 }); G.fx.flare(_w, 2.2, [0.5, 0.9, 1], 0.14, 3); G.audio.play('shootBig', { pos: P, vol: 0.9, pitch: 1.2 }); G.ui.hint('¡Misiles buscadores! Derríbalos a tiros', 2.4); for (const sg of this.segs) if (sg.part && !sg.part.dead) { this.later(0.3 + R.range(0, 0.5), () => { seekers(this, sg.part.c, 2, { sp: 8, dmg: 9, seek: 2.0, up: 1.4, spread: 0.6 }); }); } }
       else if (n === 'storm') { this.stormCd = 14 - 2 * ph; this.atk = 5.2; G.ui.hint('¡Tormenta! Rayos desde el cielo: no te quedes quieto', 2.6); G.audio.play('charge', { pos: P, dur: 1.2, vol: 0.9 }); const cnt = 7 + 2 * (ph - 1); for (let i = 0; i < cnt; i++) this.later(i * 0.32, () => { const lead = i % 2 === 0, [x, z] = ringClamp(head.x + (lead ? G.player.vel.x * 0.9 : 0) + R.range(-8, 8), head.z + (lead ? G.player.vel.z * 0.9 : 0) + R.range(-8, 8), AR - 4); this.hz.strike(x, z, 2.4, 1.0, { dmg: 26, color: [0.4, 0.85, 1] }); }); }
       else if (n === 'strafe') { this.strafeCd = 16 - 2 * ph; this.mode = 'strafe'; this.t2 = 0; this.fT = 0; this.atk = 5; _v.set(head.x - P.x, 0, head.z - P.z); if (_v.lengthSq() < 1) _v.set(1, 0, 0); this.diveDir.copy(_v).normalize(); G.ui.hint('¡Pasada rasante! Salta o aléjate del rastro', 2.4); G.audio.play('boss', { vol: 0.8 }); }

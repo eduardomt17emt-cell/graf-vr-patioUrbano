@@ -594,7 +594,7 @@ export class Enemies {
       if (e.burn > 0) { e.burn -= gdt; this.damageDot(e, e.burnDps * gdt); if (e.dead) continue; if (Math.random() < gdt * 14) { const c = e.center(_t); G.fx.add.emit(c.x + R.range(-0.4, 0.4) * e.radius, c.y + R.range(-0.2, 0.5) * e.radius, c.z + R.range(-0.4, 0.4) * e.radius, 0, 1.4, 0, 0.5, 0.14, 0.02, 1, 0.45, 0.1, 0.8, -0.4, 1, 1); } }
       const k = e.elite === 'swift' ? 1.4 : 1;                                                          // élite VELOZ: todo más rápido
       if (e.stun > 0 && e.type !== 'brute' && !e.stunImmune) { e.stun -= gdt; e.update(0); } else e.update(gdt * k);
-      if (e.elite === 'regen' && !e.dead && e.hp < e.maxHp && e.age - (e.lastHit || -9) > 1.6) { e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.04 * gdt); if (Math.random() < gdt * 10) { const c = e.center(_t); G.fx.add.emit(c.x + R.range(-0.5, 0.5), c.y, c.z + R.range(-0.5, 0.5), 0, 1.2, 0, 0.6, 0.12, 0.02, 0.3, 1, 0.5, 0.9, -0.3, 1, 1); } }
+      if (e.elite === 'regen' && !e.dead && e.hp < e.maxHp && e.age - (e.lastHit || -9) > (e.type === 'boss' ? 3 : 1.6)) { e.hp = Math.min(e.maxHp, e.hp + e.maxHp * (e.type === 'boss' ? 0.008 : 0.04) * gdt); /* un jefe élite regenera más lento: se esconde, vuela o se entierra */ if (Math.random() < gdt * 10) { const c = e.center(_t); G.fx.add.emit(c.x + R.range(-0.5, 0.5), c.y, c.z + R.range(-0.5, 0.5), 0, 1.2, 0, 0.6, 0.12, 0.02, 0.3, 1, 0.5, 0.9, -0.3, 1, 1); } }
       if (e.dead) continue;
       if (gdt > 1e-5 && e.type !== 'boss') { e.idleFx(gdt); this.wearFx(e, gdt); }
       if (gdt > 1e-5) { e.vw.x += ((P.x - px) / gdt - e.vw.x) * 0.35; e.vw.y += ((P.y - py) / gdt - e.vw.y) * 0.35; e.vw.z += ((P.z - pz) / gdt - e.vw.z) * 0.35; }   // velocidad real: sirve para que las balas "lleven ventaja"

@@ -75,7 +75,8 @@ export class Atmos {
   reset() { this.clearWeather(); this.b = this.r = this.f = 0; this.flash = 0; this.thunderQ.length = 0; this.want = 'night'; this.cur = this.preset('night'); this.G.audio.rain(0); }
   // relámpago: destello del cielo y de las luces; el trueno llega después según la distancia
   lightning(dist = 30, big = true) {
-    const k = this.G.settings.calm ? 0.22 : 1; this.flash = Math.max(this.flash, (big ? 1 : 0.6) * k); this.flick = k < 1 ? 0 : 0.22;          // REDUCIR DESTELLOS: relámpago tenue y sin parpadeo this.thunderQ.push({ t: clamp(dist / 340, 0.05, 1.6), v: big ? 1 : 0.6 });
+    // REDUCIR DESTELLOS: relámpago tenue y sin parpadeo (el trueno suena igual)
+    const k = this.G.settings.calm ? 0.22 : 1; this.flash = Math.max(this.flash, (big ? 1 : 0.6) * k); this.flick = k < 1 ? 0 : 0.22; this.thunderQ.push({ t: clamp(dist / 340, 0.05, 1.6), v: big ? 1 : 0.6 });
   }
 
   update(dt, t) {

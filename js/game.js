@@ -108,7 +108,7 @@ export function createGame(base) {
     if (G.missions.day !== today()) G.missions.load(); if (!cp) G.missions.c0 = G.missions.count;      // para decir al final cuántas misiones cumpliste en esta partida
     // jefes de esta partida: en cada nivel se alternan el clásico y el nuevo respecto a la partida anterior (la primera vez salen los nuevos)
     let bp = cp && cp.bp ? cp.bp.slice() : null;
-    if (!bp) { let last = null; try { last = JSON.parse(localStorage.getItem(BKEY)); } catch (e) { /* sin datos */ } bp = Array.isArray(last) && last.length === 4 ? last.map((v) => (v ? 0 : 1)) : [1, 1, 1, 1]; if (!demo) try { localStorage.setItem(BKEY, JSON.stringify(bp)); } catch (e) { /* sin almacenamiento */ } }
+    if (!bp) { let last = null; try { last = JSON.parse(localStorage.getItem(BKEY)); } catch (e) { /* sin datos */ } bp = Array.isArray(last) && last.length === 4 ? last.map((v) => (v ? 0 : 1)) : [1, 1, 1, 1]; if (!demo && !rush) try { localStorage.setItem(BKEY, JSON.stringify(bp)); } catch (e) { /* sin almacenamiento */ } }
     if (boss) { const a = BOSS_ALT.indexOf(boss), c = BOSS_ORDER.indexOf(boss); if (a >= 0) bp[a] = 1; if (c >= 0) bp[c] = 0; }
     setBossPicks(bp); G.bossPick = bp;
     if (wave > 1) G.weapons.unlockUpTo(rush ? FINAL_WAVE : wave);
@@ -124,7 +124,9 @@ export function createGame(base) {
   }
   // la primera vez (en este navegador) se juega el tutorial antes de la oleada 1; también se puede pedir desde los menús
   G.newGame = (o = {}) => o.rush ? beginRun({ wave: RUSH[0][1], rush: true }) : beginRun({ tutorial: !!o.tutorial || (!Tutorial.done() && !params.has('test') && !((G.progress.tot.kills || 0) > 0)) });   // solo a quien nunca ha jugado
-  G.startDemo = (d) => { G.audio.init(); cover.classList.add('gone'); document.body.classList.remove('covermenu'); beginRun({ wave: d.wave, endless: !!d.endless, demo: true, boss: d.boss || null, mini: d.mini || null, picks: DEMO_PICKS.slice(0, Math.min(DEMO_PICKS.length, Math.round(Math.min(d.wave, 24) * 0.7))) }); G.ui.toast('MODO DEMOSTRACIÓN', 2.0, 'No cuenta para récords ni logros'); };
+  // reiniciar la partida en el mismo modo (jefes seguidos o la misma demostración)
+  let lastDemo = null; G.restartRun = () => (G.demo && lastDemo ? G.startDemo(lastDemo) : G.newGame(G.rush ? { rush: true } : {}));
+  G.startDemo = (d) => { lastDemo = d; G.audio.init(); cover.classList.add('gone'); document.body.classList.remove('covermenu'); beginRun({ wave: d.wave, endless: !!d.endless, demo: true, boss: d.boss || null, mini: d.mini || null, picks: DEMO_PICKS.slice(0, Math.min(DEMO_PICKS.length, Math.round(Math.min(d.wave, 24) * 0.7))) }); G.ui.toast('MODO DEMOSTRACIÓN', 2.0, 'No cuenta para récords ni logros'); };
   G.pause = () => { if (G.state !== 'playing') return; G.state = 'paused'; pausedAt = G.rtime; dropHeld(); G.ui.showMenu(pauseMenu()); };
   G.resume = () => { if (G.state !== 'paused') return; G.ui.hideMenu(); G.state = 'playing'; if (!renderer.xr.isPresenting) G.input.lock(); };
   G.toMenu = () => {
@@ -308,10 +310,10 @@ export function createGame(base) {
   G.menus = { settingsMenu, achievementsMenu, topMenu, demoMenu, arenaMenu, missionsMenu };
   function pauseMenu() {
     const up = Object.entries(G.upgrades).filter(([, n]) => n > 0).map(([id, n]) => BY_ID[id].title + (n > 1 ? ' ×' + n : '')).join(' · ');
-    const T = G.tutorial, where = T.on ? 'Tutorial · paso ' + clamp(T.i + 1, 1, T.STEPS.length) + ' de ' + T.STEPS.length : 'Oleada ' + G.wave + ' · ' + fmt(G.score.value) + ' pts';
+    const T = G.tutorial, where = T.on ? 'Tutorial · paso ' + clamp(T.i + 1, 1, T.STEPS.length) + ' de ' + T.STEPS.length : G.rush ? 'Jefes seguidos · jefe ' + Math.max(1, G.waves.rushI) + ' de ' + RUSH.length + ' · tiempo ' + fmtT(G.rushT) : 'Oleada ' + G.wave + ' · ' + fmt(G.score.value) + ' pts';
     return { title: 'PAUSA', lines: [where + ' · ' + ARENA.name + (G.demo ? ' · DEMO' : ''), ...(up ? [{ t: 'Mejoras: ' + up, cls: 'small' }] : [])], primary: () => G.resume(), foot: vrOn() ? (G.settings.lefty ? 'Botón B para continuar' : 'Botón Y para continuar') : 'P o Esc para continuar',
       items: [{ label: 'CONTINUAR', primary: true, onClick: () => G.resume() }, ...(T.on ? [{ label: 'SALTAR TUTORIAL', onClick: () => { G.resume(); T.finish(true); } }] : []), { label: 'MISIONES ' + G.missions.count + '/3', onClick: () => G.ui.push(missionsMenu()) }, { label: 'AJUSTES', onClick: () => G.ui.push(settingsMenu()) }, { label: 'LOGROS', onClick: () => G.ui.push(achievementsMenu()) },
-        { label: 'PUNTUACIONES', onClick: () => G.ui.push(topMenu(G.endless ? 'infinito' : 'normal')) }, { label: 'REINICIAR PARTIDA', onClick: () => G.newGame() }, { label: 'SALIR AL MENÚ', onClick: () => G.toMenu() }] };
+        { label: 'PUNTUACIONES', onClick: () => G.ui.push(topMenu(G.rush ? 'jefes' : G.endless ? 'infinito' : 'normal')) }, { label: 'REINICIAR PARTIDA', onClick: () => G.restartRun() }, { label: 'SALIR AL MENÚ', onClick: () => G.toMenu() }] };
   }
   function titleMenu() {
     const L = G.settings.lefty;
@@ -340,8 +342,8 @@ export function createGame(base) {
     if (can) lines.push({ t: 'Puedes continuar desde el inicio de la oleada ' + cp.wave + ' con las mejoras que tenías en ese momento (tu puntaje vuelve al de entonces).', cls: 'small' });
     const items = G.rush ? [{ label: win ? 'JUGAR OTRA VEZ' : 'REINTENTAR', primary: true, onClick: () => G.newGame({ rush: true }) }, { label: 'MENÚ PRINCIPAL', onClick: () => G.toMenu() }]
       : win ? [{ label: 'SEGUIR (MODO INFINITO)', primary: true, onClick: () => G.keepPlaying() }, { label: 'TERMINAR', onClick: () => G.toMenu() }]
-      : can ? [{ label: 'CONTINUAR · OLEADA ' + cp.wave, primary: true, onClick: () => G.continueRun() }, { label: 'EMPEZAR DE CERO', onClick: () => G.newGame() }]
-        : [{ label: 'REINTENTAR', primary: true, onClick: () => G.newGame() }, { label: 'MENÚ PRINCIPAL', onClick: () => G.toMenu() }];
+      : can ? [{ label: 'CONTINUAR · OLEADA ' + cp.wave, primary: true, onClick: () => G.continueRun() }, { label: 'EMPEZAR DE CERO', onClick: () => G.restartRun() }]
+        : [{ label: 'REINTENTAR', primary: true, onClick: () => G.restartRun() }, { label: 'MENÚ PRINCIPAL', onClick: () => G.toMenu() }];
     items.push({ label: 'ESTADÍSTICAS', onClick: () => G.ui.push(statsMenu()) });
     if (!G.demo) items.push({ label: 'MISIONES ' + G.missions.count + '/3', onClick: () => G.ui.push(missionsMenu()) });
     if (can) items.push({ label: 'MENÚ PRINCIPAL', onClick: () => G.toMenu() }); else if (win && !G.rush) items.push({ label: 'JUGAR DE NUEVO', onClick: () => G.newGame() });

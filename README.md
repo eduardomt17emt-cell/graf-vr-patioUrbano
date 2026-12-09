@@ -16,7 +16,7 @@ Docente: M.T.I. Luis Alejandro Santana Valadez.
 
 La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges una de **3 arenas** (Patio, Azotea o Estacionamiento) y con **un arma en cada mano** debes sobrevivir a **20 oleadas**: usa el entorno (agarra y lanza pelotas, cajas y barriles explosivos, revienta autos y vidrios), esquiva, ralentiza el tiempo, suelta el **PULSO** y derrota a **4 mini jefes** y **8 jefes distintos**. Las armas nuevas se desbloquean por oleada y se mejoran en el **taller**. Al ganar puedes seguir en **modo infinito**; también hay un modo **JEFES SEGUIDOS** contra el reloj.
 
-> **Versión 4.2.0.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
+> **Versión 4.2.1.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
 
 - **12 tipos de enemigos** que van apareciendo conforme avanzan las oleadas:
 
@@ -200,6 +200,7 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 - **Daño visible en los enemigos:** con poca vida echan chispas; muy dañados, humo y brasas, y sueltan piezas al bajar del 50% y del 25%.
 - **35 logros** (jefes nuevos, huevo del Fénix, los 8 jefes, los 4 mini jefes, pulso, jefes seguidos) y misiones nuevas (mini jefe y pulso).
 - Corregido: el texto de victoria decía siempre "Leviatán" aunque el último jefe fuera el Kraken; el Fénix ya no atribuye su muerte a la pistola en las estadísticas.
+- **4.2.1 (revisión):** el trueno vuelve a sonar después de cada relámpago; en JEFES SEGUIDOS las peleas ya no cuentan como "superar la oleada N" en misiones y logros; *Reiniciar partida* (pausa) y *Reintentar* repiten el mismo modo (jefes seguidos o la misma demostración) y la pausa muestra el jefe y el tiempo; el Ladrón ya no se queda parado si algo le tapa la vista; un jefe élite *regenerador* se cura más despacio; al vencer a Legión, al Kraken o a un Enjambre se libera la memoria de sus drones y tentáculos; los mini jefes entran con una columna de luz y las pistas de los ataques nuevos salen una sola vez.
 
 ## Novedades (versión 4.1)
 

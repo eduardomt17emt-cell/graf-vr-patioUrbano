@@ -269,6 +269,7 @@ class Legion extends BossBase {
   coreDamage(dmg) { return dmg * this.guard; }
   count() { let n = 0; for (let i = 0; i < NDRONE; i++) n += this.alive[i]; return n; }
   // esferas de impacto: el núcleo y cada dron vivo (se calculan una vez por cuadro)
+  onDeath() { super.onDeath(); this.inst.dispose(); }                                  // libera la memoria de los 110 drones en la tarjeta de video
   spheres() {
     const out = this.sph, P = this.group.position; let k = 0; const o0 = out[0] || (out[0] = { c: new THREE.Vector3(), r: 0, mult: 1, zone: 'core', weak: true });
     o0.c.copy(P); o0.r = this.coreG.scale.x > 0.5 ? 1.7 : 0; o0.zone = 'core'; o0.mult = 1; o0.weak = true; o0.part = undefined; k = 1;
@@ -583,6 +584,7 @@ class Kraken extends BossBase {
   coreDamage(dmg) { return dmg * this.vuln; }
   get exposed() { return this.headG.position.y > -2.2; }
   eye(i, out) { this.headG.updateWorldMatrix(true, false); const x = (i - 1) * 1.15; return out.set(x, 0.95 - Math.abs(x) * 0.25, -3.3 + Math.abs(x) * 0.38).applyMatrix4(this.headG.matrixWorld); }
+  onDeath() { super.onDeath(); this.segI.dispose(); this.tipI.dispose(); }
   spheres() {
     const out = this.sph; let k = 0; const put = (c, r, zone, mult, weak, part) => { const o = out[k] || (out[k] = { c: new THREE.Vector3(), r: 0, mult: 1, zone: '', weak: false }); o.c.copy(c); o.r = r; o.zone = zone; o.mult = mult; o.weak = weak; o.part = part; k++; };
     for (const p of this.parts) if (p.on && !p.dead && p.e > 0.3) for (let s = 1; s <= NS; s += 2) put(p.j[s], lerp(0.95, 0.42, s / NS) + 0.15, 'escudo', 1, false, p.i);

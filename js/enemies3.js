@@ -115,7 +115,7 @@ class Swarm extends Enemy {
   }
   center(out) { return out.copy(this.group.position); }
   deathFx(p) { const G = this.G; G.fx.sparks(p, 16, { speed: 6, color: [1, 0.45, 0.5], size: 0.06, life: 0.6, grav: 8 }); G.fx.flare(p, 1.6, [1, 0.4, 0.5], 0.12, 3); }
-  onDeath() { this.hideGlow(); }
+  onDeath() { this.hideGlow(); this.inst.dispose(); }
 }
 
 /* ───────────── FANTASMA ─────────────
@@ -188,8 +188,9 @@ class Thief extends Enemy {
     if (this.state === 'spawn') { this.hittable = this.t > 0.3; if (this.t > 0.5) this.state = 'go'; }
     if (this.st === 'run') {                                           // zigzag hacia ti
       this.zz += dt * 3.2; let dx = head.x - P.x, dz = head.z - P.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; const w = Math.sin(this.zz) * 0.9;
-      const moved = this.slide(dt, dx - dz * w, dz + dx * w, dist > 5 ? 7.4 : 0, 0.6); this.faceTo(head, 8, dt); this.wheel += moved * 3;
-      if (dist < 7 && playing && G.player.alive && G.world.raycast(_w.set(P.x, 1.2, P.z), _v.set(head.x - P.x, head.y - 1.2, head.z - P.z).normalize(), dist) < 0) { this.st = 'drain'; this.t = 0; this.drainT = 0; G.audio.play('lock', { pos: P, vol: 0.9 }); if (!G._thiefTip) { G._thiefTip = 1; G.ui.hint('¡Un LADRÓN te roba el escudo! Esquiva (impulso) para cortar el rayo y derríbalo antes de que huya', 4.5); } }
+      const los = dist < 7 && G.world.raycast(_w.set(P.x, 1.2, P.z), _v.set(head.x - P.x, head.y - 1.2, head.z - P.z).normalize(), dist) < 0;   // sin línea de vista sigue rodeando (no se queda parado)
+      const moved = this.slide(dt, dx - dz * w, dz + dx * w, dist > 5 || !los ? 7.4 : 0, 0.6); this.faceTo(head, 8, dt); this.wheel += moved * 3;
+      if (los && playing && G.player.alive) { this.st = 'drain'; this.t = 0; this.drainT = 0; G.audio.play('lock', { pos: P, vol: 0.9 }); if (!G._thiefTip) { G._thiefTip = 1; G.ui.hint('¡Un LADRÓN te roba el escudo! Esquiva (impulso) para cortar el rayo y derríbalo antes de que huya', 4.5); } }
     } else if (this.st === 'drain') {                                  // rayo que roba: primero escudo, luego tiempo bala
       this.faceTo(head, 8, dt); this.body.getWorldPosition(_w); _w.y = P.y + 1.3 * this.S; _t.set(head.x, head.y - 0.45, head.z);
       G.fx.arc(_w, _t, 0.05, [0.35, 0.7, 1], 1, 7, 0.35, 5); G.fx.arc(_w, _t, 0.02, [1, 1, 1], 0.8, 7, 0.35, 6); this.setGlow(_w.x, _w.y, _w.z, 0.8 + fill * 1.2, [0.35, 0.65, 1], 0.5);

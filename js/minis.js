@@ -236,7 +236,8 @@ export function makeMini(G, e, id) {
     G.ui.toast('¡MINI JEFE DERROTADO!', 2.4, d.name + ' · premio asegurado'); if (G.voice) G.voice.say('Mini jefe derrotado', { urgent: true });
     G.stats.bossDown(e); G.progress.onMini(id);
   };
-  // presentación
+  // presentación: columna de luz y onda en la compuerta por donde entra
+  G.fx.beam(P.x, 0.2, P.z, P.x, 40, P.z, 1.0, d.col, 1.0, 1); G.fx.shockwave(P.x, P.z, 7, d.col, 0.7);
   G.ui.bossBar(true, e); G.stats.bossFight(e); G.ui.toast(d.name, 2.6, 'MINI JEFE · ' + d.sub); G.ui.hint(d.tip, 5.5);
   if (G.voice) G.voice.say('Mini jefe. ' + d.say, { urgent: true }); G.audio.play('boss', { vol: 0.7 });
   return e;
