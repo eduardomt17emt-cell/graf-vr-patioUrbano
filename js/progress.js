@@ -11,6 +11,15 @@ export const ACHIEVEMENTS = [
   { id: 'goliat', g: 'G', c: '#ff8a3d', title: 'Gigante derribado', desc: 'Vence a Goliat.' },
   { id: 'matriarca', g: 'M', c: '#8dff5a', title: 'Reina destronada', desc: 'Vence a la Matriarca.' },
   { id: 'leviatan', g: 'L', c: '#38d4ff', title: 'Fin del Leviatán', desc: 'Vence al Leviatán.' },
+  { id: 'cerbero', g: 'C', c: '#ff6a3d', title: 'Perro guardián', desc: 'Vence a Cérbero.' },
+  { id: 'legion', g: 'LG', c: '#ff4fd0', title: 'Somos uno', desc: 'Vence a Legión.' },
+  { id: 'fenix', g: 'F', c: '#ffb23a', title: 'Cenizas', desc: 'Vence al Fénix.' },
+  { id: 'egg', g: '◯', c: '#ffd23a', title: 'Sin segunda vida', desc: 'Rompe el huevo del Fénix antes de que renazca.' },
+  { id: 'kraken', g: 'K', c: '#46ff86', title: 'Al fondo del mar', desc: 'Vence al Kraken.' },
+  { id: 'allbosses', g: '8', c: '#ffd23a', title: 'Coleccionista', desc: 'Vence a los 8 jefes (entre todas tus partidas).' },
+  { id: 'minis', g: 'MJ', c: '#8dff3a', title: 'Mini pero matones', desc: 'Vence a los 4 mini jefes (entre todas tus partidas).' },
+  { id: 'pulse5', g: 'PU', c: '#7fe9ff', title: 'Onda expansiva', desc: 'Elimina 5 enemigos con un solo PULSO.' },
+  { id: 'rush', g: 'JS', c: '#ff7a1a', title: 'Sin respiro', desc: 'Termina el modo JEFES SEGUIDOS.' },
   { id: 'levinohit', g: 'L0', c: '#ffd23a', title: 'Intocable', desc: 'Vence al Leviatán sin recibir daño en esa oleada.' },
   { id: 'win', g: '20', c: '#ffb23a', title: 'Patio asegurado', desc: 'Gana las 20 oleadas.' },
   { id: 'endless', g: '25', c: '#ff4fd0', title: 'Sin final', desc: 'Llega a la oleada 25 en el modo infinito.' },
@@ -32,8 +41,9 @@ export const ACHIEVEMENTS = [
   { id: 'daily', g: '3✓', c: '#7dffb0', title: 'Día redondo', desc: 'Completa las 3 misiones diarias de un mismo día.' },
 ];
 export const ACH_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
-const BOSS_ACH = { 'TITÁN': 'titan', 'GOLIAT': 'goliat', 'MATRIARCA': 'matriarca', 'LEVIATÁN': 'leviatan' };
-export const MODES = { normal: 'NORMAL', infinito: 'INFINITO' };
+const BOSS_ACH = { 'TITÁN': 'titan', 'GOLIAT': 'goliat', 'MATRIARCA': 'matriarca', 'LEVIATÁN': 'leviatan', 'CÉRBERO': 'cerbero', 'LEGIÓN': 'legion', 'FÉNIX': 'fenix', 'KRAKEN': 'kraken' };
+const ALL_BOSS_IDS = Object.values(BOSS_ACH), MINI_IDS = ['reina', 'asedio', 'alfa', 'centinela'];
+export const MODES = { normal: 'NORMAL', infinito: 'INFINITO', jefes: 'JEFES SEGUIDOS' };
 
 export class Progress {
   constructor(G) {
@@ -63,10 +73,14 @@ export class Progress {
     if (wid === 'ray' && this.bump('ray') >= 50) this.unlock('ray');
     if (e.elite && this.bump('elites') >= 25) this.unlock('elites');
     if (e.type === 'boss') {
-      const id = BOSS_ACH[e.title]; if (id) this.unlock(id);
+      const id = BOSS_ACH[e.title]; if (id) { this.unlock(id); this.tot['b_' + id] = 1; this.save(); if (ALL_BOSS_IDS.every((b) => this.tot['b_' + b] || this.got[b])) this.unlock('allbosses'); }
       if (id === 'leviatan' && this.G.player.stats.dmgTaken === this.G.waves.dmg0) this.unlock('levinohit');
     }
   }
+  onMini(id) { if (!this.on) return; this.tot['m_' + id] = 1; this.save(); if (this.G.missions) this.G.missions.ev('mini'); if (MINI_IDS.every((m) => this.tot['m_' + m])) this.unlock('minis'); }
+  onEgg() { if (this.on) this.unlock('egg'); }
+  onPulse(kills) { if (this.on && kills >= 5) this.unlock('pulse5'); }
+  onRush(done) { if (this.on && done) this.unlock('rush'); }
   onCombo(S) { if (!this.on) return; if (this.G.missions) this.G.missions.ev('combo', { mult: S.mult }); if (S.mult >= 5) this.unlock('combo5'); if (S.combo >= 30) this.unlock('streak'); }
   onCrit() { if (!this.on) return; if (this.G.missions) this.G.missions.ev('crit'); if (++this.run.crits >= 50) this.unlock('eagle'); }
   onHoop() { if (this.on && ++this.run.hoops >= 3) this.unlock('hoops'); }
@@ -87,7 +101,7 @@ export class Progress {
   // devuelve la posición (1 a 10) o 0 si no entró
   submit(mode, e) {
     if (!this.on || !(e.s > 0)) return 0; const L = this.top[mode] || (this.top[mode] = []);
-    L.push(e); L.sort((a, b) => b.s - a.s || b.w - a.w); const pos = L.indexOf(e) + 1; L.length = Math.min(L.length, 10); this.saveTop();
+    L.push(e); L.sort(mode === 'jefes' ? (a, b) => b.w - a.w || (a.t || 1e9) - (b.t || 1e9) || b.s - a.s : (a, b) => b.s - a.s || b.w - a.w); const pos = L.indexOf(e) + 1; L.length = Math.min(L.length, 10); this.saveTop();
     return pos <= 10 ? pos : 0;
   }
   rename(mode, e, name) { if (e) { e.n = name; this.saveTop(); } }

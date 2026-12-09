@@ -147,7 +147,7 @@ export class FX {
       this.add.emit(p.x, p.y, p.z, vx / l * sp, vy / l * sp, vz / l * sp, life * R.range(0.6, 1.2), size, size * 0.2, color[0], color[1], color[2], a, grav, drag, 1);
     }
   }
-  flare(p, size, color, life = 0.12, type = 3) { this.add.emit(p.x, p.y, p.z, 0, 0, 0, life, size, size * 1.15, color[0], color[1], color[2], 1, 0, 0, type); }
+  flare(p, size, color, life = 0.12, type = 3) { let a = 1; if (this.G.settings.calm && size > 2) { size = 2 + (size - 2) * 0.4; a = 0.6; } this.add.emit(p.x, p.y, p.z, 0, 0, 0, life, size, size * 1.15, color[0], color[1], color[2], a, 0, 0, type); }   // REDUCIR DESTELLOS: los fogonazos grandes se achican y atenúan
   ring(p, size0, size1, color, life = 0.45) { this.add.emit(p.x, p.y, p.z, 0, 0, 0, life, size0, size1, color[0], color[1], color[2], 0.9, 0, 0, 2); }
   puff(p, size, life = 1.6, tint = [0.16, 0.17, 0.2], rise = 0.8) { if ((this.G.fxK || 1) < 1 && Math.random() > this.G.fxK + 0.15) return; this.smoke.emit(p.x + R.range(-0.2, 0.2), p.y, p.z + R.range(-0.2, 0.2), R.range(-0.5, 0.5), rise * R.range(0.5, 1), R.range(-0.5, 0.5), life, size * 0.5, size * 1.5, tint[0], tint[1], tint[2], 0.55, 0, 1.2, 0); }
 
@@ -202,7 +202,7 @@ export class FX {
   /* ───── luces ───── */
   lightFlash(p, color, intensity, dur = 0.1) {
     const e = this.lights[this.lightIdx = (this.lightIdx + 1) % this.lights.length];
-    e.l.position.copy(p); e.l.color.setRGB(color[0], color[1], color[2]); e.i0 = intensity; e.t = dur; e.dur = dur; e.l.intensity = intensity;
+    if (this.G.settings.calm) intensity *= 0.35; e.l.position.copy(p); e.l.color.setRGB(color[0], color[1], color[2]); e.i0 = intensity; e.t = dur; e.dur = dur; e.l.intensity = intensity;
   }
 
   /* ───── textos flotantes ───── */

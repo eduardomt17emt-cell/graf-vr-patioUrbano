@@ -175,7 +175,8 @@ export class VRUI {
     c.font = `900 38px ${FONT}`; c.fillStyle = '#ffe36a'; c.fillText(fmt(S.value), 20, 150); c.font = `800 22px ${FONT}`; c.fillStyle = '#ff9a3a'; c.fillText(S.combo > 0 ? '×' + S.mult + '  COMBO ' + S.combo : '', 20, 178);
     const bar = (x, y, w, h, f, col, bg = 'rgba(255,255,255,.14)') => { c.fillStyle = bg; roundRect(c, x, y, w, h, h / 2); c.fill(); c.fillStyle = col; roundRect(c, x, y, Math.max(h, w * clamp(f, 0, 1)), h, h / 2); c.fill(); };
     c.font = `800 15px ${FONT}`; c.fillStyle = '#93a6c8'; c.fillText('VIDA', 20, 208); bar(20, 214, 270, 20, P.hp / P.hpMax, P.hp < 30 ? '#ff3d4a' : '#3ee88a'); if (P.shield > 0) bar(20, 238, 270, 9, P.shield / P.shieldMax, '#5aa0ff');
-    c.fillStyle = '#93a6c8'; c.fillText('TIEMPO BALA', 20, 268); bar(20, 274, 270, 12, P.energy / 100, P.slow ? '#e0a8ff' : '#9d6bff'); c.fillStyle = '#93a6c8'; c.fillText('ESQUIVAR', 20, 304); bar(150, 292, 140, 10, 1 - P.dashCd / (CFG.DASH_CD * P.dashCdMult), '#38d4ff');
+    c.fillStyle = '#93a6c8'; c.fillText('TIEMPO BALA', 20, 268); bar(20, 274, 270, 12, P.energy / 100, P.slow ? '#e0a8ff' : '#9d6bff'); c.fillStyle = '#93a6c8'; c.fillText('ESQUIVA', 20, 304); bar(92, 294, 56, 10, 1 - P.dashCd / (CFG.DASH_CD * P.dashCdMult), '#38d4ff');
+    const pr = (P.pulse || 0) >= 100; c.fillStyle = pr ? '#8fe9ff' : '#93a6c8'; c.fillText('PULSO', 160, 304); bar(218, 294, 72, 10, (P.pulse || 0) / 100, pr ? (Math.sin(this.t * 10) > 0 ? '#ffffff' : '#8fe9ff') : '#2a8cff');
     c.font = `900 26px ${FONT}`; c.fillStyle = '#fff'; c.textAlign = 'right'; c.fillText(String(Math.ceil(P.hp)), 292, 208);
     drawRadar(c, 398, 112, 94, G, this.t);
     // calor y munición de cada mano
@@ -202,11 +203,11 @@ export class VRUI {
   }
 
   drawBoss() {
-    const b = this.boss, c = this.bb.c, W = 1024, H = 176, ph = b.phase || 1, col = PHASE_RGB[ph] || b.accent || '#b06bff', f = clamp(b.hp / b.maxHp, 0, 1); c.clearRect(0, 0, W, H);
+    const b = this.boss, c = this.bb.c, W = 1024, H = 176, ph = (b.mini ? b.mphase : b.phase) || 1, col = PHASE_RGB[ph] || b.accent || '#b06bff', f = clamp(b.hp / b.maxHp, 0, 1); c.clearRect(0, 0, W, H);
     c.fillStyle = 'rgba(6,10,24,.82)'; roundRect(c, 4, 4, W - 8, H - 8, 26); c.fill(); c.strokeStyle = col; c.lineWidth = 4; c.stroke();
     c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.font = `900 44px ${FONT}`; c.fillStyle = '#fff'; c.shadowColor = col; c.shadowBlur = 18; c.fillText(b.title || 'JEFE', 30, 56); c.shadowBlur = 0;
     const tw = c.measureText(b.title || 'JEFE').width; c.font = `600 22px ${FONT}`; c.fillStyle = 'rgba(255,255,255,.62)'; c.fillText(b.subtitle || '', 30 + tw + 18, 54, Math.max(60, W - 260 - tw));
-    c.textAlign = 'right'; c.font = `900 38px ${FONT}`; c.fillStyle = col; c.fillText('FASE ' + ph, W - 30, 56);
+    c.textAlign = 'right'; c.font = `900 38px ${FONT}`; c.fillStyle = col; c.fillText(b.phaseLabel || 'FASE ' + ph, W - 30, 56);
     const x0 = 30, bw = W - 60, gap = 12, sw = (bw - 2 * gap) / 3;
     for (let i = 0; i < 3; i++) { const x = x0 + i * (sw + gap), k = clamp((f - i / 3) * 3, 0, 1); c.fillStyle = 'rgba(255,255,255,.12)'; roundRect(c, x, 78, sw, 38, 10); c.fill(); if (k > 0) { c.fillStyle = col; roundRect(c, x, 78, Math.max(14, sw * k), 38, 10); c.fill(); } }
     const pp = b.pips() || [], pw = pp.length ? Math.min(90, (bw - 14 * (pp.length - 1)) / pp.length) : 0, px = W / 2 - (pw * pp.length + 14 * (pp.length - 1)) / 2;

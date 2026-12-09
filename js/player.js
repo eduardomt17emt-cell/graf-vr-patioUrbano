@@ -14,7 +14,7 @@ export class Player {
     const G = this.G;
     this.hpMax = CFG.HP_MAX; this.hp = this.hpMax; this.shield = 0; this.shieldMax = 100; this.alive = true;
     this.yaw = CFG.START_YAW; this.pitch = 0; this.iframes = 0; this.dashT = 0; this.dashCd = 0; this.dashVel = new THREE.Vector3();
-    this.energy = 100; this.slow = false; this.stepDist = 0; this.heartT = 0; this.bob = 0; this.vel.set(0, 0, 0); this.turnRate = 0; this.mire = 0;
+    this.energy = 100; this.pulse = 0; this.slow = false; this.stepDist = 0; this.heartT = 0; this.bob = 0; this.vel.set(0, 0, 0); this.turnRate = 0; this.mire = 0;
     this.regenMult = 1; this.drainMult = 1; this.dashCdMult = 1;
     this.stats = { dmgTaken: 0, shots: 0, hits: 0, headshots: 0, thrownKills: 0, dashes: 0 };
     G.rig.position.set(CFG.START[0], 0, CFG.START[1]); G.rig.rotation.set(0, this.yaw, 0); G.camera.rotation.set(0, 0, 0); G.camera.position.set(0, CFG.EYE_H, 0);
@@ -79,6 +79,7 @@ export class Player {
 
     /* ── tiempo bala ── */
     if (s.slowmo) { if (this.slow) this.setSlow(false); else if (this.energy > 12) this.setSlow(true); }
+    if (s.pulse) G.abilities.pulse();                                                                   // PULSO (cuando el medidor está lleno)
     if (this.slow) { this.energy -= 24 * this.drainMult * rdt; if (this.energy <= 0) { this.energy = 0; this.setSlow(false); } } else this.energy = Math.min(100, this.energy + 3.2 * this.regenMult * rdt);
 
     /* ── latido con poca vida ── */

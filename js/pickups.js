@@ -18,7 +18,7 @@ const TYPES = {
 };
 const CAP = 10;
 // chatarra que suelta cada enemigo
-const SCRAP = { medusa: 3, mine: 2, turret: 6, brute: 9, leaper: 4, medic: 6, guardian: 9, sniper: 6, artillery: 9, boss: 60 };
+const SCRAP = { medusa: 3, mine: 2, turret: 6, brute: 9, leaper: 4, medic: 6, guardian: 9, sniper: 6, artillery: 9, boss: 60, swarm: 6, phantom: 7, thief: 6 };
 
 function mk(parts) {
   const gs = parts.map(([geo, pal, x = 0, y = 0, z = 0]) => { let g = geo.clone(); g.translate(x, y, z); TX.paint(g, pal); g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); return g; });
@@ -54,13 +54,14 @@ export class Pickups {
   drop(e, p) {
     const G = this.G, hpLow = 1 - G.player.hp / G.player.hpMax;
     // chatarra (siempre): repartida en 1–6 piezas
-    let sc = (SCRAP[e.type] || 2) * (e.elite ? 2 : 1) * (e.weak ? 0.34 : 1); sc = Math.max(1, Math.round(sc)); const pieces = Math.min(6, Math.max(1, Math.round(sc / 4)));
+    let sc = (SCRAP[e.type] || 2) * (e.elite ? 2 : 1) * (e.weak ? 0.34 : 1) * (e.mini ? 8 : 1); sc = Math.max(1, Math.round(sc)); const pieces = Math.min(6, Math.max(1, Math.round(sc / 4)));
     for (let k = 0; k < pieces; k++) this.spawn('scrap', p, Math.round(sc / pieces) || 1);
     if (e.type === 'boss') { for (const k of ['health', 'health', 'shield', 'coolant', 'energy', 'ammo']) this.spawn(k, p); return; }
+    if (e.mini) { for (const k of ['health', 'shield', 'energy', 'coolant']) this.spawn(k, p); if (G.weapons.unlocked.size > 1) this.spawn('ammo', p); return; }          // MINI JEFE: premio asegurado
     if (e.weak) return;
     if (G.weapons.unlocked.size > 1 && Math.random() < 0.05 * ({ brute: 3, guardian: 3, artillery: 3, turret: 2, sniper: 2 }[e.type] || 1) * G.perks.luck) this.spawn('ammo', p);
     let pr = { health: 0.07 + hpLow * 0.2, coolant: 0.08, shield: 0.05 + (G.player.shield < 20 ? 0.03 : 0), energy: 0.08 };
-    const mul = { brute: 3.2, guardian: 3.4, artillery: 3.2, turret: 2.2, sniper: 2.4, medic: 2.2, leaper: 1.3, mine: 0.8 }[e.type] || 1;
+    const mul = { brute: 3.2, guardian: 3.4, artillery: 3.2, turret: 2.2, sniper: 2.4, medic: 2.2, leaper: 1.3, mine: 0.8, swarm: 1.8, phantom: 2.2, thief: 2.6 }[e.type] || 1;
     for (const k of Object.keys(pr)) if (R.f() < pr[k] * mul * G.perks.luck) this.spawn(k, p);
   }
 

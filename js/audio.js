@@ -144,6 +144,14 @@ export class GameAudio {
       case 'deploy': o('square', 90, 55, 0.5, 0.18); n('lowpass', 1200, 200, 1, 0.5, 0.32); break;
       case 'step': n('lowpass', 480 * rnd(0.8, 1.2), 160, 0.7, 0.09, 0.2); break;
       case 'shatter': n('highpass', 5200, 2000, 0.8, 0.4, 0.34); o('sine', 1900, 380, 0.26, 0.2); n('bandpass', 3400, 1200, 1.4, 0.2, 0.2); break;
+      // jefes y enemigos nuevos (4.2)
+      case 'howl': { this._osc(d, 'sawtooth', 210 * pitch, 560 * pitch, t, 0.55, 0.16 * vol); this._osc(d, 'sawtooth', 560 * pitch, 170 * pitch, t + 0.5, 1.1, 0.15 * vol); this._osc(d, 'square', 105 * pitch, 280 * pitch, t, 0.55, 0.07 * vol); this._osc(d, 'square', 280 * pitch, 85 * pitch, t + 0.5, 1.1, 0.06 * vol); n('bandpass', 900, 400, 1.2, 1.6, 0.12); break; }
+      case 'screech': { o('sawtooth', 1300, 2500, 0.25, 0.13); this._osc(d, 'sawtooth', 2500 * pitch, 850 * pitch, t + 0.22, 0.65, 0.12 * vol); n('highpass', 3000, 6500, 1, 0.85, 0.12); break; }
+      case 'swarm': { n('bandpass', 170, 260, 7, 0.9, 0.22); o('sawtooth', 118, 132, 0.9, 0.045); o('sawtooth', 236, 250, 0.9, 0.025); break; }
+      case 'rumble': { o('sine', 42, 26, 2.4, 0.85); n('lowpass', 260, 50, 0.7, 2.4, 0.8, { a: 0.35 }); n('lowpass', 900, 120, 0.7, 1.2, 0.25); break; }
+      case 'pulse': { o('sine', 120, 900, 0.22, 0.28); this._osc(d, 'sine', 900 * pitch, 55 * pitch, t + 0.2, 0.75, 0.34 * vol); n('lowpass', 3200, 180, 0.8, 0.95, 0.6); o('sawtooth', 60, 40, 0.8, 0.12); this._tail(d, vol); break; }
+      case 'drain': { o('sine', 900, 320, 0.45, 0.12); o('triangle', 1800, 640, 0.45, 0.05); break; }
+      case 'blink': { n('bandpass', 2400, 260, 2, 0.36, 0.22); o('sine', 1500, 180, 0.32, 0.1); break; }
       case 'strike': o('sine', 70, 28, 0.9, 0.9); n('lowpass', 2200, 90, 0.8, 0.8, 0.9); n('highpass', 4000, 1200, 0.6, 0.35, 0.3); this._tail(d, vol); break;
       case 'lose': [392, 330, 262, 196].forEach((f, i) => this._osc(d, 'sawtooth', f, f * 0.97, t + i * 0.24, 0.6, 0.16 * vol)); n('lowpass', 800, 100, 0.7, 1.2, 0.2); break;
       case 'win': [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => { this._osc(d, 'triangle', f, f, t + i * 0.1, 0.8, 0.2 * vol); }); break;
@@ -174,4 +182,4 @@ export class GameAudio {
   }
 }
 
-const LIMIT = { zap: 0.06, rifle: 0.04, scrap: 0.05, thunder: 0.5, shoot: 0.045, hit: 0.03, headshot: 0.05, kill: 0.04, bounce: 0.06, crate: 0.08, step: 0.2, heart: 0.5, armor: 0.06, orb: 0.06, turret: 0.05, ui: 0.04, cone: 0.1 };
+const LIMIT = { swarm: 0.35, drain: 0.4, blink: 0.15, howl: 0.8, screech: 0.6, rumble: 1.0, zap: 0.06, rifle: 0.04, scrap: 0.05, thunder: 0.5, shoot: 0.045, hit: 0.03, headshot: 0.05, kill: 0.04, bounce: 0.06, crate: 0.08, step: 0.2, heart: 0.5, armor: 0.06, orb: 0.06, turret: 0.05, ui: 0.04, cone: 0.1 };

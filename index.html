@@ -31,7 +31,7 @@
 
       <section class="cv-hero">
         <h1><span class="t1">PATIO URBANO VR</span><span class="t2">ASALTO NOCTURNO</span></h1>
-        <p class="pitch">La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Elige tu arena, lleva <b>un arma en cada mano</b> (5 que se desbloquean por oleada), <b>agarra y lanza</b> lo que encuentres y sobrevive <b>20 oleadas</b> con 9 tipos de enemigos, élites, eventos y 4 jefes. Mejora tus armas en el taller y sigue en <b>modo infinito</b>.</p>
+        <p class="pitch">La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Elige tu arena, lleva <b>un arma en cada mano</b> (5 que se desbloquean por oleada), <b>agarra y lanza</b> lo que encuentres y sobrevive <b>20 oleadas</b> con 12 tipos de enemigos, élites, eventos, <b>4 mini jefes</b> y <b>8 jefes</b>. Carga el <b>PULSO</b> con tus bajas, mejora tus armas en el taller y sigue en <b>modo infinito</b> o reta al reloj en <b>JEFES SEGUIDOS</b>.</p>
         <div class="cta">
           <button id="btnPC" class="btn primary" disabled><span>JUGAR EN PC</span><small>teclado y ratón</small></button>
           <button id="btnVR" class="btn vr" disabled><span>ENTRAR EN VR</span><small id="vrNote">Meta Quest 3 · WebXR</small></button>
@@ -42,6 +42,7 @@
           <button id="btnTop" class="btn2">PUNTUACIONES</button>
           <button id="btnSet" class="btn2">AJUSTES</button>
           <button id="btnTut" class="btn2">TUTORIAL</button>
+          <button id="btnRush" class="btn2" title="Los 8 jefes uno tras otro, contra el reloj">JEFES SEGUIDOS</button>
           <label class="ini">Iniciales <input id="iniIn" maxlength="3" spellcheck="false" autocomplete="off" /></label>
         </div>
         <div class="arenas"><span class="lbl">ARENA</span><span id="arenaSel" class="arsel" role="group" aria-label="Elegir arena"></span><span id="arenaDesc" class="ardesc"></span></div>
@@ -58,6 +59,7 @@
             <li><kbd>Clic der.</kbd><span>Jalar / agarrar objetos · al soltar, lo lanzas</span></li>
             <li><kbd>Espacio</kbd><span>Esquivar (instante de invulnerabilidad)</span></li>
             <li><kbd>Q</kbd><span>Tiempo bala · <kbd>R</kbd> ventilar armas</span></li>
+            <li><kbd>F</kbd><span>PULSO: onda que aturde (se carga con tus bajas)</span></li>
             <li><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><span>Elegir mejora entre oleadas</span></li>
             <li><kbd>P</kbd><span>Pausa · <kbd>M</kbd> silenciar</span></li>
           </ul>
@@ -71,6 +73,7 @@
             <li><kbd>Grip</kbd><span>Jalar, agarrar y lanzar · toma munición, botiquines y baterías</span></li>
             <li><kbd>Clic palanca</kbd><span>Cambiar el arma de esa mano (o tócala en la muñeca)</span></li>
             <li><kbd>A</kbd><span>Esquivar · <kbd>B</kbd> tiempo bala · <kbd>X</kbd> ventilar · <kbd>Y</kbd> pausa</span></li>
+            <li><kbd>Palanca der. ↑</kbd><span>PULSO: empújala hacia arriba cuando el medidor esté lleno</span></li>
             <li><kbd>Cuerpo</kbd><span>Camina en tu espacio: al llegar al límite aparece un campo azul</span></li>
             <li><kbd>Zurdo</kbd><span>En Ajustes se invierten las manos; también viñeta, altura y sentado</span></li>
           </ul>
@@ -88,7 +91,7 @@
           <div class="cols">
             <div>
               <h3>Enemigos</h3>
-              <p><b class="c-lime">Medusa de plasma</b> nada a impulsos y lanza esferas: apunta a su núcleo cian. <b class="c-orange">Mina rodante</b> corre hacia ti y explota. <b class="c-red">Torreta</b> sale del suelo y dispara ráfagas. <b class="c-orange">Coloso</b> tiene armadura: apunta a la cabeza o al núcleo azul. Desde la oleada 6 llegan el <b class="c-lime">Saltarín</b>, el <b class="c-green">Sanador</b> (derríbalo primero), el <b class="c-cyan">Guardián</b>, el <b class="c-red">Francotirador</b> y el <b class="c-orange">Mortero</b>. Desde la 8 hay <b class="c-purple">élites</b> con aura y hay eventos: apagón, tormenta, cápsulas y oleada relámpago. Un jefe cada 5 oleadas: <b class="c-purple">Titán</b>, <b class="c-orange">Goliat</b>, <b class="c-lime">Matriarca</b> y <b class="c-cyan">Leviatán</b>.</p>
+              <p><b class="c-lime">Medusa de plasma</b> nada a impulsos y lanza esferas: apunta a su núcleo cian. <b class="c-orange">Mina rodante</b> corre hacia ti y explota. <b class="c-red">Torreta</b> sale del suelo y dispara ráfagas. <b class="c-orange">Coloso</b> tiene armadura: apunta a la cabeza o al núcleo azul. Desde la oleada 6 llegan el <b class="c-lime">Saltarín</b>, el <b class="c-green">Sanador</b> (derríbalo primero), el <b class="c-cyan">Guardián</b>, el <b class="c-red">Francotirador</b> y el <b class="c-orange">Mortero</b>. Desde la 12 llegan el <b class="c-red">Enjambre</b> de drones, el <b class="c-cyan">Fantasma</b> (solo recibe daño cuando aparece) y el <b class="c-orange">Ladrón</b> que roba tu escudo. Desde la 8 hay <b class="c-purple">élites</b> con aura y hay eventos: apagón, tormenta, cápsulas y oleada relámpago. <b>Mini jefes</b> en las oleadas 3, 8, 14 y 18 (Medusa Reina, Coloso de Asedio, Cazador Alfa y Centinela). Un jefe cada 5 oleadas: el clásico y el nuevo se alternan entre partidas: <b class="c-purple">Titán</b> o <b class="c-orange">Cérbero</b>, <b class="c-orange">Goliat</b> o <b class="c-purple">Legión</b>, <b class="c-lime">Matriarca</b> o <b class="c-orange">Fénix</b>, <b class="c-cyan">Leviatán</b> o <b class="c-lime">Kraken</b>.</p>
             </div>
             <div>
               <h3>Objetos y premios</h3>
@@ -96,7 +99,7 @@
             </div>
             <div>
               <h3>Puntaje</h3>
-              <p>Cada baja alimenta el <b>combo</b> (hasta ×5). Armas por oleada: escopeta (3), rifle de ráfaga (6), lanzagranadas (10) y rayos (14). Entre oleadas eliges 1 de 4 cartas y gastas chatarra en el <b>taller</b>. Al ganar sigues en modo infinito. Hay 26 logros, 3 misiones nuevas cada día, top 10 por modo y estadísticas al final. Si mueres, retomas desde esa oleada.</p>
+              <p>Cada baja alimenta el <b>combo</b> (hasta ×5). Armas por oleada: escopeta (3), rifle de ráfaga (6), lanzagranadas (10) y rayos (14). Entre oleadas eliges 1 de 4 cartas y gastas chatarra en el <b>taller</b>. El <b>PULSO</b> (F · R3 · palanca de giro ↑) se carga con tus bajas y aturde a los enemigos cercanos. Al ganar sigues en modo infinito (jefes al azar, élites y dos a la vez desde la 30). Hay 35 logros, 3 misiones nuevas cada día, top 10 por modo (también <b>JEFES SEGUIDOS</b>, por tiempo) y estadísticas al final. Si mueres, retomas desde esa oleada. En Ajustes puedes <b>reducir destellos</b>.</p>
             </div>
           </div>
         </article>
@@ -135,6 +138,7 @@
     <div id="hudBL">
       <div class="meter hp"><i id="hHp"></i><i id="hSh" class="sh"></i><span id="hHpTxt">100</span></div>
       <div class="mini"><span>TIEMPO BALA <kbd id="kSlow">Q</kbd></span><div class="bar"><i id="hEn"></i></div></div>
+      <div class="mini pulse" id="hPulseBox"><span>PULSO <kbd id="kPulse">F</kbd></span><div class="bar"><i id="hPulse"></i></div></div>
     </div>
     <div id="hudBR">
       <div class="gun"><span id="hGunL">PISTOLA IZQ.</span><div class="bar heat"><i id="hHeatL"></i></div></div>

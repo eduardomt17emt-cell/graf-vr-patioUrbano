@@ -8,7 +8,9 @@ import { Billboards } from './billboards.js';
 import { clamp, damp, lerp, R, TAU, deg } from './util.js';
 import { Enemy, merge, bx, cy, sp, tor, cn, oc, mirror, lazy, hpScale } from './enemybase.js';
 export { hpScale };
-import { EXTRA, warm as warmExtra } from './enemies2.js';
+import { EXTRA as EXTRA2, warm as warmExtra } from './enemies2.js';
+import { EXTRA3, warm3 } from './enemies3.js';
+const EXTRA = { ...EXTRA2, ...EXTRA3 };
 // los jefes (≈100 KB de código) se descargan aparte: después de que el juego ya cargó y siempre antes de su oleada
 let BOSSES = null, WARM_B = null, bossP = null;
 export const loadBosses = () => bossP || (bossP = import('./bosses.js').then((m) => { BOSSES = m.BOSSES; WARM_B = m.WARM; return BOSSES; }).catch((e) => { bossP = null; throw e; }));
@@ -332,7 +334,7 @@ const BIG = new Set(['brute', 'turret', 'guardian', 'artillery', 'boss']);
 export class Enemies {
   constructor(G) {
     this.G = G; this.list = []; this.orbs = []; this.mat = G.world.palMat;
-    this.flashMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+    this.flashW = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }); this.flashC = new THREE.MeshBasicMaterial({ color: 0x4a5566, toneMapped: false });   // destello al recibir un golpe (gris tenue con REDUCIR DESTELLOS)
     this.glow = new Billboards(150, { renderOrder: 15 }); G.scene.add(this.glow.mesh); this.glowFree = [];
     for (let i = 0; i < 150; i++) { this.glow.add(0, -200, 0, 0, 0, 0, 0, 0, 0); this.glowFree.push(149 - i); }
     this.NORB = 130; this.orbBB = new Billboards(this.NORB * 2 + 8, { renderOrder: 16 }); G.scene.add(this.orbBB.mesh);
@@ -344,10 +346,11 @@ export class Enemies {
   loadBosses() { return loadBosses(); }
   // arma de antemano la geometría de lo que trae la oleada (durante la cuenta regresiva, no a media pelea)
   prewarm(types, bossKind) {
-    geos(); if (types.some((t) => EXTRA[t])) warmExtra();
+    geos(); if (types.some((t) => EXTRA2[t])) warmExtra(); if (types.some((t) => EXTRA3[t])) warm3(this.G);
     if (bossKind) loadBosses().then(() => { if (WARM_B[bossKind]) WARM_B[bossKind](); }).catch((e) => console.warn('jefes:', e));
     if (!this.flashWarm) { this.flashWarm = true; const m = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01), this.flashMat); m.position.y = -50; this.G.scene.add(m); try { this.G.renderer.compile(m, this.G.camera); } catch (e) { /* opcional */ } this.G.scene.remove(m); m.geometry.dispose(); }
   }
+  get flashMat() { return this.G.settings.calm ? this.flashC : this.flashW; }
   get count() { return this.list.length; }
   allocGlow() { return this.glowFree.length ? this.glowFree.pop() : -1; }
 
@@ -428,6 +431,20 @@ export class Enemies {
   // un enemigo del enjambre (o cualquiera) desaparece sin dar puntos
   vanish(e) { if (e.dead) return; e.dead = true; const p = e.center(new THREE.Vector3()); this.G.fx.sparks(p, 12, { speed: 4, color: [0.6, 0.8, 1], size: 0.06, life: 0.5, grav: 2 }); this.G.fx.flare(p, 1.2, [0.6, 0.8, 1], 0.15, 3); this.remove(e); }
 
+  // daño visible: con poca vida echan chispas; muy dañados, humo y brasas; al cruzar el 50% y el 25% sueltan piezas
+  wearFx(e, dt) {
+    const f = e.hp / e.maxHp; if (f >= 0.6 || !e.hittable || e.type === 'swarm') return;
+    const G = this.G, k = G.fxK || 1, r = e.radius || 0.6, c = e.center(_t), plasma = e.type === 'medusa' || e.type === 'phantom', col = e.type === 'medusa' ? [0.55, 1, 0.35] : e.type === 'phantom' ? [0.6, 0.95, 1] : [1, 0.7, 0.3];
+    const at = () => _s.set(c.x + R.range(-0.6, 0.6) * r, c.y + R.range(-0.3, 0.7) * r, c.z + R.range(-0.6, 0.6) * r);
+    if (Math.random() < dt * (f < 0.3 ? 9 : 4) * k) G.fx.sparks(at(), f < 0.3 ? 4 : 2, { speed: 3.5, color: col, size: 0.045, life: 0.35, grav: plasma ? 2 : 9 });
+    if (f < 0.3 && !plasma && Math.random() < dt * 3.2 * k) G.fx.puff(_s.set(c.x + R.range(-0.3, 0.3) * r, c.y + r * 0.8, c.z + R.range(-0.3, 0.3) * r), 0.5 + 0.5 * r, 1.2, [0.16, 0.16, 0.18], 1.0);
+    if (f < 0.3 && Math.random() < dt * 5 * k) { const p = at(); G.fx.add.emit(p.x, p.y, p.z, R.range(-0.4, 0.4), R.range(0.8, 1.6), R.range(-0.4, 0.4), 0.6, 0.06, 0.01, col[0], col[1] * 0.8, col[2] * 0.5, 0.9, -0.5, 0.6, 1); }
+    for (const [key, th, n] of [['wear1', 0.5, 3], ['wear2', 0.25, 5]]) if (!e[key] && f < th) {
+      e[key] = 1; const p = at(); G.fx.sparks(p, 10, { speed: 6, color: col, size: 0.06, life: 0.5, grav: 8 });
+      if (!plasma) { G.fx.chunks(p, n, 0.45 + 0.25 * r, [0.55, 0.5, 0.45]); G.audio.play('armor', { pos: p, vol: 0.45, pitch: 0.8 }); } else G.fx.ring(p, 0.2, 1.4 * r, col, 0.3);
+    }
+  }
+
   // enemigo vivo más cercano a un punto (para rayos en cadena, pulsos, compañero...)
   nearest(p, maxD = 20, filter = null, los = false) {
     let best = null, bd = maxD; const c = _t;
@@ -477,13 +494,13 @@ export class Enemies {
       G.ui.hitMarker(false, crit);
     } else if (info.kind === 'prop') { G.fx.sparks(point, 12, { speed: 5, color: [1, 0.7, 0.3], life: 0.4, size: 0.06 }); G.fx.popup(Math.round(dmg) + '', _t.copy(point).add(_s.set(0, 0.3, 0)), '#ffb86a', 0.9); G.ui.hitMarker(false); }
     else if (info.kind === 'ability') { G.fx.popup(Math.round(dmg) + '', _t.copy(point).add(_s.set(0, 0.3, 0)), info.color || '#8fe9ff', 0.7); }
-    if (e.hp <= 0) this.kill(e, info, point);
+    if (e.hp <= 0) { if (e.preDeath && e.preDeath()) e.hp = Math.max(1, e.hp); else this.kill(e, info, point); }          // preDeath: el Fénix se vuelve huevo en vez de morir
     else if (e.type === 'boss') G.ui.bossBar(true, e);
   }
   // daño continuo (fuego): sin chispas ni sonidos; los jefes con escudo no lo reciben
   damageDot(e, dmg) {
     if (e.dead || !e.hittable) return; if (e.type === 'boss') { if (e.shieldsUp && e.shieldsUp()) return; dmg *= 0.3; }
-    if (this.G.stats) this.G.stats.dealtDmg('burn', Math.min(dmg, Math.max(0, e.hp))); e.hp -= dmg; if (e.hp <= 0) this.kill(e, { kind: 'burn' }, e.center(_t)); else if (e.type === 'boss') this.G.ui.bossBar(true, e);
+    if (this.G.stats) this.G.stats.dealtDmg('burn', Math.min(dmg, Math.max(0, e.hp))); e.hp -= dmg; if (e.hp <= 0) { if (e.preDeath && e.preDeath()) e.hp = Math.max(1, e.hp); else this.kill(e, { kind: 'burn' }, e.center(_t)); } else if (e.type === 'boss') this.G.ui.bossBar(true, e);
   }
 
   kill(e, info, point) {
@@ -506,7 +523,7 @@ export class Enemies {
     }
     G.abilities.onKill(e, p, info || {});
     this.remove(e); G.waves.onGone(e);
-    if (e.type === 'boss') {                                             // al caer el jefe, las máquinas restantes se destruyen en cadena
+    if (e.type === 'boss' && !this.list.some((o) => o.type === 'boss' && !o.dead)) {     // al caer el (último) jefe, las máquinas restantes se destruyen en cadena
       for (const o of this.orbs) this.destroyOrb(o, false);
       for (const o of [...this.list]) if (!o.dead) this.kill(o, { kind: 'chain' }, o.center(new THREE.Vector3()));
     }
@@ -579,7 +596,7 @@ export class Enemies {
       if (e.stun > 0 && e.type !== 'brute' && !e.stunImmune) { e.stun -= gdt; e.update(0); } else e.update(gdt * k);
       if (e.elite === 'regen' && !e.dead && e.hp < e.maxHp && e.age - (e.lastHit || -9) > 1.6) { e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.04 * gdt); if (Math.random() < gdt * 10) { const c = e.center(_t); G.fx.add.emit(c.x + R.range(-0.5, 0.5), c.y, c.z + R.range(-0.5, 0.5), 0, 1.2, 0, 0.6, 0.12, 0.02, 0.3, 1, 0.5, 0.9, -0.3, 1, 1); } }
       if (e.dead) continue;
-      if (gdt > 1e-5 && e.type !== 'boss') e.idleFx(gdt);
+      if (gdt > 1e-5 && e.type !== 'boss') { e.idleFx(gdt); this.wearFx(e, gdt); }
       if (gdt > 1e-5) { e.vw.x += ((P.x - px) / gdt - e.vw.x) * 0.35; e.vw.y += ((P.y - py) / gdt - e.vw.y) * 0.35; e.vw.z += ((P.z - pz) / gdt - e.vw.z) * 0.35; }   // velocidad real: sirve para que las balas "lleven ventaja"
     }
     // esferas de energía

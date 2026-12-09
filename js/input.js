@@ -9,7 +9,7 @@ const DEAD = 0.16;
 // acciones que se pueden reasignar en PC (las flechas, Esc, el ratón, 1–5 y la rueda son fijos)
 export const ACTIONS = [
   ['up', 'Avanzar', 'KeyW'], ['down', 'Retroceder', 'KeyS'], ['left', 'Izquierda', 'KeyA'], ['right', 'Derecha', 'KeyD'], ['sprint', 'Correr', 'ShiftLeft'], ['dash', 'Esquivar', 'Space'],
-  ['grab', 'Agarrar / lanzar', 'KeyE'], ['slowmo', 'Tiempo bala', 'KeyQ'], ['vent', 'Ventilar armas', 'KeyR'], ['next', 'Arma siguiente', 'KeyX'], ['prev', 'Arma anterior', 'KeyZ'], ['pause', 'Pausa', 'KeyP'], ['mute', 'Silenciar', 'KeyM'], ['fps', 'Medidor de FPS', 'F3'],
+  ['grab', 'Agarrar / lanzar', 'KeyE'], ['slowmo', 'Tiempo bala', 'KeyQ'], ['pulse', 'Pulso', 'KeyF'], ['vent', 'Ventilar armas', 'KeyR'], ['next', 'Arma siguiente', 'KeyX'], ['prev', 'Arma anterior', 'KeyZ'], ['pause', 'Pausa', 'KeyP'], ['mute', 'Silenciar', 'KeyM'], ['fps', 'Medidor de FPS', 'F3'],
 ];
 export const DEFAULT_KEYS = Object.fromEntries(ACTIONS.map(([k, , c]) => [k, c]));
 const KEYN = { Space: 'ESPACIO', ShiftLeft: 'SHIFT', ShiftRight: 'SHIFT DER.', ControlLeft: 'CTRL', ControlRight: 'CTRL DER.', AltLeft: 'ALT', AltRight: 'ALT DER.', Tab: 'TAB', Enter: 'ENTER', Backspace: 'BORRAR', CapsLock: 'BLOQ MAYÚS', Escape: 'ESC',
@@ -67,7 +67,7 @@ export class Input {
 
   _blank() {
     return { move: { x: 0, z: 0 }, turnSnap: 0, turnSmooth: 0, sprint: false, fire: [false, false], firePressed: [false, false], grab: [false, false], grabPressed: [false, false], grabReleased: [false, false],
-      dash: false, vent: false, slowmo: false, pause: false, pick: -1, stickClick: [false, false], weapon: -1, cycle: [0, 0] };
+      dash: false, vent: false, slowmo: false, pulse: false, pause: false, pick: -1, stickClick: [false, false], weapon: -1, cycle: [0, 0] };
   }
   lock(tries = 0) {                                                         // captura del ratón; si el navegador la rechaza, reintenta
     const c = this.G.canvas, retry = () => { if (tries < 3) setTimeout(() => { if (this.G.wantsLock() && !this.mouse.locked && !document.pointerLockElement) this.lock(tries + 1); }, 450); };
@@ -136,7 +136,7 @@ export class Input {
     const locked = this.mouse.locked || G.noLockNeeded || this.padActive;
     s.fire[1] = ((this.mouse.left || this.mouse.clickQ) && locked) || s.padFire; s.fire[0] = false; this.mouse.clickQ = false;   // clickQ: un clic muy rápido (baja-sube entre dos cuadros) también cuenta
     s.grab[1] = ((this.mouse.right || this.mouse.rclickQ || has('grab')) && locked) || s.padGrab; s.grab[0] = false; this.mouse.rclickQ = false;
-    if (this.pressed(B.dash)) s.dash = true; if (this.pressed(B.vent)) s.vent = true; if (this.pressed(B.slowmo)) s.slowmo = true;
+    if (this.pressed(B.dash)) s.dash = true; if (this.pressed(B.vent)) s.vent = true; if (this.pressed(B.slowmo)) s.slowmo = true; if (this.pressed(B.pulse)) s.pulse = true;
     const esc = this.pressed('Escape'), p = this.pressed(B.pause); if (esc || p) s.pause = true;
     for (let i = 0; i < 5; i++) if (this.pressed('Digit' + (i + 1)) || this.pressed('Numpad' + (i + 1))) { s.pick = i; s.weapon = i; }
     if (this.wheel) { s.cycle[1] = this.wheel > 0 ? 1 : -1; this.wheel = 0; }
@@ -165,7 +165,7 @@ export class Input {
         this.navLatch = (ly < -0.6 ? 1 : 0) | (ly > 0.6 ? 2 : 0) | (lx < -0.6 ? 4 : 0) | (lx > 0.6 ? 8 : 0);
         if (nx || ny) s.nav = [nx, ny]; if (ed(0)) s.navOk = true; if (ed(1)) s.navBack = true;
       } else { if (ed(0)) s.dash = true; if (ed(1)) s.vent = true; if (ed(15)) s.cycle[1] = 1; if (ed(14)) s.cycle[1] = -1; }
-      if (ed(2)) s.slowmo = true; if (ed(3) || ed(5)) s.cycle[1] = 1; if (ed(4)) s.cycle[1] = -1; if (ed(9)) s.pause = true; if (ed(8) && this.G.audio.toggleMute() && this.G.voice) this.G.voice.stop();
+      if (ed(2)) s.slowmo = true; if (ed(11)) s.pulse = true; if (ed(3) || ed(5)) s.cycle[1] = 1; if (ed(4)) s.cycle[1] = -1; if (ed(9)) s.pause = true; if (ed(8) && this.G.audio.toggleMute() && this.G.voice) this.G.voice.stop();
     }
     this.padPrev = gp.buttons.map((b) => !!(b && (b.pressed || b.value > 0.5)));
   }
@@ -190,6 +190,8 @@ export class Input {
         if (e4) s.vent = true; if (e5) s.pause = true; s.sprint = Math.hypot(sx, sy) > 0.93;
       } else {                                                               // mano de giro: palanca = girar · botón inferior = esquivar · superior = tiempo bala
         if (e4) s.dash = true; if (e5) s.slowmo = true;
+        // PULSO: palanca de giro hacia arriba sostenida 0.3 s (no estorba al giro, que es horizontal)
+        if (sy < -0.8 && Math.abs(sx) < 0.45) { this.upT = (this.upT || 0) + dt; if (this.upT >= 0.3 && !this.upLatch) { this.upLatch = true; s.pulse = true; } } else { this.upT = 0; if (sy > -0.4) this.upLatch = false; }
         if (G.settings.smoothTurn) { const a = Math.abs(sx), v = a > 0.18 ? Math.pow((a - 0.18) / 0.82, 1.35) : 0; s.turnSmooth = Math.sign(sx) * v; }   // giro continuo con zona muerta y curva progresiva
         else { if (!this.snapLatch && Math.abs(sx) > 0.7) { s.turnSnap = sx > 0 ? -1 : 1; this.snapLatch = true; } else if (Math.abs(sx) < 0.3) this.snapLatch = false; }
       }

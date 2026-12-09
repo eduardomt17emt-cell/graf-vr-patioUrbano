@@ -2,11 +2,14 @@
 // arcos voltaicos, regeneración, reacciones al recibir daño, segundo aliento, etc. Los demás módulos lo llaman en puntos concretos:
 //   enemies.damage -> bulletMult / afterHit · enemies.kill -> onKill · player.hurt -> modHurt / onHurt / tryRevive · player dash -> onDash
 //   weapons -> multishot / onOverheat · bolts -> onBulletHit · physics -> onPropHit · game.tick -> update
+// También el PULSO: un medidor que se llena con las bajas (más con combo, críticos, élites y mini jefes) y al recibir daño;
+// lleno, se suelta con F / R3 / palanca de giro hacia arriba: una onda que daña, aturde, destruye proyectiles y empuja objetos.
 import * as THREE from 'three';
 import { Billboards } from './billboards.js';
 import { clamp, R, TAU } from './util.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
+const BIGT = new Set(['brute', 'guardian', 'artillery', 'turret', 'sniper', 'medic', 'phantom', 'thief', 'swarm']);
 export const DEFAULT_PERKS = () => ({ crit: 1, execute: 0, taken: 1, speed: 1, magnet: 1, luck: 1, comboT: 1, scoreMult: 1, lockMult: 1, multishot: 0, ghost: 0, revive: 0, vamp: 0, regen: 0, sregen: 0, focus: 0,
   burn: 0, arc: 0, nova: 0, reactive: 0, dashnova: 0, dilat: 0, grenade: 0, drone: 0, aura: 0, orbital: 0, rage: 0, chain: 0 });
 
@@ -45,6 +48,7 @@ export class Abilities {
   // cuando muere un enemigo
   onKill(e, p, info) {
     const G = this.G, k = G.perks, P = G.player; if (!P.alive) return;
+    if (info.kind !== 'chain' && !info.pulse && e.type !== 'boss') this.addPulse((e.mini ? 40 : e.elite ? 12 : BIGT.has(e.type) ? 9 : 5) * (1 + 0.12 * Math.max(0, (G.score.mult || 1) - 1)) * (info.weak || info.zone === 'head' || info.zone === 'core' ? 1.3 : 1) * (e.weak ? 0.4 : 1));
     if (k.vamp) P.heal(2 * k.vamp * (info.zone === 'head' || info.zone === 'core' || info.weak ? 2 : 1));
     if (k.dilat) P.energy = Math.min(100, P.energy + 6 * k.dilat);
     if (k.rage) { this.rageStacks = Math.min(10, this.rageStacks + 1); this.rageT = 6; }
@@ -55,7 +59,7 @@ export class Abilities {
   /* ───── daño al jugador ───── */
   modHurt(amount) { return amount * this.G.perks.taken; }
   onHurt(amount, from) {
-    const G = this.G, k = G.perks; this.hurtT = 0;
+    const G = this.G, k = G.perks; this.hurtT = 0; this.addPulse(amount * 0.2);
     if (k.reactive && this.reactT <= 0 && amount > 1) { this.reactT = 6; this.shock(5.5 + k.reactive, 45 + 35 * k.reactive, [0.5, 0.9, 1]); G.ui.toast('ONDA REACTIVA', 0.7); }
   }
   tryRevive() {
@@ -82,6 +86,32 @@ export class Abilities {
   onPropHit(prop, e, pos) {
     const G = this.G, k = G.perks.grenade; if (!k || (prop.gren || 0) > G.time) return; prop.gren = G.time + 0.6;
     _c.copy(pos); G.physics.explode(_c, 3.0 + 0.6 * k, 38 + 32 * k, { big: false, playerScale: 0 }); G.fx.explosion(_c, 0.6, { shake: 0.25 });
+  }
+
+  /* ───── PULSO ───── */
+  addPulse(n) {
+    const G = this.G, P = G.player; if (!P.alive || G.state !== 'playing' || !(n > 0)) return; const was = P.pulse >= 100; P.pulse = Math.min(100, P.pulse + n);
+    if (!was && P.pulse >= 100) {
+      G.audio.play('charge', { vol: 0.6, pitch: 1.6, dur: 0.35 }); G.input.hapticBoth(0.35, 70); if (G.voice) G.voice.say('Pulso listo', { key: 'pulse', cool: 40 });
+      if (!this.pulseTip) { this.pulseTip = true; G.ui.hint('¡PULSO LISTO! ' + (G.renderer.xr.isPresenting ? 'Empuja hacia arriba la palanca de giro' : G.input.padActive ? 'Pulsa R3' : 'Pulsa ' + G.input.label('pulse')) + ' para aturdir y dañar a los enemigos cercanos', 4.2); }
+    }
+  }
+  pulse() {
+    const G = this.G, P = G.player; if (!P.alive || G.state !== 'playing') return false;
+    if (P.pulse < 100) { G.audio.play('ui', { vol: 0.35, pitch: 0.55 }); return false; }
+    P.pulse = 0; const RAD = 13, dmg = 50 + 8 * Math.min(G.wave, 26); _c.set(G.head.x, 1.0, G.head.z); let kills = 0;
+    for (const e of [...G.enemies.list]) {
+      if (e.dead || !e.hittable) continue; e.center(_a); const d = Math.hypot(_a.x - _c.x, _a.z - _c.z) - e.radius * 0.5; if (d > RAD) continue;
+      G.enemies.damage(e, dmg * clamp(1.15 - d / RAD, 0.5, 1) * (e.type === 'boss' ? 0.6 : 1), _a.clone(), { kind: 'ability', color: '#8fe9ff', pulse: true });
+      if (e.dead) kills++; else if (e.type !== 'boss' && !e.mini && !e.stunImmune) e.stun = Math.max(e.stun || 0, 2.5);           // aturdidos (el coloso se tambalea)
+      if (this.arcs.length < 24) this.arcs.push({ a: G.head.clone().setY(G.head.y - 0.5), b: _a.clone(), t: 0.3, seed: Math.random() * 50 });
+    }
+    for (const o of G.enemies.orbs) if (!o.dead && o.pos.distanceTo(G.head) < RAD) G.enemies.destroyOrb(o);                      // borra los proyectiles cercanos
+    G.physics.shove(_c, RAD * 0.7, 9);
+    G.fx.shockwave(G.head.x, G.head.z, RAD, [0.5, 0.9, 1], 0.6); G.fx.ring(_c, 0.5, RAD * 0.85, [0.6, 0.95, 1], 0.55); G.fx.ring(_b.set(G.head.x, G.head.y - 0.3, G.head.z), 0.3, 4, [1, 1, 1], 0.3);
+    G.audio.play('pulse', { vol: 1 }); G.input.hapticBoth(1, 220); G.ui.flash('#8fe9ff', 0.22); G.fx.shakeAmt = Math.max(G.fx.shakeAmt, 0.25);
+    if (kills >= 2) G.ui.toast('PULSO ×' + kills, 1.1); G.progress.onPulse(kills); if (G.missions) G.missions.ev('pulse');
+    return true;
   }
 
   /* ───── cada cuadro ───── */

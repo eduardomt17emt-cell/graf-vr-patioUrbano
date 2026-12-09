@@ -14,11 +14,11 @@ Docente: M.T.I. Luis Alejandro Santana Valadez.
 
 ## ¿De qué trata?
 
-La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges una de **3 arenas** (Patio, Azotea o Estacionamiento) y con **un arma en cada mano** debes sobrevivir a **20 oleadas**: usa el entorno (agarra y lanza pelotas, cajas y barriles explosivos, revienta autos y vidrios), esquiva, ralentiza el tiempo y derrota a **4 jefes distintos**. Las armas nuevas se desbloquean por oleada y se mejoran en el **taller**. Al ganar puedes seguir en **modo infinito**.
+La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges una de **3 arenas** (Patio, Azotea o Estacionamiento) y con **un arma en cada mano** debes sobrevivir a **20 oleadas**: usa el entorno (agarra y lanza pelotas, cajas y barriles explosivos, revienta autos y vidrios), esquiva, ralentiza el tiempo, suelta el **PULSO** y derrota a **4 mini jefes** y **8 jefes distintos**. Las armas nuevas se desbloquean por oleada y se mejoran en el **taller**. Al ganar puedes seguir en **modo infinito**; también hay un modo **JEFES SEGUIDOS** contra el reloj.
 
-> **Versión 4.1.0.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
+> **Versión 4.2.0.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
 
-- **9 tipos de enemigos** que van apareciendo conforme avanzan las oleadas:
+- **12 tipos de enemigos** que van apareciendo conforme avanzan las oleadas:
 
 | Enemigo | Aparece | Qué hace / cómo vencerlo |
 |---|---|---|
@@ -31,8 +31,23 @@ La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges
 | **Guardián** | 8 | Escudo frontal que bloquea balas; se abre para lanzar esferas: dispara entonces, por la espalda o con barriles |
 | **Francotirador** | 9 | Modelo con visor y trípode; su láser en capas (halo, cuerpo y núcleo) más un pilar de luz y una flecha en pantalla te dicen desde dónde te apunta; cuando el láser se fija, ¡muévete! |
 | **Mortero** | 11 | Artillería lejana: lanza granadas en arco que marcan círculos rojos en el suelo |
+| **Enjambre** | 12 | Nube de 6 a 8 drones que vuela en círculos y dispara; el que se marca en rojo se lanza en picada. Cada dron cae de un tiro |
+| **Fantasma** | 16 | Casi invisible e inmune mientras se mueve (no sale en el radar); aparece a tu lado para cortar o lanzar esquirlas: ese es el momento de dispararle |
+| **Ladrón** | 17 | Te roba escudo (y luego tiempo bala) con un rayo y huye a una compuerta; esquivar corta el rayo y si lo derribas recuperas lo robado |
 
-- **4 jefes**, cada 5 oleadas, con modelo, puntos débiles y un repertorio de ataques que **cambia según baja su vida** (3 fases; al repetir el ciclo suben de nivel): **Titán** (oleada 5: núcleo orbital con escudos y engranes; ondas de energía con huecos, muro de rayos, pozo de gravedad, supernova, lluvia de rayos), **Goliat** (10: mecha con ametralladora, cañón, lanzallamas, misiles teledirigidos, morteros, pisotón, embestida y láser giratorio), **Matriarca** (15: ácido que deja charcos, redes pegajosas, salto, se entierra y emerge bajo ti, crías y frenesí final) y **Leviatán** (20: serpiente mecánica de cabeza articulada con picadas, misiles buscadores, tormenta de rayos, pasada rasante con fuego y placas con cañones).
+- **4 mini jefes** (oleadas 3, 8, 14 y 18): versiones gigantes con nombre, barra de vida, adornos propios, ataques especiales y premio asegurado: **Medusa Reina** (corona y halo; anillos eléctricos con hueco, crías y lluvia de rayos), **Coloso de Asedio** (lanzamorteros al hombro; bombardeo y pisotón con onda), **Cazador Alfa** (saltos dobles con onda y llama a la manada) y **Centinela** (láser giratorio y golpe de escudo).
+- **8 jefes**, cada 5 oleadas, con modelo, puntos débiles y un repertorio de ataques que **cambia según baja su vida** (3 fases). En cada oleada de jefe hay un clásico y uno nuevo del mismo nivel, y **se alternan de una partida a la siguiente**: **Titán** o **Cérbero** (5), **Goliat** o **Legión** (10), **Matriarca** o **Fénix** (15), **Leviatán** o **Kraken** (20).
+  - **Titán**: núcleo orbital con escudos y engranes; ondas con huecos, muro de rayos, pozo de gravedad, láser en cruz y supernova cuando su núcleo estalla.
+  - **Goliat**: mecha con ametralladora, cañón, lanzallamas, misiles, morteros, pisotón, embestida y láser giratorio; en la fase final **purga su armadura** y deja el núcleo del pecho expuesto.
+  - **Matriarca**: araña reina con corona; ácido, redes pegajosas, salto, se entierra y emerge bajo ti, crías y frenesí.
+  - **Leviatán**: serpiente mecánica con caparazón, aletas y vientre de escamas; picadas, misiles buscadores, tormenta, pasada rasante con fuego y **rugido sónico**.
+  - **Cérbero**: sabueso de tres cabezas (fuego, plasma y rayo) que se pueden destruir una por una; aliento de fuego, cadena de rayos, embestida y salto.
+  - **Legión**: un núcleo rodeado por 110 drones que forman escudo, lanza, muro con hueco, mano, jaula giratoria y lluvia; tras cada figura el núcleo queda sobrecargado.
+  - **Fénix**: ave de plasma: lluvia de plumas, picadas de fuego, tornados y sol; al caer se vuelve **huevo** y renace si no lo rompes a tiempo.
+  - **Kraken**: sus tentáculos salen del piso (golpe, barrido, lanzan escombros, emergen bajo ti); al romperlos emerge la cabeza: tinta, escupitajos y rayos.
+  - En el **modo infinito** los jefes salen al azar entre los 8, a veces con rasgo de élite, y desde la oleada 30 llegan **dos a la vez**.
+- **PULSO:** un medidor que se llena con tus bajas (más con combo, críticos, élites y mini jefes) y al recibir daño. Lleno, suelta una onda que daña, **aturde** a los enemigos cercanos, borra sus proyectiles y empuja los objetos.
+- **JEFES SEGUIDOS:** los 8 jefes uno tras otro, con mejoras y taller entre peleas; el reloj solo corre durante las peleas y hay tabla de mejores tiempos.
 - **Balas que se ven volar:** cada disparo es un proyectil de plasma real (95 m/s) con cabeza brillante y estela; con el *tiempo bala* se ven avanzar despacio. En VR cada pistola proyecta una mira láser tenue. Hay ayuda de puntería que adelanta el disparo hacia donde estará el enemigo.
 - **3 arenas** (ver [Arenas](#arenas)): el **Patio** (104 m de diámetro), la **Azotea** (80 m) y el **Estacionamiento** (92 m), cada una con seis compuertas. El radar de la muñeca y del HUD cubre 48 m.
 - **39 mejoras con rareza** (común, rara, épica y legendaria): tras cada oleada eliges **1 de 4 cartas** y tienes relanzamientos (+1 tras cada jefe). Hay mejoras de armas (perforante, explosiva, incendiaria, arco voltaico, cañón múltiple…), defensa (escudo, regeneración, vampirismo, armadura reactiva, *Segundo aliento* que te revive una vez), movimiento (esquiva eléctrica), tiempo (concentración), física (granada improvisada) y habilidades automáticas (**dron de combate**, **campo de plasma**, **rayo orbital**).
@@ -53,10 +68,11 @@ La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges
 | Clic en la palanca | Cambiar el arma de esa mano (también se elige tocándola en el panel de la muñeca) |
 | A | Esquivar (impulso) |
 | B | Tiempo bala |
+| Palanca derecha hacia arriba (sostenida) | PULSO (cuando el medidor está lleno) |
 | X | Ventilar armas (enfriar) |
 | Y | Pausa / menú (se apunta con el láser y se elige con el gatillo) |
 
-En **Ajustes** hay modo zurdo (se invierten las manos), viñeta para reducir el mareo, velocidad de giro, altura y modo sentado.
+En **Ajustes** hay modo zurdo (se invierten las manos), viñeta para reducir el mareo, velocidad de giro, altura, modo sentado y **reducir destellos** (fogonazos más chicos, relámpagos tenues y sin parpadeos).
 
 **PC**
 
@@ -66,6 +82,7 @@ En **Ajustes** hay modo zurdo (se invierten las manos), viñeta para reducir el 
 | Clic izquierdo | Disparar (alterna las dos armas) |
 | Clic derecho o `E` | Agarrar / lanzar objetos |
 | `Espacio` · `Q` · `R` | Esquivar · tiempo bala · ventilar |
+| `F` | PULSO (onda que aturde; se carga con tus bajas) |
 | `1` a `5`, rueda, `Z` / `X` | Elegir o cambiar de arma (entre oleadas, `1`–`4` eligen una carta de mejora) |
 | `P` o `Esc` · `M` · `F3` | Pausa · silenciar · medidor de FPS |
 
@@ -79,6 +96,7 @@ Las teclas se pueden **reasignar** en *Ajustes › Controles y mando › Cambiar
 | Palanca derecha | Apuntar (zona muerta y curva de precisión) |
 | RT / R2 · LT / L2 | Disparar · agarrar |
 | A / ✕ · B / ○ · X / □ | Esquivar · ventilar · tiempo bala |
+| R3 (clic en la palanca derecha) | PULSO |
 | Y / △ o RB / R1 · LB / L1 · cruceta | Arma siguiente · anterior · cambiar arma |
 | START / OPTIONS | Pausa (en los menús: cruceta para moverse, A elige, B regresa) |
 
@@ -126,7 +144,12 @@ graf-vr-patioUrbano/
 │   ├── enemybase.js  base de los enemigos: geometría fusionada por paleta, esferas de impacto, movimiento con rodeo de obstáculos
 │   ├── enemies.js    medusas, minas, colosos y torretas + administrador (aparición, daño, muertes)
 │   ├── enemies2.js   saltarín, guardián, francotirador, sanador y mortero
+│   ├── enemies3.js   enjambre, fantasma y ladrón
+│   ├── minis.js      mini jefes: Medusa Reina, Coloso de Asedio, Cazador Alfa y Centinela
+│   ├── bossbase.js   base de los jefes: partes destruibles, fases, daño visible, cola de acciones
 │   ├── bosses.js     jefes Titán, Goliat, Matriarca y Leviatán
+│   ├── bosses2.js    jefes Cérbero, Legión, Fénix y Kraken
+│   ├── bossmoves.js  peligros de los jefes: zonas, ondas con hueco, rayos giratorios, rayos del cielo, pozos
 │   ├── elites.js · events.js   enemigos élite y eventos de oleada (apagón, tormenta, cápsulas, relámpago)
 │   ├── waves.js      director de oleadas (presupuesto por tipo, jefes cada 5, hora del día, modo infinito)
 │   ├── upgrades.js   39 mejoras con rareza, elección de cartas y relanzamientos
@@ -148,7 +171,7 @@ graf-vr-patioUrbano/
     └── libs/         three.module.min.js (r170) + addons · cannon-es.js
 ```
 
-Peso total aproximado: **9.8 MB** (la música son 4.8 MB; el código, 0.8 MB). Las texturas de edificios, pintura del piso, letreros y objetos se dibujan con código al cargar.
+Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). Las texturas de edificios, pintura del piso, letreros y objetos se dibujan con código al cargar.
 
 ## Reglas de la actividad 3.7 → dónde están
 
@@ -162,7 +185,21 @@ Peso total aproximado: **9.8 MB** (la música son 4.8 MB; el código, 0.8 MB). L
 | Efectos de sonido | Disparos, impactos, explosiones, premios, alertas, menús (sintetizados con WebAudio, sonido 3D) |
 | Visión y 2 controles de mando | Visión estéreo WebXR (`immersive-vr`, piso local), locomoción por palanca, giro suave o por pasos, un arma por mano, agarre y lanzamiento, vibración distinta por arma |
 | Portada web | Título, instrucciones e integrantes en `index.html` |
-| Estructura `assets` y peso | Ver árbol anterior (≈ 9.8 MB) |
+| Estructura `assets` y peso | Ver árbol anterior (≈ 10.2 MB) |
+
+## Novedades (versión 4.2)
+
+- **4 jefes nuevos** que se alternan con los clásicos entre partidas: **Cérbero**, **Legión**, **Fénix** y **Kraken** (ver arriba). Con modelos detallados, entradas propias, pistas la primera vez que usan cada ataque y daño visible (chispas, humo y brasas según su vida).
+- **Jefes clásicos mejorados:** Titán con **láser en cruz** y estallido del núcleo al entrar a la fase final; Goliat con cuernos, púas y ribetes de oro y **purga de armadura** en la fase final; Matriarca con corona y venas tóxicas que chilla al cambiar de fase; Leviatán rediseñado (caparazón, aletas dorsales con filo de neón, costillas, vientre de escamas, cresta y aleta caudal) con **rugido sónico**.
+- **Mini jefes** en las oleadas 3, 8, 14 y 18 (y a veces en el infinito) con premio asegurado y chatarra ×8.
+- **3 enemigos nuevos:** Enjambre (12), Fantasma (16) y Ladrón (17).
+- **PULSO** (`F`, R3 o palanca de giro hacia arriba en VR) con medidor en el HUD y en la muñeca.
+- **Modo infinito más variado:** jefes al azar desde la oleada 25, con rasgo de élite a veces y **dos jefes a la vez** desde la 30.
+- **JEFES SEGUIDOS** en la portada y en el menú de VR, con su propia tabla (jefes vencidos y tiempo).
+- **Reducir destellos** en Ajustes.
+- **Daño visible en los enemigos:** con poca vida echan chispas; muy dañados, humo y brasas, y sueltan piezas al bajar del 50% y del 25%.
+- **35 logros** (jefes nuevos, huevo del Fénix, los 8 jefes, los 4 mini jefes, pulso, jefes seguidos) y misiones nuevas (mini jefe y pulso).
+- Corregido: el texto de victoria decía siempre "Leviatán" aunque el último jefe fuera el Kraken; el Fénix ya no atribuye su muerte a la pistola en las estadísticas.
 
 ## Novedades (versión 4.1)
 

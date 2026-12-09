@@ -75,7 +75,7 @@ export class Atmos {
   reset() { this.clearWeather(); this.b = this.r = this.f = 0; this.flash = 0; this.thunderQ.length = 0; this.want = 'night'; this.cur = this.preset('night'); this.G.audio.rain(0); }
   // relámpago: destello del cielo y de las luces; el trueno llega después según la distancia
   lightning(dist = 30, big = true) {
-    this.flash = Math.max(this.flash, big ? 1 : 0.6); this.flick = 0.22; this.thunderQ.push({ t: clamp(dist / 340, 0.05, 1.6), v: big ? 1 : 0.6 });
+    const k = this.G.settings.calm ? 0.22 : 1; this.flash = Math.max(this.flash, (big ? 1 : 0.6) * k); this.flick = k < 1 ? 0 : 0.22;          // REDUCIR DESTELLOS: relámpago tenue y sin parpadeo this.thunderQ.push({ t: clamp(dist / 340, 0.05, 1.6), v: big ? 1 : 0.6 });
   }
 
   update(dt, t) {
@@ -102,7 +102,7 @@ export class Atmos {
     G.scene.fog.density = this.base.fogD * C.fogK * lerp(1, 1.2, b) * lerp(1, 1.55, r) * lerp(1, 2.6, f);
     // ciudad: ventanas y farolas (en el apagón se apagan con parpadeo)
     if (W.facadeMat) W.facadeMat.emissiveIntensity = this.base.fac * C.fac * lerp(1, 0.04, b);
-    const flk = b > 0.04 && b < 0.9 ? (Math.random() < 0.35 ? 0.15 : 1) : 1, lamp = (1 - b) * flk;
+    const flk = b > 0.04 && b < 0.9 && !q.calm ? (Math.random() < 0.35 ? 0.15 : 1) : 1, lamp = (1 - b) * flk;
     if (W.lampGlow) for (const [i, a] of W.lampGlow) W.glow.setAlpha(i, a * lamp);
     if (W.lampPools) W.lampPools.material.opacity = this.base.pools * lamp;
     if (W.puddles) W.puddles.material.envMapIntensity = this.base.pud * (1 + r * 0.6) * (q.reflections === false ? 0.2 : 1);

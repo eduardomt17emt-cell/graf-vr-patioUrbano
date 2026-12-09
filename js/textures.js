@@ -361,6 +361,8 @@ export const PALETTE = {
   yellow: ['#e6b81f'], eyeRed: ['#ff2a2a', '#ff2a2a'], eyeCyan: ['#30e6ff', '#30e6ff'], eyeAmber: ['#ffb423', '#ffb423'],
   white: ['#dfe3ea'], black: ['#0c0d12'], teal: ['#1f808a'], purple: ['#5b2ea6', '#7a3dff'], green: ['#2f9a44'],
   rubber: ['#17181c'], glass: ['#16345f', '#0d2a55'], wood: ['#4a3426'], leaf1: ['#1b4a3b'], leaf2: ['#2b6e4c'], leaf3: ['#3a8a52'], concrete: ['#8a9099'], lamp: ['#ffe6b8', '#ffb25a'], neon: ['#7fe9ff', '#38d4ff'], hot: ['#ff7a1a', '#ff6a10'], lime: ['#9dff3a', '#6dd01a'], pink: ['#ff3fb4', '#ff2aa0'], blue: ['#2e6cff', '#2a5cff'],
+  // jefes y enemigos nuevos (4.2)
+  gold: ['#b8862a'], flame: ['#ffc04a', '#ff9d1c'], magenta: ['#c21ccb', '#ff2bf2'], ice: ['#c8f7ff', '#8ef0ff'], crimson: ['#5a1220'], abyss: ['#1d1630'], bone: ['#cfc6b0'], toxic: ['#46ff86', '#2cff70'], chrome: ['#9aa6b8'],
 };
 const PAL_NAMES = Object.keys(PALETTE);
 export function makePalette() {

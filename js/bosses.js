@@ -1,98 +1,19 @@
-// bosses.js — los cuatro jefes del juego. Cada uno tiene su propio modelo, su forma de moverse, sus ataques y sus puntos débiles:
+// bosses.js — los cuatro jefes clásicos. Cada uno tiene su propio modelo, su forma de moverse, sus ataques y sus puntos débiles:
 //   TITÁN     (oleada 5)  núcleo orbital que flota; 4 escudos giratorios, rayos del cielo, espirales y un láser barredor.
 //   GOLIAT    (oleada 10) mecha gigante que camina; ametralladora, cañón pesado, morteros (destruibles), pisotón y embestida.
 //   MATRIARCA (oleada 15) araña-reina; escupe ácido, salta sobre ti, pone crías y tiene 4 sacos de huevos.
 //   LEVIATÁN  (oleada 20) serpiente mecánica voladora; picadas, ráfagas, placas con cañones y bombas rodantes.
-// Todos comparten una base (BossBase): partes destruibles ("escudos"), fases según la vida, barra de jefe y muerte cinematográfica.
+// La base común está en bossbase.js; los jefes nuevos (Cérbero, Legión, Fénix y Kraken) en bosses2.js.
 import * as THREE from 'three';
 import { GATES } from './config.js';
 import { clamp, damp, lerp, R, TAU } from './util.js';
-import { Enemy, merge, bx, cy, sp, tor, cn, oc, ico, ring, lazy, rod } from './enemybase.js';
-import { EXTRA } from './enemies2.js';
-import { Hazards, orbRing, seekers, AR, ringClamp, angDiff } from './bossmoves.js';
-const KA = AR / 44;                                                  // la arena creció: se escalan las posiciones de aparición y recorridos
+import { merge, bx, cy, sp, tor, cn, oc, ico, ring, lazy, rod } from './enemybase.js';
+import { orbRing, seekers, AR, ringClamp, angDiff } from './bossmoves.js';
+import { BossBase, KA, clampRing, segDist, MINIONS } from './bossbase.js';
+import { BOSSES2, WARM2 } from './bosses2.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _t = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion(), _fz = new THREE.Vector3(0, 0, -1);
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-const clampRing = (v, r) => { const d = Math.hypot(v.x, v.z); if (d > r) { v.x *= r / d; v.z *= r / d; } return v; };
-// distancia de un punto a un segmento (3D)
-const _d1 = new THREE.Vector3(), _d2 = new THREE.Vector3();
-const segDist = (p, a, b) => { _d1.copy(b).sub(a); const L2 = _d1.lengthSq() || 1, t = clamp(_d2.copy(p).sub(a).dot(_d1) / L2, 0, 1); return _d2.copy(a).addScaledVector(_d1, t).distanceTo(p); };
-const MINIONS = () => ['mine', 'medusa'].concat(EXTRA.leaper ? ['leaper', 'leaper'] : []);
-
-/* ═══════════════════════════ BASE DE JEFES ═══════════════════════════ */
-class BossBase extends Enemy {
-  constructor(M, wave, o, cfg) {
-    super(M, 'boss'); this.wave = wave; this.tier = o.tier || 1; this.k = o.hpBoost || (1 + 0.6 * (this.tier - 1)); this.dm = o.dmgBoost || (1 + 0.1 * (this.tier - 1));
-    // los 3 primeros jefes eran muy fáciles: más vida, más daño y ataques más seguidos
-    const HARD = { 'TITÁN': [1.45, 1.35, 1.28], 'GOLIAT': [1.4, 1.3, 1.25], 'MATRIARCA': [1.45, 1.3, 1.25] }[cfg.title]; this.tempo = 1; if (HARD) { this.k *= HARD[0]; this.dm *= HARD[1]; this.tempo = HARD[2]; }
-    Object.assign(this, { title: cfg.title, subtitle: cfg.subtitle, accent: cfg.accent, accent2: cfg.accent2, rgb: cfg.rgb, deathColor: cfg.rgb, rageText: cfg.rage, openText: cfg.open });
-    this.maxHp = this.hp = Math.round(cfg.hp * this.k); this.score = cfg.score * this.tier; this.armor = 1; this.parts = []; this.shieldLeak = 1; this.phase = 1; this.atk = 3; this.pat = 0; this.hittable = false; this.hz = new Hazards(M.G, this); this.q = [];
-    M.G.ui.bossIntro(this); M.G.audio.play('boss');
-  }
-  addPart(r, hp, label = 'ESCUDO') { const p = { i: this.parts.length, hp, max: hp, dead: false, c: new THREE.Vector3(), r, m: null, gi: this.M.allocGlow(), label }; this.parts.push(p); return p; }
-  alive() { let n = 0; for (const p of this.parts) if (!p.dead) n++; return n; }
-  shieldsUp() { return this.shieldLeak < 1 && this.alive() > 0; }
-  pips() { return this.parts.length ? this.parts.map((p) => !p.dead) : null; }
-  // posición local (relativa al grupo, con su giro y escala) -> mundo
-  l2w(x, y, z, out) { const P = this.group.position, yaw = this.group.rotation.y, c = Math.cos(yaw), s = Math.sin(yaw), k = this.group.scale.x; return out.set(P.x + (x * c + z * s) * k, P.y + y * k, P.z + (-x * s + z * c) * k); }
-  // esferas de impacto: las del cuerpo (this.defs), las que añada la subclase (extra) y las partes destruibles
-  spheres() {
-    super.spheres(); let k = this.defs.length; if (this.extra) k = this.extra(k);
-    for (const p of this.parts) { const o = this.sph[k] || (this.sph[k] = { c: new THREE.Vector3(), r: 0, mult: 1, zone: '', weak: false }); o.c.copy(p.c); o.r = p.dead ? 0 : p.r; o.mult = 1; o.zone = 'escudo'; o.weak = false; o.part = p.i; k++; }
-    this.sph.length = k; return this.sph;
-  }
-  slot(k, c, r, zone, mult = 1, weak = false) { const o = this.sph[k] || (this.sph[k] = { c: new THREE.Vector3(), r: 0, mult: 1, zone: '', weak: false }); o.c.copy(c); o.r = r; o.zone = zone; o.mult = mult; o.weak = weak; o.part = undefined; return k + 1; }
-  filterDamage(dmg, info, point) {
-    if (info.zone === 'escudo' && info.part !== undefined) {
-      const p = this.parts[info.part]; if (!p || p.dead) return 0; const G = this.G;
-      p.hp -= dmg; G.audio.play('shieldHit', { pos: point, vol: 0.7 }); G.fx.sparks(point, 6, { speed: 4, color: this.pc || [0.4, 0.9, 1], size: 0.06, life: 0.3 });
-      if (p.hp <= 0) this.breakPart(p); return 0;
-    }
-    if (info.kind === 'prop') dmg *= 0.4;                                    // los objetos lanzados hacen menos daño a un jefe
-    if (this.shieldsUp()) dmg *= this.shieldLeak; return this.coreDamage ? this.coreDamage(dmg, info) : dmg;
-  }
-  breakPart(p) {
-    const G = this.G; p.dead = true; G.fx.explosion(p.c, 0.8, { color: this.rgb, shake: 0.2 }); G.audio.play('shatter', { pos: p.c, vol: 1 }); G.score.add(300, p.c, p.label); if (p.m) p.m.visible = false;
-    if (p.gi >= 0) { this.M.glow.set(p.gi, 0, -200, 0, 0, 0, 0, 0, 0, 0); this.M.glowFree.push(p.gi); p.gi = -1; }
-    if (this.onPartBreak) this.onPartBreak(p); if (!this.alive() && this.openText) G.ui.toast(this.openText, 1.3);
-  }
-  partGlow(p, size, c, a) { if (p.gi >= 0 && !p.dead) this.M.glow.set(p.gi, p.c.x, p.c.y, p.c.z, size, c[0], c[1], c[2], a, 0); }
-  // fases al 66% y 33% de vida; solo avanzan (si un sanador lo cura, no vuelve a la fase anterior)
-  checkPhase() {
-    const f = this.hp / this.maxHp, ph = f > 0.66 ? 1 : f > 0.33 ? 2 : 3; if (ph <= this.phase) return; this.phase = ph; const G = this.G;
-    G.ui.bossPhase(ph, this); G.audio.play('boss'); G.fx.ring(this.center(_t), 1, 14, this.rgb, 0.9); if (this.onPhase) this.onPhase(ph);
-  }
-  later(t, fn) { this.q.push({ t, fn }); }
-  runQ(dt) { for (let i = this.q.length - 1; i >= 0; i--) { const e = this.q[i]; e.t -= dt; if (e.t <= 0) { this.q.splice(i, 1); e.fn(); } } }
-  update(dt) {
-    this.age += dt; this.hz.update(dt); this.runQ(dt); if (this.always) this.always(dt); if (dt > 1e-5) this.ambient(dt);
-    if (this.state === 'spawn') { if (this.spawnUpdate(dt)) { this.state = 'fight'; this.hittable = true; this.G.ui.bossBar(true, this); this.G.stats.bossFight(this); } this.tickFlash(dt); return; }
-    this.checkPhase(); this.fight(dt * this.tempo); this.tickFlash(dt);
-  }
-  // ambiente: chispas, humo, esporas y estela de motores según el jefe (da vida al modelo aun cuando no ataca)
-  ambient(dt) {
-    const G = this.G, n = this.constructor.name, c = this.center(_t), S = this.group.scale.x, e = G.fx.add, rnd = Math.random;
-    if (n === 'Titan') {
-      if (rnd() < dt * 26) { const a = rnd() * TAU, b = (rnd() - 0.5) * 2.6; e.emit(c.x + Math.cos(a) * 2.6 * S, c.y + b * S, c.z + Math.sin(a) * 2.6 * S, Math.cos(a) * -0.6, R.range(0.2, 1), Math.sin(a) * -0.6, 0.9, 0.09 * S, 0.01, 0.4, 0.95, 1, 0.9, 0, 0.5, 1); }
-    } else if (n === 'Goliat') {
-      if (rnd() < dt * 22) { this.l2w(R.sign() * 0.55, 5.4, 1.0, _w); G.fx.puff(_w, 0.9 * S, 1.6, [0.14, 0.14, 0.16], 1.4); }
-      if (rnd() < dt * 9) { this.l2w(R.range(-1, 1), R.range(3, 5), 1.2, _w); e.emit(_w.x, _w.y, _w.z, R.range(-0.5, 0.5), R.range(0.5, 2), R.range(-0.5, 0.5), 0.6, 0.06, 0.01, 1, 0.55, 0.15, 1, -1, 0.3, 1); }
-    } else if (n === 'Matriarca') {
-      if (this.buried) return;
-      if (rnd() < dt * 16) e.emit(c.x + R.range(-2, 2) * S, c.y + R.range(0, 1.5) * S, c.z + R.range(-2, 2) * S, R.range(-0.3, 0.3), R.range(0.5, 1.4), R.range(-0.3, 0.3), 1.8, 0.1, 0.02, 0.5, 1, 0.25, 0.7, -0.2, 0.4, 1);
-      if (rnd() < dt * 5) { this.mouth(_w); e.emit(_w.x, _w.y, _w.z, 0, -0.5, 0, 0.8, 0.08, 0.03, 0.55, 1, 0.2, 0.9, 12, 0, 0); }
-    } else if (n === 'Leviatan') {
-      if (rnd() < dt * 40) e.emit(c.x + R.range(-0.6, 0.6), c.y + R.range(-0.4, 0.4), c.z + R.range(-0.6, 0.6), R.range(-1, 1), R.range(-1, 1), R.range(-1, 1), 0.6, 0.18, 0.02, 0.4, 0.8, 1, 0.8, 0, 1.5, 1);
-    }
-  }
-  minions(n, at) {
-    const M = this.M, pool = MINIONS();
-    for (let i = 0; i < n && M.list.length < 22; i++) { const g = R.int(0, GATES.length - 1); M.spawn(pool[R.int(0, pool.length - 1)], g, { quiet: true, at: at ? { x: at.x + R.range(-2.5, 2.5), z: at.z + R.range(-2.5, 2.5) } : undefined }); }
-  }
-  shake(a) { const G = this.G; if (!G.renderer.xr.isPresenting) G.fx.shakeAmt = Math.max(G.fx.shakeAmt, a); }
-  onDeath() { this.hz.clear(); this.q.length = 0; this.hideGlow(); for (const p of this.parts) if (p.gi >= 0) { this.M.glow.set(p.gi, 0, -200, 0, 0, 0, 0, 0, 0, 0); this.M.glowFree.push(p.gi); p.gi = -1; } this.G.ui.bossBar(false); }
-}
 
 /* ═══════════════════════════ 1 · TITÁN ═══════════════════════════ */
 const TG = lazy(() => {
@@ -141,6 +62,10 @@ class Titan extends BossBase {
     this.group.position.set(0, 22, -(AR + 2)); this.target = new THREE.Vector3(0, 7.4, -22 * KA);
     this.hover = 0; this.bursts = 0; this.burstT = 0; this.strikeQ = []; this.summonCd = 12; this.pulse = 1.2; this.open = 0; this.spiral = 0; this.spiralT = 0; this.sa = 0; this.sweep = 0; this.chg = null; this.superCd = 14; this.lastA = ''; this.sw0 = new THREE.Vector3(); this.sw1 = new THREE.Vector3(); this.swT = new THREE.Vector3();
   }
+  amb(dt) {
+    const G = this.G, c = this.center(_t), S = this.group.scale.x, e = G.fx.add, rnd = Math.random;
+    if (rnd() < dt * 26) { const a = rnd() * TAU, b = (rnd() - 0.5) * 2.6; e.emit(c.x + Math.cos(a) * 2.6 * S, c.y + b * S, c.z + Math.sin(a) * 2.6 * S, Math.cos(a) * -0.6, R.range(0.2, 1), Math.sin(a) * -0.6, 0.9, 0.09 * S, 0.01, 0.4, 0.95, 1, 0.9, 0, 0.5, 1); }
+  }
   always(dt) {
     const P = this.group.position, BS = this.BS, ph = this.phase;
     this.g1.rotation.y += dt * 0.9; this.g1.rotation.x = Math.sin(this.age * 0.5) * 0.25; this.g3.rotation.set(0.9 + Math.sin(this.age * 0.6) * 0.2, -this.age * (0.8 + 0.3 * ph), 0.4); this.g2.rotation.set(0, this.age * 0.7, 0.5 * Math.sin(this.age * 0.4)); this.shell.rotation.y += dt * 0.15;
@@ -171,7 +96,7 @@ class Titan extends BossBase {
     if (this.sweep > 0) this.doSweep(dt);
     if (this.chg) this.doCharge(dt);
     if (this.atk <= 0 && G.state === 'playing' && this.sweep <= 0 && this.spiral <= 0 && !this.chg) {
-      const opts = ph === 1 ? ['aim', 'rain', 'strike', 'nova', 'lances'] : ph === 2 ? ['aim', 'spiral', 'rain', 'strike', 'summon', 'nova', 'well', 'lances'] : ['aim', 'spiral', 'sweep', 'strike', 'summon', 'nova', 'well', 'lances', 'super', 'sweep'];
+      const opts = ph === 1 ? ['aim', 'rain', 'strike', 'nova', 'lances'] : ph === 2 ? ['aim', 'spiral', 'rain', 'strike', 'summon', 'nova', 'well', 'lances', 'cross'] : ['aim', 'spiral', 'sweep', 'strike', 'summon', 'nova', 'well', 'lances', 'super', 'sweep', 'cross'];
       let a = R.pick(opts); if (a === this.lastA) a = R.pick(opts); if (a === 'summon' && (this.summonCd > 0 || this.M.list.length > 12)) a = 'rain'; if (a === 'super' && this.superCd > 0) a = 'nova'; if (a === 'lances' && this.pat < 2) a = 'aim'; this.lastA = a; this.pat++; this.mode = a;
       if (a === 'aim') { this.bursts = 4 + ph; this.burstT = 0; this.atk = 3.4 - ph * 0.35; G.audio.play('charge', { pos: P, dur: 0.4, vol: 0.7 }); }
       else if (a === 'rain') { this.rain(); this.atk = 4.0 - ph * 0.4; }
@@ -182,9 +107,23 @@ class Titan extends BossBase {
       else if (a === 'super') { this.chg = { k: 'super', t: 0, dur: 3.2 }; this.atk = 8.5; this.superCd = 16; G.ui.toast('¡SUPERNOVA!', 1.6); G.ui.hint('Busca el hueco de cada anillo o esquiva a tiempo', 3); G.audio.play('charge', { pos: P, dur: 3.2, vol: 1 }); }
       else if (a === 'lances') { this.lances(); this.atk = 5.2; }
       else if (a === 'well') { this.wellAtk(); this.atk = 5.6; }
+      else if (a === 'cross') { if (this.crossCd > 0) { this.bursts = 4 + ph; this.burstT = 0; this.atk = 3.4; } else { this.crossAtk(); this.atk = 6.4; } }
       else { this.summon(); this.atk = 5.0; this.summonCd = 18; }
     }
     for (let i = this.strikeQ.length - 1; i >= 0; i--) { const q = this.strikeQ[i]; q.t -= dt; if (q.t <= 0) { this.beam(q.x, q.z, q.r); this.strikeQ.splice(i, 1); } }
+    this.crossCd = (this.crossCd || 0) - dt; if (this.crossT > 0) { this.crossT -= dt; const on = this.crossT < 4.2; G.fx.streaks.add(P.x, P.y, P.z, P.x, 1.05, P.z, on ? 0.3 : 0.06, 0.85, 0.45, 1, on ? 0.8 : 0.4, 1, 1); if (on) G.fx.flare(_w.set(P.x, 1.05, P.z), 3.2, [0.9, 0.5, 1], 0.05, 3); }
+  }
+  // LÁSER EN CRUZ: el núcleo proyecta un rayo al piso que se abre en 4 rayos giratorios (crúzalos con el impulso)
+  crossAtk() {
+    const G = this.G, P = this.group.position, ph = this.phase; this.crossCd = 15; this.crossT = 5.6;
+    this.hz.rays((out) => out.set(P.x, 1.05, P.z), { n: 4, ang0: R.range(0, TAU), spin: (0.42 + 0.08 * ph) * R.sign(), warn: 1.4, dur: 4.2, dmg: 15, color: [0.9, 0.45, 1], hw: 0.22, y: 1.05 });
+    G.audio.play('charge', { pos: P, dur: 1.4, vol: 1, pitch: 0.6 }); G.ui.hint('¡Láser en cruz! Cruza los rayos con el impulso (esquiva) cuando se acerquen', 3);
+  }
+  // fase final: el núcleo estalla, las placas se abren de golpe y suelta una supernova
+  onPhase(ph) {
+    const G = this.G, P = this.group.position; if (ph !== 3) { G.fx.ring(P, 2, 16, [0.85, 0.5, 1], 0.7); return; }
+    G.fx.explosion(_w.copy(P), 2.4, { color: [0.85, 0.45, 1], shake: 0.9 }); G.fx.chunks(_w, 18, 1.6, [0.85, 0.55, 1]); G.fx.shockwave(P.x, P.z, 22, [0.85, 0.45, 1], 1.0); G.audio.play('bigBoom', { pos: P, vol: 1 });
+    this.open = 0.8; this.later(1.4, () => { if (!this.dead && !this.chg) { this.chg = { k: 'super', t: 0, dur: 2.6 }; this.superCd = 16; G.ui.toast('¡SUPERNOVA!', 1.4); G.audio.play('charge', { pos: this.group.position, dur: 2.6, vol: 1 }); } });
   }
   // carga de energía (se concentra luz en el núcleo) y disparo: anillos de esferas con huecos
   doCharge(dt) {
@@ -267,10 +206,15 @@ const GG = lazy(() => {
   ]);
   g.leg = merge([cy(0.34, 0.34, 0.8, 'metalDark', 0, 0, 0, 0, 0, Math.PI / 2, 12), bx(0.55, 1.15, 0.62, 'metalMid', 0, -0.62, 0), bx(0.65, 0.12, 0.7, 'yellow', 0, -0.3, 0), sp(0.36, 'metalDark', 0, -1.25, 0, 1, 1, 1, 10),
     bx(0.46, 1.05, 0.52, 'red', 0, -1.85, -0.08), cy(0.06, 0.06, 0.9, 'metalLight', 0.28, -1.7, 0.3, 0, 0, 0, 5), bx(0.9, 0.34, 1.35, 'metalDark', 0, -2.4, -0.18), bx(0.8, 0.12, 0.5, 'red', 0, -2.26, -0.62), bx(0.9, 0.06, 1.35, 'yellow', 0, -2.58, -0.18),
-    cn(0.12, 0.5, 'metalLight', 0, -1.25, -0.44, -Math.PI / 2, 0, 0, 6), cy(0.08, 0.08, 0.9, 'metalLight', -0.27, -1.8, 0.3, 0, 0, 0, 6), tor(0.3, 0.04, 'hot', 0, -1.55, 0, Math.PI / 2, 0, 0, 12), bx(0.5, 0.45, 0.08, 'red', 0, -0.55, -0.34)]);
+    cn(0.12, 0.5, 'metalLight', 0, -1.25, -0.44, -Math.PI / 2, 0, 0, 6), tor(0.38, 0.05, 'gold', 0, -1.25, 0, Math.PI / 2, 0, 0, 14), cy(0.08, 0.08, 0.9, 'metalLight', -0.27, -1.8, 0.3, 0, 0, 0, 6), tor(0.3, 0.04, 'hot', 0, -1.55, 0, Math.PI / 2, 0, 0, 12), bx(0.5, 0.45, 0.08, 'red', 0, -0.55, -0.34)]);
   const arm = (cannon) => merge([sp(0.5, 'metalDark', 0, 0, 0), bx(0.62, 0.95, 0.66, 'red', 0, -0.62, 0), sp(0.36, 'metalDark', 0, -1.18, 0), bx(0.55, 0.9, 0.62, 'metalMid', 0, -1.7, 0), bx(0.6, 0.1, 0.66, 'yellow', 0, -1.3, 0),
     ...(cannon ? [cy(0.34, 0.4, 1.7, 'metalDark', 0, -2.9, 0, 0, 0, 0, 12), cy(0.26, 0.26, 0.3, 'hot', 0, -3.8, 0, 0, 0, 0, 12), cy(0.2, 0.3, 0.45, 'metalLight', 0, -4.05, 0, 0, 0, 0, 12), tor(0.3, 0.05, 'red', 0, -3.55, 0, Math.PI / 2, 0, 0, 14), cy(0.12, 0.12, 1.1, 'red', 0.5, -2.7, 0.15, 0, 0, 0, 8), tor(0.38, 0.06, 'neon', 0, -3.15, 0, Math.PI / 2, 0, 0, 14), tor(0.36, 0.06, 'red', 0, -2.5, 0, Math.PI / 2, 0, 0, 14)] : [cy(0.3, 0.3, 0.5, 'metalDark', 0, -2.3, 0, 0, 0, 0, 12)])]);
   g.armG = arm(false); g.armC = arm(true);
+  // ribetes de oro, cuernos en el casco y púas en los hombros
+  g.trim = merge([...[-1, 1].flatMap((s) => [cn(0.12, 0.95, 'gold', s * 0.5, 5.4, 0.05, 0.15, 0, -s * 0.55, 6), ...[-0.3, 0.08, 0.45].map((z, i) => cn(0.09, 0.42 + 0.12 * (i === 1), 'gold', s * 1.48, 4.78, z, 0, 0, -s * 0.28, 5)), bx(0.06, 0.6, 0.5, 'gold', s * 0.52, 4.62, -0.1)]),
+    bx(2.34, 0.05, 1.58, 'gold', 0, 4.21, 0), bx(1.74, 0.05, 1.34, 'gold', 0, 2.84, 0), bx(0.86, 0.06, 0.12, 'flame', 0, 4.82, -0.56), oc(0.16, 'flame', 0, 2.45, -0.56, 1, 1.3, 0.5)]);
+  // rejilla blindada sobre el núcleo del pecho (sale volando en la fase final)
+  g.grille = merge([...[0, 1, 2, 3].map((i) => bx(1.3, 0.09, 0.08, 'metalDark', 0, 3.0 + i * 0.235, -1.07)), bx(1.42, 0.07, 0.1, 'gold', 0, 2.86, -1.07), bx(1.42, 0.07, 0.1, 'gold', 0, 3.84, -1.07), bx(0.07, 1.0, 0.1, 'gold', -0.71, 3.35, -1.07), bx(0.07, 1.0, 0.1, 'gold', 0.71, 3.35, -1.07)]);
   g.gatBar = merge([...ring(6, (i, a) => cy(0.085, 0.085, 1.9, 'metalLight', Math.cos(a) * 0.24, -0.95, Math.sin(a) * 0.24, 0, 0, 0, 6)), tor(0.28, 0.05, 'metalDark', 0, -0.2, 0, Math.PI / 2, 0, 0, 12), tor(0.28, 0.05, 'red', 0, -1.2, 0, Math.PI / 2, 0, 0, 12), tor(0.28, 0.05, 'metalDark', 0, -1.9, 0, Math.PI / 2, 0, 0, 12)]);
   g.mortar = merge([cy(0.46, 0.55, 0.4, 'metalDark', 0, 0.2, 0, 0, 0, 0, 12), cy(0.3, 0.34, 1.5, 'metalMid', 0, 1.1, 0, 0, 0, 0, 12), cy(0.38, 0.34, 0.2, 'red', 0, 1.9, 0, 0, 0, 0, 12), sp(0.18, 'hot', 0, 1.95, 0)]);
   return g;
@@ -280,7 +224,7 @@ class Goliat extends BossBase {
   constructor(M, wave, o) {
     super(M, wave, o, { title: 'GOLIAT', subtitle: 'MECHA DE ASALTO PESADO', accent: '#ff8a3d', accent2: '#ff3d3d', rgb: [1, 0.55, 0.2], hp: 3800, score: 9000, rage: '¡GOLIAT SOBRECALIENTA SU REACTOR!', open: '' });
     const gm = GG(), S = (this.S = 1.75); this.group.scale.setScalar(S); this.pc = [1, 0.7, 0.3]; this.cy = 3.4 * S; this.radius = 2.4 * S;
-    this.torso = this.addMesh(gm.torso); this.torso.rotation.order = 'YXZ';
+    this.torso = this.addMesh(gm.torso); this.torso.rotation.order = 'YXZ'; this.addMesh(gm.trim, this.torso, false); this.grille = this.addMesh(gm.grille, this.torso, false); this.chestGi = -1;
     const mkLeg = (x) => { const l = new THREE.Group(); l.position.set(x, 2.3, 0); this.group.add(l); this.addMesh(gm.leg, l, false); return l; }; this.legL = mkLeg(-0.68); this.legR = mkLeg(0.68);
     const mkArm = (x, geo) => { const a = new THREE.Group(); a.position.set(x, 3.9, 0); this.group.add(a); this.addMesh(geo, a, false); return a; };
     this.armG = mkArm(-1.5, gm.armG); this.armC = mkArm(1.5, gm.armC); this.bar = this.addMesh(gm.gatBar, this.armG, false); this.bar.position.set(0, -2.3, 0);
@@ -288,6 +232,11 @@ class Goliat extends BossBase {
     this.defs = [{ x: 0, y: 3.4, z: 0, r: 1.25, mult: 0.42, zone: 'armor' }, { x: 0, y: 2.4, z: 0, r: 0.85, mult: 0.42, zone: 'armor' }, { x: 0, y: 4.6, z: -0.05, r: 0.5, mult: 2.4, zone: 'head', weak: true }, { x: 0, y: 3.5, z: 1.0, r: 0.52, mult: 3.1, zone: 'core', weak: true }];
     const a = R.range(0, TAU); this.group.position.set(Math.cos(a) * 26 * KA, 46, Math.sin(a) * 26 * KA); this.land = new THREE.Vector3(Math.cos(a) * 24 * KA, 0, Math.sin(a) * 24 * KA);
     this.walk = 0; this.stepSide = 1; this.act = null; this.gat = 0; this.spin = 0; this.shockQ = []; this.summoned = 0; this.pitch = 0; this.rushDir = new THREE.Vector3(); this.struck = false; this.cur = 0; this.vuln = 1; this.hinted = false; this.rayCd = 6; this.fT = 0;
+  }
+  amb(dt) {
+    const G = this.G, c = this.center(_t), S = this.group.scale.x, e = G.fx.add, rnd = Math.random;
+    if (rnd() < dt * 22) { this.l2w(R.sign() * 0.55, 5.4, 1.0, _w); G.fx.puff(_w, 0.9 * S, 1.6, [0.14, 0.14, 0.16], 1.4); }
+    if (rnd() < dt * 9) { this.l2w(R.range(-1, 1), R.range(3, 5), 1.2, _w); e.emit(_w.x, _w.y, _w.z, R.range(-0.5, 0.5), R.range(0.5, 2), R.range(-0.5, 0.5), 0.6, 0.06, 0.01, 1, 0.55, 0.15, 1, -1, 0.3, 1); }
   }
   extra(k) {                                                         // piernas y brazos (se mueven): esferas de impacto en el mundo
     this.l2w(-0.68, 1.1, 0, _w); k = this.slot(k, _w, 0.7 * this.S, 'armor', 0.45); this.l2w(0.68, 1.1, 0, _w); k = this.slot(k, _w, 0.7 * this.S, 'armor', 0.45);
@@ -302,6 +251,7 @@ class Goliat extends BossBase {
     }
     if (this.state !== 'spawn') { this.bar.rotation.y += this.spin * dt; this.spin = damp(this.spin, this.act && this.act.n === 'gat' && this.act.t > 0.7 ? 34 : 0, 5, dt); }
     this.shockUpdate(dt);
+    if (this.chestGi >= 0) { this.l2w(0, 3.35, -1.05, _w); this.M.glow.set(this.chestGi, _w.x, _w.y, _w.z, (1.4 + 0.3 * Math.sin(this.age * 9)) * this.S, 1, 0.45, 0.12, 0.7, 0); if (Math.random() < dt * 14) this.G.fx.sparks(_w, 2, { speed: 3, color: [1, 0.6, 0.2], size: 0.05, life: 0.35, grav: 8 }); }
   }
   spawnUpdate(dt) {                                                  // cae del cielo con propulsores y aterriza con una onda de choque
     const G = this.G, P = this.group.position; this.t += dt; const k = clamp(this.t / 1.7, 0, 1);
@@ -396,6 +346,13 @@ class Goliat extends BossBase {
     if (Math.random() < dt * 3) { const L = Math.min(RANGE - 2, Math.max(4, d) * R.range(0.55, 1)); const [zx, zz] = ringClamp(w.x + fx * L, w.z + fz * L, AR - 2); this.hz.zone(zx, zz, 1.9, { warn: 0.1, dur: 2.6, dps: 8, color: [1, 0.5, 0.15], kind: 'fire' }); }
   }
   endAct(cd) { this.act = null; this.atk = cd * (this.phase === 3 ? 0.7 : 1); this.torso.rotation.x = 0; this.armC.rotation.z = 0; }
+  // fase final: PURGA DE ARMADURA — la rejilla del pecho sale volando y el núcleo frontal queda expuesto (nuevo punto débil)
+  onPhase(ph) {
+    if (ph !== 3 || !this.grille.visible) return; const G = this.G; this.grille.visible = false; this.l2w(0, 3.35, -1.1, _w);
+    G.fx.explosion(_w, 1.8, { color: [1, 0.55, 0.2], shake: 0.8 }); G.fx.chunks(_w, 16, 1.5, [0.6, 0.5, 0.4]); G.audio.play('bigBoom', { pos: _w, vol: 1 }); G.ui.toast('¡ARMADURA PURGADA!', 1.8, 'Núcleo frontal expuesto: ¡dispárale al pecho!');
+    this.defs.push({ x: 0, y: 3.35, z: -0.95, r: 0.5, mult: 2.6, zone: 'core', weak: true }); this.chestGi = this.M.allocGlow();
+  }
+  onDeath() { super.onDeath(); if (this.chestGi >= 0) { this.M.glow.set(this.chestGi, 0, -200, 0, 0, 0, 0, 0, 0, 0); this.M.glowFree.push(this.chestGi); this.chestGi = -1; } }
   pick(dist) {
     const G = this.G, ph = this.phase, opts = []; opts.push('gat', 'cannon'); if (this.alive() > 0) opts.push('mortar', 'mortar'); if (dist < 16) opts.push('stomp', 'stomp'); if (dist < 21) opts.push('flame', 'flame'); if (ph >= 2 && dist > 5) opts.push('missiles', 'missiles'); if (ph === 3 && this.rayCd <= 0) opts.push('spin', 'spin', 'spin');
     if (ph >= 2 && dist > 8) opts.push('rush'); if (ph >= 2 && this.summoned < ph - 1 && this.M.list.length < 8) opts.push('summon');
@@ -431,6 +388,8 @@ const MG = lazy(() => {
   g.abdomen = merge([...[-1.25, -0.4, 0.45, 1.3].map((z) => cn(0.15, 0.75, 'lime', 0, 1.35 - Math.abs(z) * 0.12, z, 0, 0, 0, 5)), ...[-1, 1].flatMap((s) => [-0.8, 0.4].map((z) => cn(0.11, 0.55, 'lime', s * 1.05, 0.8, z, 0, 0, -s * 0.9, 5))), sp(1.45, 'green', 0, 0, 0, 1, 0.95, 1.35, 16), tor(1.46, 0.07, 'lime', 0, 0, 0, 0, 0, 0, 20), tor(1.33, 0.07, 'lime', 0, 0, 0.85, 0, 0, 0, 20), tor(1.33, 0.07, 'lime', 0, 0, -0.85, 0, 0, 0, 20), tor(1.0, 0.07, 'lime', 0, 0, 1.5, 0, 0, 0, 16),
     cn(0.3, 1.3, 'metalLight', 0, -0.4, 2.45, Math.PI / 2 + 0.5, 0, 0, 6), sp(0.14, 'lime', 0, -0.8, 3.0), ...[-1, 1].map((s) => cn(0.15, 0.6, 'metalDark', s * 1.2, 0.5, 0.2, 0, 0, -s * 0.7, 5)),
     ...[-1, 1].map((s) => sp(0.34, 'metalMid', s * 1.0, -0.55, -0.4, 1, 0.6, 1.3, 8))]);
+  g.crown = merge([...[-0.32, -0.16, 0, 0.16, 0.32].map((x, i) => cn(0.07, 0.38 + (i === 2 ? 0.2 : 0) - Math.abs(x) * 0.3, 'bone', x, 2.06 - Math.abs(x) * 0.3, -1.38, 0.35, 0, -x * 1.4, 5)), tor(0.36, 0.04, 'bone', 0, 1.93, -1.4, Math.PI / 2 + 0.35, 0, 0, 16), sp(0.08, 'toxic', 0, 2.0, -1.62, 1, 1, 0.6, 8)]);
+  g.veins = merge([...[-0.95, -0.2, 0.55].map((z) => tor(1.3 - Math.abs(z) * 0.18, 0.035, 'toxic', 0, 0, z, 0, 0, 0, 24)), bx(0.09, 0.05, 2.9, 'toxic', 0, 1.33, 0.1), ...[-1, 1].map((s) => bx(0.06, 0.05, 2.4, 'toxic', s * 0.95, 0.9, 0.1, 0, 0, s * 0.75))]);
   g.sac = merge([sp(0.5, 'lime', 0, 0, 0, 1, 1, 1, 10), sp(0.26, 'white', 0.1, 0.12, -0.3, 1, 1, 1, 8), tor(0.5, 0.05, 'green', 0, 0, 0, Math.PI / 2, 0, 0, 14)]);
   return g;
 });
@@ -440,12 +399,18 @@ class Matriarca extends BossBase {
   constructor(M, wave, o) {
     super(M, wave, o, { title: 'MATRIARCA', subtitle: 'REINA DE LA COLMENA', accent: '#8dff5a', accent2: '#2fe0a0', rgb: [0.55, 1, 0.35], hp: 3200, score: 8000, rage: '¡LA MATRIARCA ENLOQUECE!', open: '¡SACOS DESTRUIDOS! ¡ABDOMEN EXPUESTO!' });
     const gm = MG(), S = (this.S = 1.75); this.group.scale.setScalar(S); this.pc = [0.6, 1, 0.3]; this.cy = 1.9 * S; this.radius = 2.2 * S;
-    this.body = this.addMesh(gm.body); this.body.rotation.order = 'YXZ'; this.abd = this.addMesh(gm.abdomen, this.group, false); this.abd.position.set(0, 2.1, 1.55);
+    this.body = this.addMesh(gm.body); this.body.rotation.order = 'YXZ'; this.addMesh(gm.crown, this.body, false); this.abd = this.addMesh(gm.abdomen, this.group, false); this.abd.position.set(0, 2.1, 1.55); this.addMesh(gm.veins, this.abd, false);
     this.legsA = this.addMesh(gm.legsA, this.group, false); this.legsB = this.addMesh(gm.legsB, this.group, false);
     SACS.forEach((s, i) => { const p = this.addPart(0.58 * S, Math.round(190 * this.k), 'HUEVOS'); p.m = this.addMesh(gm.sac, this.group, false); p.m.position.set(...s); p.local = s; p.ph = i * 1.3; });
     this.defs = [{ x: 0, y: 1.9, z: -0.15, r: 1.3, mult: 0.5, zone: 'armor' }, { x: 0, y: 1.6, z: -1.55, r: 0.62, mult: 2.1, zone: 'head', weak: true }, { x: 0, y: 2.0, z: 1.75, r: 1.45, mult: 1.0, zone: 'core', weak: true }];
     const a = R.range(0, TAU); this.group.position.set(Math.cos(a) * 36 * KA, 30, Math.sin(a) * 36 * KA); this.target = new THREE.Vector3(Math.cos(a) * 27 * KA, 0, Math.sin(a) * 27 * KA);
     this.act = null; this.walk = 0; this.orbit = R.chance(0.5) ? 1 : -1; this.orbitT = R.range(4, 7); this.ang = a; this.stuck = 0; this.exposed = false; this.vuln = 1; this.landed = false; this.swell = 0; this.hinted = false; this.pounceCd = 6; this.burrowCd = 6; this.frenzyCd = 9; this.buried = false;
+  }
+  amb(dt) {
+    const G = this.G, c = this.center(_t), S = this.group.scale.x, e = G.fx.add, rnd = Math.random;
+    if (this.buried) return;
+    if (rnd() < dt * 16) e.emit(c.x + R.range(-2, 2) * S, c.y + R.range(0, 1.5) * S, c.z + R.range(-2, 2) * S, R.range(-0.3, 0.3), R.range(0.5, 1.4), R.range(-0.3, 0.3), 1.8, 0.1, 0.02, 0.5, 1, 0.25, 0.7, -0.2, 0.4, 1);
+    if (rnd() < dt * 5) { this.mouth(_w); e.emit(_w.x, _w.y, _w.z, 0, -0.5, 0, 0.8, 0.08, 0.03, 0.55, 1, 0.2, 0.9, 12, 0, 0); }
   }
   coreDamage(dmg, info) { return (info.zone === 'core' && this.exposed ? 1.3 : 1) * this.vuln * dmg; }
   always(dt) {
@@ -531,7 +496,7 @@ class Matriarca extends BossBase {
       if (a.t > 1.5) this.endAct(1.2);
     }
   }
-  onPhase(ph) { if (ph === 3 && !this.act) this.act = { n: 'cry', t: 0, fired: 0 }; }
+  onPhase(ph) { const G = this.G, P = this.group.position; G.audio.play('screech', { pos: P, vol: 1, pitch: 0.7 }); G.fx.shockwave(P.x, P.z, 14, [0.55, 1, 0.3], 0.8); if (ph === 3 && !this.act) this.act = { n: 'cry', t: 0, fired: 0 }; }
   onPartBreak(p) { const G = this.G; G.fx.chunks(_v.copy(p.c), 8, 1.1, [0.55, 1, 0.3]); this.minions(1, p.c); if (!this.alive()) { this.exposed = true; this.act = null; this.atk = 1.0; } }
   bossDeath(p) { const G = this.G; for (let i = 0; i < 6; i++) setTimeout(() => G.fx.chunks(_w.set(p.x + R.range(-3, 3), p.y + R.range(-1, 2), p.z + R.range(-3, 3)), 8, 1.5, [0.5, 1, 0.3]), i * 180); }
 }
@@ -540,20 +505,25 @@ class Matriarca extends BossBase {
 const NSEG = 9, SEGLEN = 4.3, PLATED = [1, 3, 5, 7], LS = 1.55, HS = 1.9;
 const LG = lazy(() => {
   const g = {};
-  const base = [sp(1.0, 'metalMid', 0, 0, 0, 1, 0.92, 1.5, 14), tor(1.03, 0.11, 'blue', 0, 0, -0.62, 0, 0, 0, 18), tor(1.03, 0.11, 'blue', 0, 0, 0.62, 0, 0, 0, 18), tor(0.92, 0.07, 'metalLight', 0, 0, 0, 0, 0, 0, 18),
-    cn(0.2, 0.8, 'metalLight', 0, 1.0, 0.1, 0, 0, 0, 5), sp(0.15, 'neon', -1.0, 0, 0), sp(0.15, 'neon', 1.0, 0, 0), bx(0.6, 0.14, 1.1, 'metalMid', 0, -0.95, 0), sp(0.13, 'hot', -0.55, -0.85, 0.2), sp(0.13, 'hot', 0.55, -0.85, 0.2),
-    bx(0.25, 0.9, 0.5, 'metalMid', -1.0, 0.1, 0.3), bx(0.25, 0.9, 0.5, 'metalMid', 1.0, 0.1, 0.3),
-    ...[-1, 1].flatMap((s) => [bx(0.05, 0.55, 1.0, 'blue', s * 1.22, -0.1, 0.1, 0, 0, s * 0.5), bx(0.04, 0.3, 0.7, 'neon', s * 1.36, -0.3, 0.15, 0, 0, s * 0.8), cn(0.08, 0.5, 'metalLight', s * 0.5, 0.88, -0.45, 0, 0, -s * 0.25, 5), cn(0.08, 0.5, 'metalLight', s * 0.5, 0.88, 0.45, 0, 0, -s * 0.25, 5)]),
-    tor(1.0, 0.045, 'neon', 0, 0, -0.3, 0, 0, 0, 18), tor(1.0, 0.045, 'neon', 0, 0, 0.3, 0, 0, 0, 18), sp(0.3, 'metalDark', 0, -0.88, 0, 1.4, 0.5, 1.3, 8)];
+  // segmento: caparazón azul sobre el cuerpo, aletas dorsales con filo de neón, costillas laterales y luces en el vientre (antes parecía un barril con aros)
+  const base = [sp(1.0, 'metalMid', 0, 0, 0, 1, 0.9, 1.5, 14), sp(1.03, 'blue', 0, 0.2, 0, 1, 0.78, 1.42, 14), sp(0.98, 'metalDark', 0, 0.34, 0.12, 0.92, 0.6, 1.2, 12),
+    ...[-0.5, 0.05, 0.6].flatMap((z, i) => [bx(0.07, 0.62 + 0.14 * (i === 1), 0.55, 'metalLight', 0, 1.08 + 0.05 * (i === 1), z, 0.55, 0, 0), bx(0.04, 0.56 + 0.14 * (i === 1), 0.07, 'neon', 0, 1.1 + 0.05 * (i === 1), z - 0.3, 0.55, 0, 0)]),
+    ...[-1, 1].flatMap((s) => [cn(0.12, 0.75, 'metalLight', s * 1.12, 0.05, -0.35, 0, -s * 0.9, -s * 1.35, 5), cn(0.1, 0.6, 'metalLight', s * 1.05, 0.08, 0.45, 0, -s * 0.9, -s * 1.35, 5),
+      bx(0.05, 0.5, 1.05, 'blue', s * 1.15, -0.2, 0.15, 0, 0, s * 0.55), bx(0.035, 0.32, 0.85, 'neon', s * 1.3, -0.38, 0.2, 0, 0, s * 0.85), sp(0.13, 'neon', s * 0.98, 0.12, -0.95)]),
+    // vientre de escamas claras con costuras de neón (es lo que más se ve desde el piso)
+    ...[-0.62, -0.05, 0.52].flatMap((z) => [bx(0.95, 0.1, 0.62, 'metalLight', 0, -0.84, z, 0.14, 0, 0), bx(0.97, 0.04, 0.07, 'neon', 0, -0.88, z + 0.3, 0.14, 0, 0)]), ...[-0.35, 0.25].map((z) => sp(0.1, 'eyeCyan', 0, -0.95, z, 1, 0.6, 1, 8)), sp(0.13, 'hot', -0.48, -0.78, 0.25), sp(0.13, 'hot', 0.48, -0.78, 0.25)];
   g.bare = merge(base);
   g.plate = merge([...base, sp(0.82, 'metalMid', 0, 0.98, 0, 1, 0.6, 1.1, 12), tor(0.6, 0.06, 'neon', 0, 1.02, 0, Math.PI / 2, 0, 0, 16), cy(0.11, 0.14, 1.1, 'metalDark', 0, 1.18, -0.8, Math.PI / 2, 0, 0, 8), sp(0.17, 'eyeRed', 0, 1.42, -0.05)]);
-  g.tail = merge([sp(0.8, 'metalDark', 0, 0, 0, 1, 0.9, 1.2, 12), tor(0.8, 0.09, 'blue', 0, 0, -0.4, 0, 0, 0, 14), bx(0.05, 1.3, 1.1, 'blue', 0, 0.9, 0.3, 0.5, 0, 0), bx(1.3, 0.05, 1.1, 'blue', 0, -0.2, 0.3, 0, 0, 0), cn(0.15, 0.9, 'metalLight', 0, 0.2, 3.0, Math.PI / 2, 0, 0, 6), cn(0.6, 2.4, 'metalMid', 0, 0, 1.9, Math.PI / 2, 0, 0, 8), bx(0.07, 1.8, 1.2, 'neon', 0, 0, 2.4), bx(1.8, 0.07, 1.0, 'neon', 0, 0, 2.2), sp(0.2, 'hot', 0, 0, 3.1)]);
+  g.tail = merge([sp(0.8, 'metalDark', 0, 0, 0, 1, 0.9, 1.2, 12), tor(0.8, 0.09, 'blue', 0, 0, -0.4, 0, 0, 0, 14), bx(0.05, 1.3, 1.1, 'blue', 0, 0.9, 0.3, 0.5, 0, 0), bx(1.3, 0.05, 1.1, 'blue', 0, -0.2, 0.3, 0, 0, 0), cn(0.15, 0.9, 'metalLight', 0, 0.2, 3.0, Math.PI / 2, 0, 0, 6), cn(0.6, 2.4, 'metalMid', 0, 0, 1.9, Math.PI / 2, 0, 0, 8), bx(0.07, 1.8, 1.2, 'neon', 0, 0, 2.4), bx(1.8, 0.07, 1.0, 'neon', 0, 0, 2.2), sp(0.2, 'hot', 0, 0, 3.1),
+    bx(0.06, 2.6, 1.3, 'blue', 0, 0, 3.0, 0.35, 0, 0), bx(0.04, 2.4, 0.1, 'neon', 0, 0.05, 3.62, 0.35, 0, 0), bx(2.4, 0.06, 1.1, 'blue', 0, 0, 2.95, 0, 0.0, 0), sp(0.6, 'blue', 0, 0.25, 0, 0.95, 0.6, 1.1, 10)]);
   g.head = merge([sp(1.15, 'metalMid', 0, 0, -0.2, 1, 0.85, 1.5, 16), bx(1.3, 0.3, 1.7, 'metalLight', 0, 0.66, -0.3), bx(1.7, 0.12, 1.2, 'blue', 0, 0.86, 0.1), cn(0.7, 1.8, 'metalLight', 0, 0.1, -1.7, -Math.PI / 2, Math.PI / 4, 0, 4),
     bx(0.9, 0.1, 1.5, 'metalDark', 0, -0.47, -1.0), ...[-0.5, -0.17, 0.17, 0.5].map((x) => cn(0.08, 0.36, 'white', x, -0.22, -1.4, Math.PI, 0, 0, 5)), ...[-0.4, 0, 0.4].map((x) => cn(0.08, 0.32, 'white', x, -0.32, -1.6, 0, 0, 0, 5)),
     sp(0.46, 'eyeRed', 0, 0.42, -1.2, 1, 1, 0.8, 12), tor(0.5, 0.07, 'metalLight', 0, 0.42, -1.33, 0, 0, 0, 16), sp(0.17, 'black', 0, 0.42, -1.58, 1, 1.3, 0.5, 8),
     rod(-0.7, 0.6, 0.2, -1.7, 1.5, 1.8, 0.2, 0.05, 'metalLight', 5), rod(0.7, 0.6, 0.2, 1.7, 1.5, 1.8, 0.2, 0.05, 'metalLight', 5), bx(0.12, 0.8, 1.0, 'blue', -1.07, 0.05, 0.4), bx(0.12, 0.8, 1.0, 'blue', 1.07, 0.05, 0.4),
     sp(0.14, 'neon', -0.6, 0.55, -0.7), sp(0.14, 'neon', 0.6, 0.55, -0.7), bx(0.16, 0.5, 0.6, 'metalLight', 0, 1.05, 0.2),
-    ...[-1, 1].flatMap((s) => [cn(0.1, 0.9, 'metalLight', s * 0.75, 0.8, 0.5, Math.PI / 2 + 0.5, 0, s * 0.5, 5), sp(0.1, 'eyeRed', s * 0.8, 0.3, -0.85), bx(0.05, 0.6, 1.4, 'neon', s * 1.12, 0.35, 0.3, 0, 0, s * 0.2), cn(0.06, 0.5, 'white', s * 0.35, -0.3, -1.9, -Math.PI / 2, 0, 0, 5)])]);
+    ...[-1, 1].flatMap((s) => [cn(0.1, 0.9, 'metalLight', s * 0.75, 0.8, 0.5, Math.PI / 2 + 0.5, 0, s * 0.5, 5), sp(0.1, 'eyeRed', s * 0.8, 0.3, -0.85), bx(0.05, 0.6, 1.4, 'neon', s * 1.12, 0.35, 0.3, 0, 0, s * 0.2), cn(0.06, 0.5, 'white', s * 0.35, -0.3, -1.9, -Math.PI / 2, 0, 0, 5),
+      ...[0, 1, 2].map((k) => bx(0.04, 0.42, 0.06, 'neon', s * (0.98 - k * 0.05), -0.05, 0.35 + k * 0.22, 0, 0, s * 0.25)), cn(0.14, 1.5, 'blue', s * 0.85, 1.2, 0.9, 0.95, 0, -s * 0.45, 5)]),
+    ...[0, 1, 2].map((k) => bx(0.08, 0.75 - k * 0.12, 0.7, 'metalLight', 0, 1.35 - k * 0.1, 0.05 + k * 0.55, 0.6, 0, 0)), ...[0, 1, 2].map((k) => bx(0.04, 0.68 - k * 0.12, 0.08, 'neon', 0, 1.36 - k * 0.1, -0.29 + k * 0.55, 0.6, 0, 0))]);
   // mandíbula inferior (pivote en la bisagra, bajo la cabeza)
   g.jaw = merge([bx(0.95, 0.2, 1.8, 'metalDark', 0, -0.1, -0.95), bx(1.0, 0.05, 1.2, 'neon', 0, 0.02, -1.0), ...[-0.5, -0.25, 0, 0.25, 0.5].map((x) => cn(0.09, 0.4, 'white', x, 0.18, -1.7, 0, 0, 0, 5)), cn(0.1, 0.45, 'white', -0.55, 0.15, -0.9, 0, 0, 0, 5), cn(0.1, 0.45, 'white', 0.55, 0.15, -0.9, 0, 0, 0, 5), bx(0.7, 0.14, 0.5, 'hot', 0, -0.2, -1.9)]);
   return g;
@@ -571,6 +541,10 @@ class Leviatan extends BossBase {
     this.bursts = 0; this.burstT = 0; this.struck = false; this.exposed = false; this.hinted = false; this.diveCd = 4; this.strafeCd = 8; this.seekCd = 3; this.stormCd = 6; this.fT = 0;
     this.path(this.u, this.pathP); this.group.position.set(48 * KA, 60, -48 * KA); this.offset.copy(this.group.position).sub(this.pathP); this.pp.copy(this.group.position);
     _v.copy(this.pathP).sub(this.group.position).normalize(); this.vel.copy(_v).multiplyScalar(20); for (let i = 0; i < 160; i++) this.trail.push(this.group.position.clone().addScaledVector(_v, -0.4 * (i + 1)));
+  }
+  amb(dt) {
+    const G = this.G, c = this.center(_t), S = this.group.scale.x, e = G.fx.add, rnd = Math.random;
+    if (rnd() < dt * 40) e.emit(c.x + R.range(-0.6, 0.6), c.y + R.range(-0.4, 0.4), c.z + R.range(-0.6, 0.6), R.range(-1, 1), R.range(-1, 1), R.range(-1, 1), 0.6, 0.18, 0.02, 0.4, 0.8, 1, 0.8, 0, 1.5, 1);
   }
   path(u, out) { const Rr = (26 + 5 * Math.sin(u * 0.7)) * KA; return out.set(Math.cos(u) * Rr, 12.5 + 4.5 * Math.sin(u * 1.6), Math.sin(u) * Rr); }
   coreDamage(dmg) { return dmg; }
@@ -618,12 +592,20 @@ class Leviatan extends BossBase {
     // cañones de las placas
     for (const p of this.parts) { if (p.dead) continue; p.cd -= dt; const d = p.c.distanceTo(head); if (p.cd <= 0 && G.state === 'playing' && d > 7 && d < 52) { p.cd = R.range(2.6, 4.2) * (1 - 0.12 * ph); _v.copy(head); _v.y -= 0.3; _v.addScaledVector(G.player.vel, 0.35); _v.sub(p.c).normalize(); this.M.orb(p.c, _v, 11 + ph, 8 * dm, [0.4, 0.8, 1], 0.2, { style: 'rocket' }); G.fx.flare(p.c, 0.9, [0.5, 0.9, 1], 0.07, 3); } }
     if (this.bursts > 0) { this.burstT -= dt; if (this.burstT <= 0) { this.burstT = 0.14; this.bursts--; _w.set(0, 0.2 * HS, -1.9 * HS).applyQuaternion(this.hq).add(P); _v.copy(head); _v.y -= 0.25; _v.addScaledVector(G.player.vel, 0.3); _v.sub(_w).normalize(); this.M.orb(_w, _v, 14, 10 * dm, [0.4, 0.85, 1], 0.2, { style: 'bolt' }); G.fx.flare(_w, 1.2, [0.5, 0.9, 1], 0.07, 3); G.audio.play('turret', { pos: P, vol: 0.8, pitch: 0.7 }); } }
-    this.diveCd -= dt; this.atk -= dt; this.strafeCd -= dt; this.seekCd -= dt; this.stormCd -= dt; this.sc = Math.max(0, (this.sc || 0) - dt);
+    this.diveCd -= dt; this.atk -= dt; this.strafeCd -= dt; this.seekCd -= dt; this.stormCd -= dt; this.roarCd = (this.roarCd || 0) - dt; this.sc = Math.max(0, (this.sc || 0) - dt);
+    if (this.roarT > 0) {                                            // rugido: junta energía en la boca y suelta dos ondas en el piso (con hueco)
+      this.roarT -= dt; _w.set(0, 0.2 * HS, -1.9 * HS).applyQuaternion(this.hq).add(P); const k = 1 - this.roarT / 1.1; this.sc = Math.max(this.sc, 0.3);
+      for (let i = 0; i < 3; i++) { const a = R.range(0, TAU), b = R.range(-1, 1), r = R.range(3, 6); G.fx.add.emit(_w.x + Math.cos(a) * r, _w.y + b * r * 0.5, _w.z + Math.sin(a) * r, -Math.cos(a) * r * 2.4, -b * r * 1.2, -Math.sin(a) * r * 2.4, 0.4, 0.3, 0.05, 0.45, 0.85, 1, 0.9, 0, 0, 1); }
+      G.fx.flare(_w, 1.5 + 4 * k, [0.45, 0.85, 1], 0.05, 3);
+      if (this.roarT <= 0) { const g = Math.atan2(head.z - _w.z, head.x - _w.x) + R.sign() * R.range(0.5, 1.1), wx = _w.x, wz = _w.z; for (let i = 0; i < (ph === 3 ? 2 : 1); i++) this.later(i * 0.7, () => this.hz.wave(wx, wz, { speed: 13, max: 36, dmg: 18, color: [0.4, 0.85, 1], gap: [g + i * Math.PI * 0.8, 1.05], width: 1.1 }));
+        G.audio.play('howl', { pos: P, vol: 1, pitch: 0.55 }); G.fx.explosion(_t.set(_w.x, 0.4, _w.z), 1.0, { color: [0.4, 0.85, 1], shake: 0.6 }); G.fx.ring(_w, 1, 12, [0.5, 0.9, 1], 0.6); this.shake(0.4); }
+    }
     if (this.atk <= 0 && !this.mode && G.state === 'playing') {
       const opts = ['barrage']; if (this.diveCd <= 0) opts.push('dive', 'dive'); if (ph >= 2 && this.M.list.length < 9) opts.push('bombs'); if (ph === 3) opts.push('barrage');
-      if (this.seekCd <= 0) opts.push('seekers', 'seekers'); if (ph >= 2 && this.stormCd <= 0) opts.push('storm', 'storm'); if (this.strafeCd <= 0 && (ph >= 2 || this.age > 40)) opts.push('strafe', 'strafe');
+      if (this.seekCd <= 0) opts.push('seekers', 'seekers'); if (ph >= 2 && this.stormCd <= 0) opts.push('storm', 'storm'); if (ph >= 2 && (this.roarCd || 0) <= 0) opts.push('roar', 'roar'); if (this.strafeCd <= 0 && (ph >= 2 || this.age > 40)) opts.push('strafe', 'strafe');
       const n = opts[R.int(0, opts.length - 1)];
       if (n === 'barrage') { this.bursts = 7 + 2 * ph; this.burstT = 0.4; this.atk = 3.2; G.audio.play('charge', { pos: P, dur: 0.4, vol: 0.7 }); }
+      else if (n === 'roar') { this.roarCd = 13 - ph; this.roarT = 1.1; this.sc = 1.6; this.atk = 4.2; G.audio.play('charge', { pos: P, dur: 1.1, vol: 1, pitch: 0.5 }); G.ui.hint('¡Rugido sónico! Busca el hueco de la onda o crúzala con impulso', 2.8); }
       else if (n === 'seekers') { this.seekCd = 9 - ph; this.atk = 3.0; this.sc = 1.2; _w.set(0, 0.1 * HS, -1.9 * HS).applyQuaternion(this.hq).add(P); seekers(this, _w, 4 + 2 * ph, { sp: 9, dmg: 10, seek: 2.0 + 0.3 * ph, up: 0.7, spread: 1.2 }); G.fx.flare(_w, 2.2, [0.5, 0.9, 1], 0.14, 3); G.audio.play('shootBig', { pos: P, vol: 0.9, pitch: 1.2 }); G.ui.hint('¡Misiles buscadores! Derríbalos a tiros', 2.4); for (const sg of this.segs) if (sg.part && !sg.part.dead) { this.later(0.3 + R.range(0, 0.5), () => { seekers(this, sg.part.c, 2, { sp: 8, dmg: 9, seek: 2.0, up: 1.4, spread: 0.6 }); }); } }
       else if (n === 'storm') { this.stormCd = 14 - 2 * ph; this.atk = 5.2; G.ui.hint('¡Tormenta! Rayos desde el cielo: no te quedes quieto', 2.6); G.audio.play('charge', { pos: P, dur: 1.2, vol: 0.9 }); const cnt = 7 + 2 * (ph - 1); for (let i = 0; i < cnt; i++) this.later(i * 0.32, () => { const lead = i % 2 === 0, [x, z] = ringClamp(head.x + (lead ? G.player.vel.x * 0.9 : 0) + R.range(-8, 8), head.z + (lead ? G.player.vel.z * 0.9 : 0) + R.range(-8, 8), AR - 4); this.hz.strike(x, z, 2.4, 1.0, { dmg: 26, color: [0.4, 0.85, 1] }); }); }
       else if (n === 'strafe') { this.strafeCd = 16 - 2 * ph; this.mode = 'strafe'; this.t2 = 0; this.fT = 0; this.atk = 5; _v.set(head.x - P.x, 0, head.z - P.z); if (_v.lengthSq() < 1) _v.set(1, 0, 0); this.diveDir.copy(_v).normalize(); G.ui.hint('¡Pasada rasante! Salta o aléjate del rastro', 2.4); G.audio.play('boss', { vol: 0.8 }); }
@@ -632,9 +614,10 @@ class Leviatan extends BossBase {
     }
   }
   onPartBreak(p) { this.hp = Math.max(1, this.hp - this.maxHp * 0.04); this.G.ui.bossBar(true, this); if (!this.alive()) this.exposed = true; }
+  onPhase(ph) { const G = this.G; this.segs.forEach((s, i) => this.later(i * 0.09, () => { G.fx.ring(s.c, 0.5, 4 + ph, [0.4, 0.85, 1], 0.5); G.fx.sparks(s.c, 8, { speed: 6, color: [0.5, 0.9, 1], size: 0.08, life: 0.6, grav: 6 }); })); G.audio.play('howl', { pos: this.group.position, vol: 1, pitch: 0.7 }); if (ph === 3) { this.roarCd = 0; this.atk = Math.min(this.atk, 1.2); } }
   bossDeath(pos) { const G = this.G, pts = this.segs.map((s) => s.c.clone()); pts.forEach((c, i) => setTimeout(() => { G.fx.explosion(c, 1.7, { color: [0.4, 0.8, 1], shake: 0.4 }); G.audio.play('boom', { pos: c, vol: 0.7 }); }, 120 + i * 140)); }
 }
 
-export const BOSSES = { titan: Titan, goliat: Goliat, matriarca: Matriarca, leviatan: Leviatan };
-export const WARM = { titan: TG, goliat: GG, matriarca: MG, leviatan: LG };            // geometría de cada jefe, para armarla antes de que aparezca
+export const BOSSES = { titan: Titan, goliat: Goliat, matriarca: Matriarca, leviatan: Leviatan, ...BOSSES2 };
+export const WARM = { titan: TG, goliat: GG, matriarca: MG, leviatan: LG, ...WARM2 };            // geometría de cada jefe, para armarla antes de que aparezca
 export const BOSS_ORDER = ['titan', 'goliat', 'matriarca', 'leviatan'];

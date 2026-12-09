@@ -21,6 +21,8 @@ const POOL = [
   { id: 'weapon', make: (r) => { const w = WEAP[Math.floor(r() * WEAP.length)]; return { n: w[2], k: w[0], text: 'Derrota a ' + w[2] + ' enemigos con ' + w[1] }; }, on: { kill: (d, m) => (d.wid === m.k ? 1 : 0) } },
   { id: 'perfect', make: () => ({ n: 2, text: 'Supera 2 oleadas sin recibir daño' }), on: { wave: (d) => (d.perfect ? 1 : 0) } },
   { id: 'elites', make: () => ({ n: 3, text: 'Derrota a 3 enemigos élite' }), on: { kill: (d) => (d.e.elite ? 1 : 0) } },
+  { id: 'mini', make: () => ({ n: 1, text: 'Derrota a un mini jefe' }), on: { mini: () => 1 } },
+  { id: 'pulse', make: () => ({ n: 4, text: 'Usa el PULSO 4 veces' }), on: { pulse: () => 1 } },
 ];
 const BY = Object.fromEntries(POOL.map((p) => [p.id, p]));
 export const today = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -37,7 +39,7 @@ export class Missions {
   }
   save() { try { localStorage.setItem(KEY, JSON.stringify({ day: this.day, list: this.list, allDone: this.allDone })); } catch (e) { /* sin almacenamiento */ } }
   get count() { return this.list.filter((m) => m.done).length; }
-  // eventos del juego: kill {e, info, wid} · crit · combo {mult} · wave {n, perfect} · car
+  // eventos del juego: kill {e, info, wid} · crit · combo {mult} · wave {n, perfect} · car · mini · pulse
   ev(type, d = {}) {
     const G = this.G; if (G.demo) return; if (this.day !== today()) this.load();      // cambió el día a media partida
     let changed = false;

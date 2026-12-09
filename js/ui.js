@@ -44,7 +44,7 @@ export class UI {
     this.vr.damageFrom(ang, warn ? 0.6 : k * 0.85, warn);
   }
   // destello suave de pantalla (cambio de fase, eventos). Nunca sacude la cámara.
-  flash(css = '#ffffff', a = 0.3) { const f = this.el.flash; f.style.setProperty('--fc', css); f.style.setProperty('--fa', a); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); this.vr.flash(css, a); }
+  flash(css = '#ffffff', a = 0.3) { if (this.G.settings.calm) a *= 0.25; const f = this.el.flash; f.style.setProperty('--fc', css); f.style.setProperty('--fa', a); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); this.vr.flash(css, a); }
   achievement(a) { this.achQ.push(a); }
   // entrada de un jefe: tarjeta con su nombre (PC, con franjas de cine), cámara lenta breve y aviso por voz; en VR la cámara no se mueve
   bossIntro(boss) {
@@ -178,6 +178,7 @@ export class UI {
       $('hHp').style.width = (clamp(P.hp / P.hpMax, 0, 1) * 100).toFixed(1) + '%'; $('hSh').style.width = (clamp(P.shield / P.shieldMax, 0, 1) * 100).toFixed(1) + '%';
       set('hp', $('hHpTxt'), Math.ceil(P.hp) + '|' + Math.ceil(P.shield), (e) => { e.textContent = Math.ceil(P.hp) + (P.shield > 0 ? ' +' + Math.ceil(P.shield) : ''); e.parentElement.classList.toggle('low', P.hp < 30); });
       $('hEn').style.width = P.energy.toFixed(0) + '%'; $('hEn').style.opacity = P.slow ? 1 : 0.75;
+      $('hPulse').style.width = (P.pulse || 0).toFixed(0) + '%'; set('pr', $('hPulseBox'), P.pulse >= 100, (e, v) => e.classList.toggle('ready', v));
       const Wp = G.weapons;
       for (const [id, w] of [['hHeatL', 0], ['hHeatR', 1]]) { const g = Wp.w[w], el = $(id); el.style.width = clamp(g.heat, 0, 100) + '%'; el.style.backgroundSize = (10000 / Math.max(10, g.heat)) + '% 100%'; el.style.filter = g.lock > 0 ? 'hue-rotate(0deg) brightness(1.4)' : 'none'; }
       for (const [id, w, sd] of [['hGunL', 0, 'IZQ.'], ['hGunR', 1, 'DER.']]) { const g = Wp.w[w], W = WBY[g.wid], a = W.ammoMax ? ' · ' + Wp.ammo[g.wid] : ''; set('gun' + w, $(id), W.short + ' ' + sd + a + (g.lock > 0 ? ' · ¡CALOR!' : ''), (e, v) => (e.textContent = v)); }
@@ -186,12 +187,12 @@ export class UI {
       set('wbar', $('wbar'), wk, (e) => { e.innerHTML = ''; WEAPONS.forEach((W, k) => { const d = document.createElement('div'), un = Wp.unlocked.has(W.id); d.className = (Wp.w[1].wid === W.id ? 'on' : '') + (un ? '' : ' lock'); if (W.color) d.style.setProperty('--wc', 'rgb(' + W.color.map((v) => Math.round(v * 255)).join(',') + ')'); d.innerHTML = '<kbd></kbd><span></span><small></small>'; d.children[0].textContent = k + 1; d.children[1].textContent = W.short; d.children[2].textContent = !un ? 'oleada ' + W.unlock : W.ammoMax ? Wp.ammo[W.id] + ' / ' + W.ammoMax : '∞'; e.appendChild(d); }); });
       const ev = G.events.cur, et = ev === 'blitz' ? 'RELÁMPAGO · ' + Math.ceil(G.events.blitzT) + ' s' : ev ? G.events.name() : G.endless && G.wave > 20 ? 'INFINITO · PUNTOS ×' + G.scoreMultE.toFixed(1) : '';
       set('ev', $('evTag'), et, (e, v) => { e.textContent = v; e.classList.toggle('hidden', !v); });
-      const I = G.input; set('kDash', $('kDash'), I.label('dash'), (e, v) => (e.textContent = v)); set('kSlow', $('kSlow'), I.label('slowmo'), (e, v) => (e.textContent = v));
+      const I = G.input; set('kDash', $('kDash'), I.label('dash'), (e, v) => (e.textContent = v)); set('kSlow', $('kSlow'), I.label('slowmo'), (e, v) => (e.textContent = v)); set('kPulse', $('kPulse'), I.padActive ? 'R3' : I.label('pulse'), (e, v) => (e.textContent = v));
       $('hDash').style.width = (100 - clamp(P.dashCd / (CFG.DASH_CD * P.dashCdMult), 0, 1) * 100).toFixed(0) + '%';
       E.vig.style.opacity = clamp(G.fx.hurt * 0.95 + (P.hp < 30 && P.alive ? 0.22 + 0.12 * Math.sin(this.t * 6) : 0), 0, 1);
       if (this.boss) {
-        const b = this.boss, f = clamp(b.hp / b.maxHp, 0, 1), ph = b.phase || 1; this.segs.forEach((s, i) => { s.style.width = (clamp((f - i / 3) * 3, 0, 1) * 100).toFixed(1) + '%'; });
-        if (L.bph !== ph) { L.bph = ph; E.bbPhase.textContent = 'FASE ' + ph; E.bossBar.style.setProperty('--pc', PHASE_COLORS[ph] || b.accent || '#b06bff'); E.bossBar.dataset.ph = ph; }
+        const b = this.boss, f = clamp(b.hp / b.maxHp, 0, 1), ph = (b.mini ? b.mphase : b.phase) || 1; this.segs.forEach((s, i) => { s.style.width = (clamp((f - i / 3) * 3, 0, 1) * 100).toFixed(1) + '%'; });
+        if (L.bph !== ph) { L.bph = ph; E.bbPhase.textContent = b.phaseLabel || 'FASE ' + ph; E.bossBar.style.setProperty('--pc', PHASE_COLORS[ph] || b.accent || '#b06bff'); E.bossBar.dataset.ph = ph; }
         const pp = b.pips() || []; [...E.bbSh.children].forEach((c, i) => c.classList.toggle('off', !pp[i]));
       }
       if ((this.radarT -= rdt) <= 0) { this.radarT = 0.08; const c = this.rctx; c.clearRect(0, 0, 176, 176); drawRadar(c, 88, 88, 82, G, this.t); }

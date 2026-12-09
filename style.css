@@ -78,7 +78,7 @@ body.pad .mbtn:focus, body.pad .ucard:focus, body.pad #cover button:focus, body.
 .ardesc { flex: 1 1 260px; color: #a9bad6; font-size: 13px; line-height: 1.3; min-height: 1.3em; }
 .ini { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; letter-spacing: .14em; color: var(--dim); }
 .ini input { font-size: 15px; padding: 7px 8px; }
-.ctops { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.ctops { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; }
 .ctop h3 { margin: 0 0 6px; }
 .ctop p { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; margin: 3px 0; font-size: 14px; color: #c2d2ee; }
 .ctop p b { color: #fff; } .ctop p span { color: #ffe36a; font-weight: 800; font-variant-numeric: tabular-nums; } .ctop p em { font-style: normal; color: var(--dim); font-size: 12px; }
@@ -162,6 +162,10 @@ body.pad .mbtn:focus, body.pad .ucard:focus, body.pad #cover button:focus, body.
 .bar { height: 7px; border-radius: 4px; background: rgba(255, 255, 255, .14); overflow: hidden; }
 .bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #9d6bff, #e0a8ff); }
 .mini .bar i#hDash { background: linear-gradient(90deg, #38d4ff, #b9f1ff); }
+.mini .bar i#hPulse { background: linear-gradient(90deg, #2a8cff, #8fe9ff); transition: width .15s; }
+.mini.pulse.ready span { color: #8fe9ff; }
+.mini.pulse.ready .bar { box-shadow: 0 0 10px #38d4ff; animation: pulse .5s infinite alternate; }
+.mini.pulse.ready .bar i#hPulse { background: linear-gradient(90deg, #8fe9ff, #ffffff); }
 .bar.heat i { background: linear-gradient(90deg, #38d4ff, #ffe36a, #ff3d4a); background-size: 200% 100%; background-position: 0 0; }
 #hudBR { position: absolute; right: 22px; bottom: 22px; width: min(230px, 30vw); display: flex; flex-direction: column; gap: 9px; }
 #radar { position: absolute; right: 22px; top: 100px; width: 128px; height: 128px; opacity: .92; }

@@ -20,7 +20,7 @@ export function wrapText(c, text, x, y, maxW, lineH, align = 'left') {
 }
 
 // Radar circular: el jugador al centro, "arriba" = hacia donde mira. Enemigos como puntos de color.
-const RC = { medusa: '#8dff3a', mine: '#ff9a3a', brute: '#ff7a1a', turret: '#ff4fa0', boss: '#b58cff', leaper: '#d46bff', guardian: '#4fb6ff', sniper: '#ff3a3a', medic: '#6dffb0', artillery: '#ffc13a' };
+const RC = { medusa: '#8dff3a', mine: '#ff9a3a', brute: '#ff7a1a', turret: '#ff4fa0', boss: '#b58cff', leaper: '#d46bff', guardian: '#4fb6ff', sniper: '#ff3a3a', medic: '#6dffb0', artillery: '#ffc13a', swarm: '#ff5a7a', phantom: '#8cf4ff', thief: '#ffe14a' };
 export function drawRadar(c, cx, cy, rad, G, t) {
   const RANGE = 56, s = rad / RANGE;
   c.save(); c.beginPath(); c.arc(cx, cy, rad, 0, Math.PI * 2); c.clip();
@@ -37,8 +37,8 @@ export function drawRadar(c, cx, cy, rad, G, t) {
   if (G.pickups) for (const it of G.pickups.items) { if (it.kind === 'scrap') continue; const [px, py] = P(it.x, it.z); c.fillStyle = it.kind === 'health' ? '#5dffa0' : it.kind === 'shield' ? '#7aa2ff' : it.kind === 'coolant' ? '#7fe9ff' : '#cf8dff'; c.fillRect(px - 2, py - 2, 4, 4); }
   // enemigos
   for (const e of G.enemies.list) {
-    if (e.dead) continue; const [px, py] = P(e.group.position.x, e.group.position.z), r = e.type === 'boss' ? 6 : (e.type === 'brute' || e.type === 'guardian' || e.type === 'artillery') ? 4.5 : 3.2;
-    c.fillStyle = RC[e.type] || '#f55'; c.beginPath(); if (e.type === 'turret' || e.type === 'artillery') c.rect(px - r, py - r, r * 2, r * 2); else if (e.type === 'sniper' || e.type === 'leaper') { c.moveTo(px, py - r - 1); c.lineTo(px + r + 1, py + r); c.lineTo(px - r - 1, py + r); c.closePath(); } else if (e.type === 'medic') { c.rect(px - 1.6, py - r, 3.2, r * 2); c.rect(px - r, py - 1.6, r * 2, 3.2); } else c.arc(px, py, r, 0, 7); c.fill();
+    if (e.dead || (e.phased && !e.marked)) continue; const [px, py] = P(e.group.position.x, e.group.position.z), r = e.type === 'boss' ? 6 : e.mini ? 5.2 : (e.type === 'brute' || e.type === 'guardian' || e.type === 'artillery') ? 4.5 : 3.2;   // el FANTASMA en fase no sale en el radar
+    c.fillStyle = e.mini ? '#ffd23a' : RC[e.type] || '#f55'; c.beginPath(); if (e.type === 'turret' || e.type === 'artillery') c.rect(px - r, py - r, r * 2, r * 2); else if (e.type === 'sniper' || e.type === 'leaper') { c.moveTo(px, py - r - 1); c.lineTo(px + r + 1, py + r); c.lineTo(px - r - 1, py + r); c.closePath(); } else if (e.type === 'medic') { c.rect(px - 1.6, py - r, 3.2, r * 2); c.rect(px - r, py - 1.6, r * 2, 3.2); } else c.arc(px, py, r, 0, 7); c.fill();
     if (e.marked) { const k = (t * 1.8) % 1; c.strokeStyle = 'rgba(255,225,90,' + (1 - k).toFixed(2) + ')'; c.lineWidth = 2; c.beginPath(); c.arc(px, py, r + 3 + k * 9, 0, 7); c.stroke(); }
   }
   // jugador (triángulo)
