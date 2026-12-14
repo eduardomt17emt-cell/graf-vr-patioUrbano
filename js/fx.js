@@ -93,7 +93,7 @@ export class FX {
     this.streaks = new Streaks(1800, { renderOrder: 17 }); scene.add(this.streaks.mesh);
 
     this.bm = [];                                                      // rayos/columnas de luz temporales (se dibujan como estelas)
-    this.debris = new Debris(scene, 96);
+    this.debris = new Debris(scene, 192);
 
     // ondas de choque sobre el piso
     this.shocks = []; for (let i = 0; i < 6; i++) {

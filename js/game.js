@@ -59,7 +59,7 @@ export function createGame(base) {
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (e) { /* sin almacenamiento */ }
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);   // en Windows el ratón no tiene la aceleración del trackpad de Mac: sensibilidad base mayor
   const DEF = { sens: isMac ? 0.0022 : 0.0042, sensY: 0, invertY: false, smoothTurn: true, turnSpeed: 120, snapDeg: 30, volume: 0.9, music: 0.55, sfx: 1, haptics: 1, fps: false,
-    vignette: 'suave', stance: 'pie', heightOff: 0, lefty: false, initials: 'JUG', keys: {}, padSens: 1, musicMode: 'dinamica', voice: true, autoGfx: true, calm: false, touchSens: 1, aimAssist: true, holsters: true, teleport: false, mods: [], skinW: 'std', skinG: 'clasico' };
+    vignette: 'suave', stance: 'pie', heightOff: 0, lefty: false, initials: 'JUG', keys: {}, padSens: 1, musicMode: 'dinamica', voice: true, autoGfx: true, calm: false, touchSens: 1, aimAssist: true, holsters: true, teleport: false, mods: [], skinW: 'std', skinG: 'clasico', impact: 'fuerte' };
   if (saved.turnPref) saved.smoothTurn = saved.turnPref === 'smooth';                                    // ajustes de versiones anteriores
   // gráficos (no se guardan: siempre abre en ALTA): resolución, sombras, partículas, clima y reflejos
   const GFX_ALTA = { quality: 'alta', res: 1, shadows: 'alta', particles: 'high', weather: true, reflections: true, vrScale: CFG.VR_SCALE };
@@ -114,7 +114,7 @@ export function createGame(base) {
   G.toggleFps = () => { G.settings.fps = !G.settings.fps; saveSettings(); G.ui.refresh(); };
 
   /* ───── partida ───── */
-  const prepare = () => { G.tutorial.stop(); G.enemies.clearAll(); G.bolts.clear(); G.pickups.clear(); G.physics.reset(); G.destruct.reset(); G.fx.debris.clear(); G.events.reset(); G.defenses.reset(); G.atmos.clearWeather(); G.timeScale = 1; G.time = 0; G.cine = 0; G.fx.hurt = 0; G.fx.shakeAmt = 0; G.ui.hideMenu(); G.ui.bossBar(false); };
+  const prepare = () => { G.tutorial.stop(); G.enemies.clearAll(); G.bolts.clear(); G.pickups.clear(); G.physics.reset(); G.destruct.reset(); G.fx.debris.clear(); G.events.reset(); G.defenses.reset(); G.atmos.clearWeather(); G.timeScale = 1; G.hitstop = 0; G.time = 0; G.cine = 0; G.fx.hurt = 0; G.fx.shakeAmt = 0; G.ui.hideMenu(); G.ui.bossBar(false); };
   // arranca una partida: desde la oleada 1, desde un punto guardado (continuar) o con una preparación (demostración)
   function beginRun({ wave = 1, picks = [], endless = false, demo = false, cp = null, tutorial = false, boss = null, mini = null, rush = false, weekly = false } = {}) {
     prepare(); G.player.reset(); G.weapons.resetUpgrades(); G.abilities.reset(); G.score.reset(); G.upgrades = {}; G.picks = []; G.enemies.resetCounters(); G._shown = null;
@@ -231,6 +231,7 @@ export function createGame(base) {
     if (!vrOn()) a.push({ label: 'CONTROLES Y MANDO…', onClick: () => G.ui.push(controlsMenu()) });
     a.push({ label: () => 'GRÁFICOS…  ' + ({ alta: 'ALTA', baja: 'BAJA', personal: 'PERSONAL' }[S.quality]), onClick: () => G.ui.push(gfxMenu()) });
     a.push({ label: () => 'Reducir destellos  ' + (S.calm ? 'SÍ' : 'NO'), onClick: () => { S.calm = !S.calm; saveSettings(); G.ui.toast(S.calm ? 'DESTELLOS REDUCIDOS' : 'DESTELLOS NORMALES', 1.6, S.calm ? 'Menos fogonazos, relámpagos tenues y sin parpadeos' : ''); } });
+    a.push({ label: () => 'Impacto de golpes  ' + (S.impact === 'suave' ? 'SUAVE' : 'FUERTE'), onClick: () => { S.impact = S.impact === 'suave' ? 'fuerte' : 'suave'; saveSettings(); G.ui.toast(S.impact === 'suave' ? 'IMPACTO SUAVE' : 'IMPACTO FUERTE', 1.6, S.impact === 'suave' ? 'Sin micro pausa en críticos, menos empuje y menos piezas' : 'Tambaleo, empuje, micro pausa en críticos y piezas al morir'); } });
     a.push({ label: () => 'Medidor de FPS  ' + (S.fps ? 'SÍ' : 'NO') + (vrOn() ? '' : '  (F3)'), onClick: () => G.toggleFps() });
     a.push({ label: () => 'Iniciales  ' + S.initials, onClick: () => G.ui.push(initialsMenu()) });
     if (vrOn()) a.push({ label: 'COMODIDAD VR…', onClick: () => G.ui.push(comfortMenu()) });
@@ -535,11 +536,14 @@ export function createGame(base) {
   }
 
   /* ───── un paso de lógica (sin dibujar) ───── */
+  let hsCd = 0; G.hitstop = 0;
+  G.hitStop = (t) => { if (G.settings.impact === 'suave' || G.demoFast || G.state !== 'playing' || G.cine > 0 || hsCd > 0) return; if (renderer.xr.isPresenting) t *= 0.7; G.hitstop = Math.max(G.hitstop, t); hsCd = 0.25; };
   G.tick = (rdt) => {
     G.rtime += rdt; const vr = renderer.xr.isPresenting; G.head.setFromMatrixPosition(camera.matrixWorld);
     const s = G.input.poll(rdt), playing = G.state === 'playing', live = playing || G.state === 'dying';
     if (G.cine > 0) { G.cine -= rdt; if (G.cine <= 0 && G.state !== 'dying') G.timeScale = G.player.slow ? 0.38 : 1; }          // cámara lenta al caer el jefe
-    const gdt = live ? rdt * G.timeScale : 0; if (live) G.time += gdt;
+    if (hsCd > 0) hsCd -= rdt; const hs = G.hitstop > 0; if (hs) G.hitstop -= rdt;                // micro pausa de un golpe crítico (el mundo casi se detiene unos milisegundos)
+    const gdt = live ? rdt * G.timeScale * (hs ? 0.05 : 1) : 0; if (live) G.time += gdt;
     if (s.pause) {                                                                                  // Esc / P / botón de pausa: en un submenú, regresa
       if (G.ui.menuOpen && G.ui.stack.length) G.ui.back();
       else if (playing) G.pause(); else if (G.state === 'paused' && G.rtime - pausedAt > 0.4) G.resume(); else if (G.ui.menu && G.ui.menu.back) G.ui.back();

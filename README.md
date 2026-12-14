@@ -16,7 +16,7 @@ Docente: M.T.I. Luis Alejandro Santana Valadez.
 
 La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges una de **4 arenas** (Patio, Azotea, Estacionamiento o Tianguis nocturno) y con **un arma en cada mano** debes sobrevivir a **20 oleadas**: usa el entorno (agarra y lanza pelotas, cajas y barriles explosivos, revienta autos y vidrios), esquiva, ralentiza el tiempo, suelta el **PULSO** y derrota a **4 mini jefes** y **8 jefes distintos**. Las armas nuevas se desbloquean por oleada y se mejoran en el **taller**. Al ganar puedes seguir en **modo infinito**; también hay un modo **JEFES SEGUIDOS** contra el reloj.
 
-> **Versión 4.5.0.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 4.5](#novedades-versión-45), [Novedades 4.4](#novedades-versión-44), [Novedades 4.3](#novedades-versión-43), [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
+> **Versión 4.6.0.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 4.6](#novedades-versión-46), [Novedades 4.5](#novedades-versión-45), [Novedades 4.4](#novedades-versión-44), [Novedades 4.3](#novedades-versión-43), [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
 
 - **12 tipos de enemigos** que van apareciendo conforme avanzan las oleadas:
 
@@ -208,6 +208,14 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 | Visión y 2 controles de mando | Visión estéreo WebXR (`immersive-vr`, piso local), locomoción por palanca, giro suave o por pasos, un arma por mano, agarre y lanzamiento, vibración distinta por arma |
 | Portada web | Título, instrucciones e integrantes en `index.html` |
 | Estructura `assets` y peso | Ver árbol anterior (≈ 10.2 MB) |
+
+## Novedades (versión 4.6)
+
+### Golpes con más impacto
+- **Tambaleo y empuje:** cada golpe inclina a la máquina hacia atrás o de lado y se tambalea un instante antes de recuperarse. Los golpes fuertes (espada, objetos lanzados, explosiones, el PULSO) la empujan y la frenan un momento. Las máquinas grandes (Coloso, Guardián, Mortero) se mueven mucho menos, las torretas solo se tambalean y los jefes conservan sus propias reacciones. El fuego y el ácido no empujan.
+- **Micro pausa en golpes críticos:** al acertar en un punto débil el juego se detiene unas centésimas de segundo (más larga si es el golpe final) y el control vibra más fuerte. Hay un tiempo mínimo entre pausas para que las armas rápidas no traben la partida; en VR la pausa es más corta.
+- **Piezas que salen volando:** al morir, cada máquina suelta placas de su color con los bordes al rojo vivo, lanzadas hacia donde iba el golpe; las medusas y el fantasma sueltan gotas de plasma. Un remate a la cabeza la lanza por los aires.
+- En *AJUSTES* está **Impacto de golpes: FUERTE / SUAVE**. SUAVE quita la micro pausa y reduce el empuje, el tambaleo y las piezas, para quien se marea o prefiere menos movimiento.
 
 ## Novedades (versión 4.5)
 

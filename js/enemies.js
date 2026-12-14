@@ -331,6 +331,15 @@ class Orb {
 
 /* ───────────── Administrador ───────────── */
 const BIG = new Set(['brute', 'turret', 'guardian', 'artillery', 'boss']);
+// IMPACTO: color de las piezas que salen volando al morir (m = metal, h = brillo de los bordes; p = plasma en vez de metal)
+const GIB = {
+  medusa: { m: [0.55, 1, 0.3], p: 1 }, phantom: { m: [0.55, 0.95, 1], p: 1 },
+  mine: { m: [0.26, 0.25, 0.28], h: [1, 0.35, 0.15] }, turret: { m: [0.36, 0.37, 0.4], h: [1, 0.6, 0.25] }, brute: { m: [0.3, 0.33, 0.38], h: [0.4, 0.7, 1] },
+  leaper: { m: [0.3, 0.28, 0.35], h: [0.85, 0.35, 1] }, medic: { m: [0.78, 0.8, 0.84], h: [0.4, 1, 0.7] }, guardian: { m: [0.3, 0.35, 0.45], h: [0.35, 0.7, 1] },
+  sniper: { m: [0.28, 0.28, 0.3], h: [1, 0.25, 0.2] }, artillery: { m: [0.35, 0.33, 0.28], h: [1, 0.7, 0.25] }, swarm: { m: [0.3, 0.3, 0.35], h: [1, 0.35, 0.5] },
+  thief: { m: [0.3, 0.3, 0.32], h: [1, 0.85, 0.25] },
+};
+const NOKB = new Set(['turret', 'artillery', 'boss', 'swarm']);                 // no se mueven de su sitio: solo se tambalean
 export class Enemies {
   constructor(G) {
     this.G = G; this.list = []; this.orbs = []; this.mat = G.world.palMat;
@@ -381,6 +390,9 @@ export class Enemies {
     const md = G.mods;
     if (md && md.has('armored')) e.maxHp = e.hp = Math.round(e.maxHp * (type === 'boss' ? 1.3 : 1.6));        // modificador BLINDADOS
     if (md && md.has('bighead') && type !== 'boss') this.bigHead(e);                                         // modificador CABEZONES
+    if (type !== 'boss' && type !== 'swarm') {                                                         // IMPACTO: el cuerpo cuelga de un pivote que se inclina al recibir golpes
+      const L = new THREE.Group(); L.name = 'lean'; while (e.group.children.length) L.add(e.group.children[0]); e.group.add(L); e.lean = L; e._lv = { x: 0, z: 0 }; e._kb = { x: 0, z: 0 }; e._stag = 0;
+    }
     e.group.traverse((o) => { if (o.isMesh) o.userData.mat = o.material === this.mat ? this.mat : o.material; });
     G.scene.add(e.group); this.list.push(e);
     if (opts.at) {                                                                                    // aparece en un punto (cápsulas, crías de jefes): su recorrido de entrada también
@@ -467,6 +479,50 @@ export class Enemies {
     }
   }
 
+  // IMPACTO: cada golpe inclina al robot hacia atrás (y de lado) con un resorte que lo hace tambalearse, lo empuja y, si es fuerte, lo frena un instante
+  impact(e, dmg, point, info, crit) {
+    if (!e.lean) return; const G = this.G, kd = info.kind;
+    if (kd === 'flame' || kd === 'burn' || kd === 'acid' || kd === 'chain' || kd === 'web') return;          // el daño continuo no empuja
+    const heavy = !!(info.melee || kd === 'prop' || kd === 'explosion' || info.burst || info.pulse);
+    let s = clamp(dmg / Math.max(1, e.maxHp) * 3.5, 0.12, 1); if (heavy) s = Math.max(s, 0.6) * 1.4; if (crit) s *= 1.25;
+    s *= (BIG.has(e.type) ? 0.35 : e.mini ? 0.5 : 1) * (G.settings.impact === 'suave' ? 0.5 : 1);
+    let dx, dz; if (info.dir) { dx = info.dir.x; dz = info.dir.z; } else { const c = e.center(_t); dx = c.x - G.head.x; dz = c.z - G.head.z; }
+    const l = Math.hypot(dx, dz); if (l < 1e-4) return; dx /= l; dz /= l;
+    const ry = e.group.rotation.y, cr = Math.cos(ry), sr = Math.sin(ry), lx = dx * cr - dz * sr, lz = dx * sr + dz * cr;    // dirección del golpe vista desde el robot
+    e._lv.x += lz * s * 7; e._lv.z -= lx * s * 7;
+    if (!NOKB.has(e.type) && !e.stunImmune) { const k = s * (heavy ? 7 : 3.2), kb = e._kb; kb.x += dx * k; kb.z += dz * k; const m = Math.hypot(kb.x, kb.z); if (m > 7) { kb.x *= 7 / m; kb.z *= 7 / m; } }
+    if (s > 0.45 && !e.mini) e._stag = Math.max(e._stag, 0.12 + 0.2 * s);
+  }
+  impactStep(e, dt) {
+    if (dt <= 0) return; const L = e.lean, v = e._lv, kb = e._kb;
+    v.x += (-95 * L.rotation.x - 10 * v.x) * dt; v.z += (-95 * L.rotation.z - 10 * v.z) * dt;                 // resorte amortiguado: oscila un poco y vuelve
+    L.rotation.x = clamp(L.rotation.x + v.x * dt, -0.5, 0.5); L.rotation.z = clamp(L.rotation.z + v.z * dt, -0.5, 0.5);
+    if (kb.x || kb.z) {
+      const P = e.group.position, p = { x: P.x + kb.x * dt, z: P.z + kb.z * dt }; this.G.world.resolve(p, Math.min(e.radius || 0.5, 1.2)); P.x = p.x; P.z = p.z;
+      const f = Math.exp(-7 * dt); kb.x *= f; kb.z *= f; if (Math.abs(kb.x) + Math.abs(kb.z) < 0.03) kb.x = kb.z = 0;
+    }
+  }
+  // piezas que salen volando al morir, del color de cada máquina y hacia donde iba el golpe; un remate a la cabeza la lanza por los aires
+  gibs(e, p, info) {
+    const G = this.G, D = G.fx.debris, g = GIB[e.type] || {}, plasma = !!g.p, sc = Math.min(2.4, (e.group.scale.x || 1) * (e.mini ? 1.25 : 1)), big = BIG.has(e.type);
+    const n = Math.max(2, Math.round((e.type === 'swarm' ? 3 : big ? 11 : 7) * (G.fxK || 1) * (G.settings.impact === 'suave' ? 0.6 : 1)));
+    const m = g.m || [0.32, 0.33, 0.36], h = g.h || e.gateColor || [1, 0.6, 0.25], hot = [Math.min(2.2, h[0] * 1.7), Math.min(2.2, h[1] * 1.7), Math.min(2.2, h[2] * 1.7)];
+    let dx = 0, dz = 0, push = 0; const d = info.dir;
+    if (d) { const l = Math.hypot(d.x, d.z) || 1; dx = d.x / l; dz = d.z / l; push = info.melee || info.kind === 'prop' || info.burst ? 6 : 3.5; }
+    for (let i = 0; i < n; i++) {
+      const a = R.range(0, TAU), sp = R.range(1.5, 4.5), up = R.range(2.5, 6.5), sz = R.range(0.08, 0.2) * (0.75 + sc * 0.35) * (i === 0 ? 1.6 : 1), q = R.range(0.6, 1.3);
+      const x = p.x + R.range(-0.3, 0.3) * sc, y = Math.max(0.2, p.y + R.range(-0.2, 0.4) * sc), z = p.z + R.range(-0.3, 0.3) * sc, vx = Math.cos(a) * sp + dx * push * q, vz = Math.sin(a) * sp + dz * push * q;
+      if (plasma) D.emit(x, y, z, vx * 0.8, up * 0.8, vz * 0.8, sz * 0.7, [m[0] * 2, m[1] * 2, m[2] * 2], [m[0] * 0.25, m[1] * 0.25, m[2] * 0.25], R.range(0.7, 1.2), 1.0);
+      else D.emit(x, y, z, vx, up, vz, sz, hot, m, R.range(1.6, 2.6), 0.35);
+    }
+    const head = info.weak || info.zone === 'head' || info.zone === 'core' || info.zone === 'lente' || info.zone === 'ojo';
+    if (head && !plasma && e.type !== 'swarm') {
+      let hs = null; for (const s of e.sph) if (s.zone === 'head' && (!hs || s.c.y > hs.c.y)) hs = s; const c = hs ? hs.c : _t.set(p.x, p.y + 0.4 * sc, p.z), r = hs ? Math.max(0.12, Math.min(0.45, hs.r * 0.8)) : 0.22 * sc;
+      D.emit(c.x, c.y, c.z, dx * 4.5 + R.range(-1, 1), R.range(7, 9.5), dz * 4.5 + R.range(-1, 1), r, hot, [m[0] * 1.1, m[1] * 1.1, m[2] * 1.1], 2.8, 0.6);
+      G.fx.sparks(c, 10, { speed: 5, color: h, size: 0.06, life: 0.5, grav: 6 });
+    }
+  }
+
   // enemigo vivo más cercano a un punto (para rayos en cadena, pulsos, compañero...)
   nearest(p, maxD = 20, filter = null, los = false) {
     let best = null, bd = maxD; const c = _t;
@@ -516,6 +572,9 @@ export class Enemies {
       G.ui.hitMarker(false, crit);
     } else if (info.kind === 'prop') { G.fx.sparks(point, 12, { speed: 5, color: [1, 0.7, 0.3], life: 0.4, size: 0.06 }); G.fx.popup(Math.round(dmg) + '', _t.copy(point).add(_s.set(0, 0.3, 0)), '#ffb86a', 0.9); G.ui.hitMarker(false); }
     else if (info.kind === 'ability') { G.fx.popup(Math.round(dmg) + '', _t.copy(point).add(_s.set(0, 0.3, 0)), info.color || '#8fe9ff', 0.7); }
+    if (crit && info.kind === 'bullet') { G.input.haptic(info.hand === undefined ? 1 : info.hand, 0.55, 45); if (G.hitStop) G.hitStop(e.hp <= 0 ? 0.075 : info.melee || dmg >= e.maxHp * 0.2 ? 0.055 : 0.04); }   // micro pausa en golpes críticos
+    else if (info.melee && G.hitStop) G.hitStop(0.035);
+    if (e.hp > 0) this.impact(e, dmg, point, info, crit);
     if (e.hp <= 0) { if (e.preDeath && e.preDeath()) e.hp = Math.max(1, e.hp); else this.kill(e, info, point); }          // preDeath: el Fénix se vuelve huevo en vez de morir
     else if (e.type === 'boss') G.ui.bossBar(true, e);
   }
@@ -533,6 +592,7 @@ export class Enemies {
     else G.fx.explosion(p, e.type === 'mine' ? 0.9 : 1.5, { shake: big ? 0.35 : 0.12 });
     G.audio.play(big ? 'boom' : 'kill', { pos: p, vol: 1 }); if (e.deathFx && !big) G.audio.play('shatter', { pos: p, vol: 0.6 });
     if (!e.deathFx && e.type !== 'boss') G.fx.sparks(p, big ? 36 : 20, { speed: 7, color: [1, 0.6, 0.25], size: 0.08, life: 0.9, grav: 9 });
+    if (e.type !== 'boss') this.gibs(e, p, info || {});
     this.kills++; this.killsByType[e.type] = (this.killsByType[e.type] || 0) + 1;
     const head = !!(info && (info.weak || info.zone === 'head' || info.zone === 'core' || info.zone === 'lente' || info.zone === 'ojo'));
     if (info && info.kind !== 'chain') { G.stats.kill(e, info.wid); G.progress.onKill(e, info, info.wid); } if (e.type === 'boss') G.stats.bossDown(e);
@@ -617,7 +677,9 @@ export class Enemies {
       const P = e.group.position, px = P.x, py = P.y, pz = P.z; G.srcE = e;
       if (e.burn > 0) { e.burn -= gdt; this.damageDot(e, e.burnDps * gdt); if (e.dead) continue; if (Math.random() < gdt * 14) { const c = e.center(_t); G.fx.add.emit(c.x + R.range(-0.4, 0.4) * e.radius, c.y + R.range(-0.2, 0.5) * e.radius, c.z + R.range(-0.4, 0.4) * e.radius, 0, 1.4, 0, 0.5, 0.14, 0.02, 1, 0.45, 0.1, 0.8, -0.4, 1, 1); } }
       const k = (e.elite === 'swift' ? 1.4 : 1) * (G.mods && G.mods.has('fast') ? 1.35 : 1);                                                          // élite VELOZ: todo más rápido
-      if (e.stun > 0 && e.type !== 'brute' && !e.stunImmune) { e.stun -= gdt; e.update(0); } else e.update(gdt * k);
+      const sk = e._stag > 0 ? 0.3 : 1; if (e._stag > 0) e._stag -= gdt;                                    // tambaleo: un golpe fuerte lo frena un instante
+      if (e.stun > 0 && e.type !== 'brute' && !e.stunImmune) { e.stun -= gdt; e.update(0); } else e.update(gdt * k * sk);
+      if (e.lean && !e.dead) this.impactStep(e, gdt);
       if (e.elite === 'regen' && !e.dead && e.hp < e.maxHp && e.age - (e.lastHit || -9) > (e.type === 'boss' ? 3 : 1.6)) { e.hp = Math.min(e.maxHp, e.hp + e.maxHp * (e.type === 'boss' ? 0.008 : 0.04) * gdt); /* un jefe élite regenera más lento: se esconde, vuela o se entierra */ if (Math.random() < gdt * 10) { const c = e.center(_t); G.fx.add.emit(c.x + R.range(-0.5, 0.5), c.y, c.z + R.range(-0.5, 0.5), 0, 1.2, 0, 0.6, 0.12, 0.02, 0.3, 1, 0.5, 0.9, -0.3, 1, 1); } }
       if (e.dead) continue;
       if (gdt > 1e-5 && e.type !== 'boss') { e.idleFx(gdt); this.wearFx(e, gdt); }
