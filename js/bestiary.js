@@ -79,14 +79,18 @@ export class Bestiary {
     return g;
   }
 
+  // otro modelo en el mismo visor (APARIENCIA)
+  preview(obj) {
+    const box = new THREE.Box3().setFromObject(obj), c = box.getCenter(new THREE.Vector3()), m = Math.max(...box.getSize(new THREE.Vector3()).toArray()) || 1; obj.position.sub(c); const wrap = new THREE.Group(); wrap.add(obj); wrap.scale.setScalar(1.5 / m); obj = wrap;
+    if (this.cur) this.pivot.remove(this.cur); this.cur = obj; this.pivot.add(obj); this.scene.overrideMaterial = null; this.mode = 'look'; this.on = true; }
   show(i) {
-    this.i = (i + BEASTS.length) % BEASTS.length; const b = BEASTS[this.i];
+    this.mode = 'beast'; this.i = (i + BEASTS.length) % BEASTS.length; const b = BEASTS[this.i];
     if (this.cur) this.pivot.remove(this.cur); this.cur = this.model(b); if (this.cur) this.pivot.add(this.cur);
     this.scene.overrideMaterial = this.seen.has(b.id) ? null : this.dark; this.ang = -0.6; this.on = true;
   }
   // menú: ficha actual con flechas para pasar de una a otra
   menu(back) {
-    if (!this.on || !this.cur) this.show(this.i);
+    if (!this.on || !this.cur || this.mode !== 'beast') this.show(this.i);
     const E = this.G.enemies; if (E.loadBosses) E.loadBosses().then(() => { if (this.on && !this.cur) { this.show(this.i); this.G.ui.refresh(); } }).catch(() => {});   // los jefes se descargan aparte
     const B = () => BEASTS[this.i], got = () => this.seen.has(B().id);
     const go = (d) => { this.show(this.i + d); this.G.ui.refresh(); };

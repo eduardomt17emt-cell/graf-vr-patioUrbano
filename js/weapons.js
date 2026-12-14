@@ -63,14 +63,33 @@ function gloveGeometry() {
   return mergeGeometries(P, false);
 }
 
+// APARIENCIA: colores de las armas y de los guantes; cada uno (menos el primero) se desbloquea con un logro
+export const SKINS_W = [
+  { id: 'std', name: 'ESTÁNDAR', tint: [1, 1, 1] },
+  { id: 'sigilo', name: 'SIGILO', tint: [0.4, 0.44, 0.52], need: 'k100' },
+  { id: 'jade', name: 'JADE', tint: [0.62, 1.15, 0.78], need: 'shotgun' },
+  { id: 'magma', name: 'MAGMA', tint: [1.3, 0.58, 0.42], need: 'titan' },
+  { id: 'cromo', name: 'CROMO', tint: [1.38, 1.4, 1.48], need: 'mechanic' },
+  { id: 'oro', name: 'ORO', tint: [1.4, 1.08, 0.42], need: 'win' },
+];
+// guantes: color de cada mano (mira láser, destello del disparo, medidor de calor) y tinte del guante
+export const SKINS_G = [
+  { id: 'clasico', name: 'CLÁSICO', c: [[1.0, 0.36, 0.85], [0.3, 0.92, 1.0]], tint: [1, 1, 1] },
+  { id: 'fuego', name: 'FUEGO', c: [[1.0, 0.42, 0.12], [1.0, 0.82, 0.2]], tint: [1.25, 0.7, 0.5], need: 'combo5' },
+  { id: 'toxico', name: 'TÓXICO', c: [[0.55, 1.0, 0.25], [0.2, 1.0, 0.7]], tint: [0.7, 1.15, 0.7], need: 'elites' },
+  { id: 'hielo', name: 'HIELO', c: [[0.55, 0.8, 1.0], [0.88, 0.96, 1.0]], tint: [0.85, 1.0, 1.3], need: 'k1000' },
+  { id: 'real', name: 'REAL', c: [[1.0, 0.8, 0.25], [0.72, 0.42, 1.0]], tint: [1.3, 1.05, 0.55], need: 'allbosses' },
+];
+
 export class Weapons {
   constructor(G) {
-    this.G = G; const geos = weaponGeometries(), ggeo = gloveGeometry();
+    this.G = G; const geos = weaponGeometries(), ggeo = gloveGeometry(); this.geos = geos; this.ggeo = ggeo;
+    this.wMat = G.world.palMat.clone(); this.gMat = G.world.palMat.clone();                        // materiales propios para poder teñirlos (apariencia)
     this.w = [0, 1].map((i) => {
       const group = new THREE.Group(), meshes = {};
-      for (const id of WIDS) { const m = new THREE.Mesh(geos[id], G.world.palMat); m.castShadow = false; m.visible = id === 'pistol'; group.add(m); meshes[id] = m; }
-      const glove = new THREE.Mesh(ggeo, G.world.palMat); glove.visible = false;
-      const c = COLORS[i];
+      for (const id of WIDS) { const m = new THREE.Mesh(geos[id], this.wMat); m.castShadow = false; m.visible = id === 'pistol'; group.add(m); meshes[id] = m; }
+      const glove = new THREE.Mesh(ggeo, this.gMat); glove.visible = false;
+      const c = COLORS[i].slice();
       const heatMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0], c[1], c[2]), toneMapped: false, fog: false });
       const gauge = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.13), heatMat); gauge.position.set(0, 0.096, -0.05); group.add(gauge);
       const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0.034, -0.26); group.add(muzzle);
@@ -137,6 +156,23 @@ export class Weapons {
   }
   unlockUpTo(n) { for (const W of WEAPONS) if (W.unlock <= n) { this.unlock(W.id, true); this.ammo[W.id] = W.ammoMax || 0; } }
   usable(id) { return this.unlocked.has(id) && (!(WBY[id] && WBY[id].ammoMax) || this.ammo[id] > 0); }
+  // apariencia elegida (si todavía está bloqueada se usa la primera)
+  skinsFor(ach) { return [...SKINS_W.map((s) => s.need === ach && 'armas ' + s.name), ...SKINS_G.map((s) => s.need === ach && 'guantes ' + s.name)].filter(Boolean); }
+  skinOk(s) { return !s.need || !!(this.G.progress && this.G.progress.got[s.need]); }
+  skins() { const S = this.G.settings || {}, w = SKINS_W.find((s) => s.id === S.skinW), g = SKINS_G.find((s) => s.id === S.skinG); return { w: w && this.skinOk(w) ? w : SKINS_W[0], g: g && this.skinOk(g) ? g : SKINS_G[0] }; }
+  applySkin() {
+    const { w, g } = this.skins(); this.wMat.color.setRGB(...w.tint); this.gMat.color.setRGB(...g.tint);
+    this.w.forEach((h, i) => { h.color[0] = g.c[i][0]; h.color[1] = g.c[i][1]; h.color[2] = g.c[i][2]; h.heatMat.color.setRGB(...g.c[i]); });
+  }
+  // modelo para ver la apariencia en el menú: pistola en medio y un guante a cada lado con el color de su mano
+  previewModel() {
+    const g = new THREE.Group(), gun = new THREE.Mesh(this.geos.pistol, this.wMat); gun.rotation.y = Math.PI / 2; gun.scale.setScalar(2.2); g.add(gun);
+    this.w.forEach((h, i) => {
+      const gl = new THREE.Mesh(this.ggeo, this.gMat); gl.scale.setScalar(2.4); gl.position.set(i ? 0.42 : -0.42, -0.05, 0.1); gl.rotation.set(-0.5, i ? -0.5 : 0.5, 0); g.add(gl);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.012, 8, 28), new THREE.MeshBasicMaterial({ color: new THREE.Color(...h.color), toneMapped: false })); ring.position.copy(gl.position); ring.rotation.x = Math.PI / 2; g.add(ring);
+    });
+    return g;
+  }
   setWeapon(w, id) {
     if (w.wid === 'bow' && id !== 'bow') this.endDraw(w); if (id !== 'sword') w.trail.clear();
     w.wid = id; for (const k in w.meshes) w.meshes[k].visible = k === id; const W = WBY[id]; w.muzzle.position.set(...W.muzzle); w.burst = 0; w.ray = 0; w.cd = Math.max(w.cd, 0.12); w.gauge.visible = !!W.heat; w.swingOn = false; w.tipSp = 0; w.fresh = true;

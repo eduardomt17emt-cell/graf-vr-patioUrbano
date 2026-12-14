@@ -62,7 +62,9 @@ export class Progress {
   unlock(id) {
     if (!this.on || this.got[id] || !ACH_BY_ID[id]) return false;
     this.got[id] = Date.now(); this.save(); const a = ACH_BY_ID[id];
-    this.G.ui.achievement(a); this.G.audio.play('win', { vol: 0.45, pitch: 1.5 }); return true;
+    this.G.ui.achievement(a); this.G.audio.play('win', { vol: 0.45, pitch: 1.5 });
+    const W = this.G.weapons, sk = W && W.skinsFor ? W.skinsFor(id) : []; if (sk.length) setTimeout(() => this.G.ui.hint('Nuevo color en APARIENCIA: ' + sk.join(' y '), 3), 2600);   // apariencia desbloqueada
+    return true;
   }
   bump(k, n = 1) { if (!this.on) return 0; this.tot[k] = (this.tot[k] || 0) + n; this.save(); return this.tot[k]; }
   onKill(e, info, wid) {

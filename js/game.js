@@ -22,7 +22,8 @@ import { UI } from './ui.js';
 import { pickUpgrades, cardOf, BY_ID } from './upgrades.js';
 import { Abilities } from './abilities.js';
 import { RunStats, mmss } from './stats.js';
-import { Progress, ACHIEVEMENTS, MODES } from './progress.js';
+import { Progress, ACHIEVEMENTS, ACH_BY_ID, MODES } from './progress.js';
+import { SKINS_W, SKINS_G } from './weapons.js';
 import { Atmos } from './atmos.js';
 import { WaveEvents } from './events.js';
 import { Defenses, DEFS } from './defenses.js';
@@ -58,7 +59,7 @@ export function createGame(base) {
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (e) { /* sin almacenamiento */ }
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);   // en Windows el ratón no tiene la aceleración del trackpad de Mac: sensibilidad base mayor
   const DEF = { sens: isMac ? 0.0022 : 0.0042, sensY: 0, invertY: false, smoothTurn: true, turnSpeed: 120, snapDeg: 30, volume: 0.9, music: 0.55, sfx: 1, haptics: 1, fps: false,
-    vignette: 'suave', stance: 'pie', heightOff: 0, lefty: false, initials: 'JUG', keys: {}, padSens: 1, musicMode: 'dinamica', voice: true, autoGfx: true, calm: false, touchSens: 1, aimAssist: true, holsters: true, teleport: false, mods: [] };
+    vignette: 'suave', stance: 'pie', heightOff: 0, lefty: false, initials: 'JUG', keys: {}, padSens: 1, musicMode: 'dinamica', voice: true, autoGfx: true, calm: false, touchSens: 1, aimAssist: true, holsters: true, teleport: false, mods: [], skinW: 'std', skinG: 'clasico' };
   if (saved.turnPref) saved.smoothTurn = saved.turnPref === 'smooth';                                    // ajustes de versiones anteriores
   // gráficos (no se guardan: siempre abre en ALTA): resolución, sombras, partículas, clima y reflejos
   const GFX_ALTA = { quality: 'alta', res: 1, shadows: 'alta', particles: 'high', weather: true, reflections: true, vrScale: CFG.VR_SCALE };
@@ -89,7 +90,7 @@ export function createGame(base) {
   G.pickups = new Pickups(G);
   G.score = new Score(G);
   G.stats = new RunStats(G);
-  G.progress = new Progress(G); G.missions = new Missions(G);
+  G.progress = new Progress(G); G.missions = new Missions(G); G.weapons.applySkin();
   G.ui = new UI(G);
 
   const cover = document.getElementById('cover'), BLANK = G.input._blank(); BLANK.lookDX = BLANK.lookDY = 0;
@@ -132,6 +133,7 @@ export function createGame(base) {
     if (cp) { G.rerolls = cp.rerolls; Object.assign(G.score, cp.score); G.player.stats = { ...cp.stats }; G.stats.restore(cp.rs); Object.assign(G.progress.run, cp.prog || {}); G.weapons.restore(cp.weap); G.scrap = cp.scrap || 0; G.player.heal(999); G.player.addShield(40); G.continues++; }
     else { G.rerolls = 2 + Math.floor((wave - 1) / 5); G.continues = 0; startedAt = G.rtime; if (wave > 1) { G.player.heal(999); G.player.addShield(60); } }
     if (rush) { G.rerolls = 3; G.scrap = 150; }                                                                 // JEFES SEGUIDOS: todas las armas, chatarra para el taller
+    G.weapons.applySkin();
     applyMods(cp ? cp.mods || [] : wk ? wk.mods : demo || rush || tutorial ? [] : G.settings.mods || []);
     G.state = 'playing'; newRecord = false; G.audio.setMusic('calm', 1.2);
     if (tutorial) { G.waves.reset(); G.tutorial.start(() => { G.stats.reset(); startedAt = G.rtime; G.waves.start(1); }); }          // primero el tutorial; al terminar empieza la oleada 1
@@ -354,6 +356,20 @@ export function createGame(base) {
     return { title: 'RETO SEMANAL', lines, items: [{ label: 'JUGAR EL RETO', primary: true, onClick: play }, back] };
   }
   function bestiaryMenu() { return G.bestiary.menu(back); }
+  // APARIENCIA: colores de armas y guantes que se desbloquean con logros (se ven en las manos y en el visor)
+  function looksMenu() {
+    const S = G.settings, W = G.weapons, cur = (L, k) => L.find((s) => s.id === S[k]) || L[0];
+    const why = (s) => (W.skinOk(s) ? '' : 'Se desbloquea con el logro «' + ACH_BY_ID[s.need].title + '»: ' + ACH_BY_ID[s.need].desc.replace(/\.$/, '').toLowerCase() + '.');
+    const upd = () => { W.applySkin(); G.bestiary.preview(W.previewModel()); G.ui.refresh(); };
+    const cyc = (L, k, d) => { let i = L.indexOf(cur(L, k)); i = (i + d + L.length) % L.length; S[k] = L[i].id; saveSettings(); upd(); };
+    const lab = (L, k, t) => () => { const s = cur(L, k); return t + '  ' + s.name + (W.skinOk(s) ? '' : ' (bloqueado)'); };
+    const n = () => [...SKINS_W, ...SKINS_G].filter((s) => W.skinOk(s)).length;
+    G.bestiary.preview(W.previewModel());
+    return { title: 'APARIENCIA', view: G.bestiary.canvas, grid: true,
+      lines: [{ t: () => 'Desbloqueados ' + n() + ' de ' + (SKINS_W.length + SKINS_G.length) + ' · los logros te dan colores nuevos', cls: 'small' },
+        { t: () => (why(cur(SKINS_W, 'skinW')) || why(cur(SKINS_G, 'skinG')) || 'Los guantes cambian el color de la mira, el destello y el medidor de cada mano.'), cls: 'small' }],
+      items: [{ label: lab(SKINS_W, 'skinW', 'Armas'), dec: () => cyc(SKINS_W, 'skinW', -1), inc: () => cyc(SKINS_W, 'skinW', 1) }, { label: lab(SKINS_G, 'skinG', 'Guantes'), dec: () => cyc(SKINS_G, 'skinG', -1), inc: () => cyc(SKINS_G, 'skinG', 1) }, back] };
+  }
   function demoMenu() {
     return { title: 'DEMOSTRACIÓN', grid: true, lines: [{ t: 'Arranca directo en una oleada fuerte o contra un jefe, con mejoras ya puestas. No cuenta para récords ni logros.', cls: 'small' }],
       items: [{ label: 'JEFES (8)', primary: true, onClick: () => G.ui.push(bossDemoMenu()) }, { label: 'MINI JEFES (4)', onClick: () => G.ui.push(miniDemoMenu()) }, ...DEMOS.map((d) => ({ label: d.label, onClick: () => G.startDemo(d) })), back] };
@@ -370,7 +386,7 @@ export function createGame(base) {
       lines: [...ARENAS.map((a) => ({ t: a.name + ': ' + a.desc, cls: 'small' })), { t: 'Cambiar de arena recarga el juego' + (vrOn() ? ' y sale de VR: luego pulsa otra vez ENTRAR EN VR.' : '.'), cls: 'small warn' }],
       items: [...ARENAS.map((a) => ({ label: (a.id === ARENA.id ? '✓  ' : '') + a.name, primary: a.id === ARENA.id, onClick: () => { if (a.id === ARENA.id) G.ui.back(); else { G.ui.toast('CARGANDO ' + a.name, 3); chooseArena(a.id); } } })), back], foot: vrOn() ? 'Y para volver' : 'Esc para volver' };
   }
-  G.menus = { settingsMenu, achievementsMenu, topMenu, demoMenu, arenaMenu, missionsMenu, modsMenu, weeklyMenu, bestiaryMenu, titleMenu };
+  G.menus = { settingsMenu, achievementsMenu, topMenu, demoMenu, arenaMenu, missionsMenu, modsMenu, weeklyMenu, bestiaryMenu, titleMenu, looksMenu };
   function pauseMenu() {
     const up = Object.entries(G.upgrades).filter(([, n]) => n > 0).map(([id, n]) => BY_ID[id].title + (n > 1 ? ' ×' + n : '')).join(' · ');
     const T = G.tutorial, where = T.on ? 'Tutorial · paso ' + clamp(T.i + 1, 1, T.STEPS.length) + ' de ' + T.STEPS.length : G.rush ? 'Jefes seguidos · jefe ' + Math.max(1, G.waves.rushI) + ' de ' + RUSH.length + ' · tiempo ' + fmtT(G.rushT) : 'Oleada ' + G.wave + ' · ' + fmt(G.score.value) + ' pts';
@@ -384,7 +400,7 @@ export function createGame(base) {
     const L = G.settings.lefty;
     return { title: 'PATIO URBANO VR', lines: [{ t: 'ASALTO NOCTURNO', cls: 'big' }, 'Gatillo: disparar · Grip: jalar, agarrar y lanzar objetos', L ? 'Palanca der.: moverte · Palanca izq.: girar' : 'Palanca izq.: moverte · Palanca der.: girar',
       (L ? 'X: esquivar · Y: tiempo bala · A: ventilar · B: pausa' : 'A: esquivar · B: tiempo bala · X: ventilar · Y: pausa') + ' · palanca de giro ↑: pulso', G.score.best ? 'Récord local: ' + fmt(G.score.best) + ' pts' : ''],
-      primary: () => G.newGame(), grid: true, items: [{ label: 'COMENZAR', primary: true, onClick: () => G.newGame() }, { label: 'TUTORIAL', onClick: () => G.newGame({ tutorial: true }) }, { label: 'RETO SEMANAL', onClick: () => G.ui.push(weeklyMenu()) }, { label: () => 'BESTIARIO  ' + G.bestiary.count() + '/' + BEASTS.length, onClick: () => G.ui.push(bestiaryMenu()) }, { label: () => 'MODIFICADORES' + ((G.settings.mods || []).length ? ' ×' + modMult(G.settings.mods).toFixed(2) : ''), onClick: () => G.ui.push(modsMenu()) }, { label: 'JEFES SEGUIDOS', onClick: () => G.newGame({ rush: true }) }, { label: 'DEMOSTRACIÓN', onClick: () => G.ui.push(demoMenu()) }, { label: 'MISIONES ' + G.missions.count + '/3', onClick: () => G.ui.push(missionsMenu()) }, { label: 'ARENA: ' + ARENA.short, onClick: () => G.ui.push(arenaMenu()) },
+      primary: () => G.newGame(), grid: true, items: [{ label: 'COMENZAR', primary: true, onClick: () => G.newGame() }, { label: 'TUTORIAL', onClick: () => G.newGame({ tutorial: true }) }, { label: 'RETO SEMANAL', onClick: () => G.ui.push(weeklyMenu()) }, { label: () => 'BESTIARIO  ' + G.bestiary.count() + '/' + BEASTS.length, onClick: () => G.ui.push(bestiaryMenu()) }, { label: 'APARIENCIA', onClick: () => G.ui.push(looksMenu()) }, { label: () => 'MODIFICADORES' + ((G.settings.mods || []).length ? ' ×' + modMult(G.settings.mods).toFixed(2) : ''), onClick: () => G.ui.push(modsMenu()) }, { label: 'JEFES SEGUIDOS', onClick: () => G.newGame({ rush: true }) }, { label: 'DEMOSTRACIÓN', onClick: () => G.ui.push(demoMenu()) }, { label: 'MISIONES ' + G.missions.count + '/3', onClick: () => G.ui.push(missionsMenu()) }, { label: 'ARENA: ' + ARENA.short, onClick: () => G.ui.push(arenaMenu()) },
         { label: () => 'LOGROS  ' + G.progress.count() + '/' + ACHIEVEMENTS.length, onClick: () => G.ui.push(achievementsMenu()) }, { label: 'PUNTUACIONES', onClick: () => G.ui.push(topMenu()) },
         { label: 'AJUSTES', onClick: () => G.ui.push(settingsMenu()) }, { label: 'SALIR DE VR', onClick: () => { const s = renderer.xr.getSession(); if (s) s.end(); } }] };
   }
@@ -451,6 +467,7 @@ export function createGame(base) {
     const start = (o) => (G.isPhone ? G.startPhone(o) : G.startPC(o));             // en un teléfono, el tutorial y los jefes seguidos arrancan en modo teléfono
     if ($('btnTut')) $('btnTut').onclick = () => { if (!$('btnPC').disabled) start({ tutorial: true }); };
     if ($('btnRush')) $('btnRush').onclick = () => { if (!$('btnPC').disabled) start({ rush: true }); };
+    if ($('btnLooks')) $('btnLooks').onclick = () => openFromCover(wrap(looksMenu()));
     if ($('btnBeast')) $('btnBeast').onclick = () => openFromCover(wrap(bestiaryMenu()));
     if ($('btnMods')) $('btnMods').onclick = () => openFromCover(wrap(modsMenu()));
     if ($('btnWeek')) $('btnWeek').onclick = () => openFromCover(wrap(weeklyMenu(() => { if ($('btnPC').disabled) return; G.ui.hideMenu(); start({ weekly: true }); })));

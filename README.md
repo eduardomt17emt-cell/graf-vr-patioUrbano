@@ -16,7 +16,7 @@ Docente: M.T.I. Luis Alejandro Santana Valadez.
 
 La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges una de **4 arenas** (Patio, Azotea, Estacionamiento o Tianguis nocturno) y con **un arma en cada mano** debes sobrevivir a **20 oleadas**: usa el entorno (agarra y lanza pelotas, cajas y barriles explosivos, revienta autos y vidrios), esquiva, ralentiza el tiempo, suelta el **PULSO** y derrota a **4 mini jefes** y **8 jefes distintos**. Las armas nuevas se desbloquean por oleada y se mejoran en el **taller**. Al ganar puedes seguir en **modo infinito**; también hay un modo **JEFES SEGUIDOS** contra el reloj.
 
-> **Versión 4.4.0.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 4.4](#novedades-versión-44), [Novedades 4.3](#novedades-versión-43), [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
+> **Versión 4.5.0.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 4.5](#novedades-versión-45), [Novedades 4.4](#novedades-versión-44), [Novedades 4.3](#novedades-versión-43), [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
 
 - **12 tipos de enemigos** que van apareciendo conforme avanzan las oleadas:
 
@@ -209,6 +209,14 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 | Portada web | Título, instrucciones e integrantes en `index.html` |
 | Estructura `assets` y peso | Ver árbol anterior (≈ 10.2 MB) |
 
+## Novedades (versión 4.5)
+
+### Rejugar y progresar
+- **Modificadores de partida** (botón *MODIFICADORES* en la portada o en el menú de VR): reglas que se pueden combinar y que multiplican los puntos. No son niveles de dificultad. *Cabezones* (×0.85: cabezas grandes y fáciles de acertar), *Solo escopeta* (×1.30: es tu única arma, con munición sin fin), *Enemigos rápidos* (×1.40), *Sin HUD* (×1.25: sin vida, puntaje, radar ni armas en pantalla), *Gravedad baja* (×1.10), *Cañón de cristal* (×1.35: haces 50 % más daño y recibes el doble), *Blindados* (×1.40: los enemigos tienen 60 % más vida) y *Sin botiquines* (×1.30: no hay botiquines; sale chatarra en su lugar). Se aplican a partidas normales e infinitas; en el top 10 la partida aparece con su ×multiplicador.
+- **Reto semanal** (botón *RETO SEMANAL*): toda la semana (de lunes a domingo) salen las mismas oleadas, jefes, eventos y clima, con 2 modificadores elegidos para esa semana. Tiene su propio top 10, guardado solo en ese dispositivo, que se vacía cuando cambia la semana.
+- **Bestiario** (botón *BESTIARIO*): una ficha por cada máquina (12 enemigos, 4 mini jefes y 8 jefes) con su modelo 3D girando, qué hace, su punto débil y un consejo. Cada ficha se desbloquea la primera vez que esa máquina aparece en una partida; antes solo se ve su silueta y la oleada desde la que aparece. Se guarda en ese navegador.
+- **Apariencia** (botón *APARIENCIA*): 6 colores para las armas (estándar, sigilo, jade, magma, cromo y oro) y 5 para los guantes (clásico, fuego, tóxico, hielo y real). Los de los guantes también cambian el color de la mira, el destello y el medidor de cada mano. Cada uno se desbloquea con un logro (por ejemplo, *Cazador* da el color sigilo y *Patio asegurado* da el oro) y se ve girando en el mismo visor del bestiario.
+
 ## Novedades (versión 4.4)
 
 ### Contenido nuevo
@@ -217,11 +225,6 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 - **Lanzallamas** (oleada 12): chorro de fuego de corto alcance (unos 8 m) que daña a todo lo que esté dentro del cono y lo deja ardiendo; no atraviesa paredes y prende los barriles. Taller: daño, cadencia, alcance, *abanico* y *napalm* (quemadura más fuerte).
 - **Eventos nuevos:** *gravedad baja* (oleada 4: todo flota, las granadas y los objetos vuelan más lejos, el botín cae despacio), *niebla tóxica* (oleada 6: nubes verdes que se arrastran hacia ti y quitan vida mientras estés dentro) y *lluvia de meteoritos* (oleada 11: caen rocas encendidas con aviso naranja en el piso; también aplastan a las máquinas). Después de la oleada 20 salen al azar junto con los demás.
 - **Defensas del taller:** entre oleadas, en el taller (sección *Defensas*), compras con chatarra **torretas** que disparan solas al enemigo más cercano que vean y **barreras de chatarra** de 3 m que frenan a las máquinas y paran sus disparos. Se colocan solas cerca de ti, del lado de las compuertas, y duran 3 oleadas (*reforzar* les da 2 más). En realidad mixta las barreras se esconden para no estorbar en tu cuarto.
-
-### Rejugar y progresar
-- **Modificadores de partida** (botón *MODIFICADORES* en la portada o en el menú de VR): reglas que se pueden combinar y que multiplican los puntos. No son niveles de dificultad. *Cabezones* (×0.85: cabezas grandes y fáciles de acertar), *Solo escopeta* (×1.30: es tu única arma, con munición sin fin), *Enemigos rápidos* (×1.40), *Sin HUD* (×1.25: sin vida, puntaje, radar ni armas en pantalla), *Gravedad baja* (×1.10), *Cañón de cristal* (×1.35: haces 50 % más daño y recibes el doble), *Blindados* (×1.40: los enemigos tienen 60 % más vida) y *Sin botiquines* (×1.30: no hay botiquines; sale chatarra en su lugar). Se aplican a partidas normales e infinitas; en el top 10 la partida aparece con su ×multiplicador.
-- **Reto semanal** (botón *RETO SEMANAL*): toda la semana (de lunes a domingo) salen las mismas oleadas, jefes, eventos y clima, con 2 modificadores elegidos para esa semana. Tiene su propio top 10, guardado solo en ese dispositivo, que se vacía cuando cambia la semana.
-- **Bestiario** (botón *BESTIARIO*): una ficha por cada máquina (12 enemigos, 4 mini jefes y 8 jefes) con su modelo 3D girando, qué hace, su punto débil y un consejo. Cada ficha se desbloquea la primera vez que esa máquina aparece en una partida; antes solo se ve su silueta y la oleada desde la que aparece. Se guarda en ese navegador.
 
 ### Experiencia VR
 - **Espada de energía** (oleada 2): en VR corta con el movimiento real del brazo; la velocidad de la punta da el daño, deja una estela de luz, hace tambalear a los enemigos y **desvía las esferas enemigas** de regreso hacia quien las lanzó. En PC y teléfono cada clic es un tajo en abanico. Taller: rapidez, alcance de la hoja, daño del reflejo y *onda de corte*.
