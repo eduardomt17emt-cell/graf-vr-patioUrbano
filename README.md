@@ -169,7 +169,7 @@ graf-vr-patioUrbano/
 │   ├── bosses.js     jefes Titán, Goliat, Matriarca y Leviatán
 │   ├── bosses2.js    jefes Cérbero, Legión, Fénix y Kraken
 │   ├── bossmoves.js  peligros de los jefes: zonas, ondas con hueco, rayos giratorios, rayos del cielo, pozos
-│   ├── elites.js · events.js   enemigos élite y eventos de oleada (apagón, tormenta, cápsulas, relámpago)
+│   ├── elites.js · events.js   enemigos élite y eventos de oleada (apagón, tormenta, cápsulas, relámpago, niebla tóxica, gravedad baja, meteoritos)
 │   ├── waves.js      director de oleadas (presupuesto por tipo, jefes cada 5, hora del día, modo infinito)
 │   ├── upgrades.js   39 mejoras con rareza, elección de cartas y relanzamientos
 │   ├── abilities.js  habilidades automáticas: dron, campo de plasma, rayo orbital, segundo aliento…
@@ -212,6 +212,7 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 - **Cuarta arena: Tianguis nocturno** (radio 44 m): un mercado de noche en la plaza de la colonia, con su propio piso pintado (adoquín, huellas de los puestos, confeti), su cielo con resplandor rosado y su límite (barandal con malla). Se elige igual que las otras.
 - **Lanzadiscos** (oleada 5): dispara un disco que rebota hasta 3 veces en paredes y piso; si le pega a un enemigo salta al siguiente que esté cerca. Taller: daño, cadencia, velocidad, *rebotes* e *imán* (el disco se curva hacia el enemigo).
 - **Lanzallamas** (oleada 12): chorro de fuego de corto alcance (unos 8 m) que daña a todo lo que esté dentro del cono y lo deja ardiendo; no atraviesa paredes y prende los barriles. Taller: daño, cadencia, alcance, *abanico* y *napalm* (quemadura más fuerte).
+- **Eventos nuevos:** *gravedad baja* (oleada 4: todo flota, las granadas y los objetos vuelan más lejos, el botín cae despacio), *niebla tóxica* (oleada 6: nubes verdes que se arrastran hacia ti y quitan vida mientras estés dentro) y *lluvia de meteoritos* (oleada 11: caen rocas encendidas con aviso naranja en el piso; también aplastan a las máquinas). Después de la oleada 20 salen al azar junto con los demás.
 
 ### Experiencia VR
 - **Espada de energía** (oleada 2): en VR corta con el movimiento real del brazo; la velocidad de la punta da el daño, deja una estela de luz, hace tambalear a los enemigos y **desvía las esferas enemigas** de regreso hacia quien las lanzó. En PC y teléfono cada clic es un tajo en abanico. Taller: rapidez, alcance de la hoja, daño del reflejo y *onda de corte*.
@@ -274,7 +275,7 @@ Se elige en la portada (también mientras carga), en el menú de VR o en Ajustes
 - **Armas por oleada** (pistola, espada de energía en la 2, escopeta en la 3, lanzadiscos en la 5, rifle de ráfaga en la 6, arco de energía en la 8, lanzagranadas en la 10, lanzallamas en la 12 y arma de rayos en la 14), cada una con sonido, fogonazo, retroceso y vibración propios. En VR cada mano lleva su arma.
 - **Taller:** la chatarra que sueltan los enemigos se gasta entre oleadas en 5 mejoras por arma (daño, cadencia, velocidad, penetración y efecto especial) hasta nivel 5.
 - **Élites** desde la oleada 8 (blindado, veloz, explosivo, regenerador y vampírico; máximo 2 a la vez).
-- **Eventos de oleada:** apagón con linterna en el arma, tormenta con rayos que caen en zonas marcadas, cápsulas que caen del cielo y oleada relámpago de 30 s.
+- **Eventos de oleada:** apagón con linterna en el arma, tormenta con rayos que caen en zonas marcadas, cápsulas que caen del cielo, oleada relámpago de 30 s, gravedad baja (oleada 4), niebla tóxica (oleada 6) y lluvia de meteoritos (oleada 11).
 - **Objetos:** barriles que explotan en cadena, cajas de munición, botiquines (+25%) y baterías de escudo; autos con vida (humo a la mitad, explosión y un casco que sigue cubriendo) y vidrios que se rompen.
 - **Modo infinito** después de la oleada 20: la dificultad sube poco a poco, hay multiplicador de puntos y los jefes regresan con +25% de vida y daño cada vez. La mejor oleada se guarda aparte.
 

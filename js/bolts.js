@@ -7,7 +7,7 @@ import * as CANNON from 'cannon-es';
 import { CFG } from './config.js';
 import { Billboards } from './billboards.js';
 import { grenadeGeometry } from './arsenal.js';
-import { R, TAU, clamp } from './util.js';
+import { R, TAU, clamp, GRAV } from './util.js';
 
 const MAX = 150, TRAIL = 9.0, GRACE = 0.9, FADE = 0.11, NGREN = 16;
 const dmgOk = (e) => !e.dead;
@@ -85,7 +85,7 @@ export class Bolts {
       if (b.fresh) b.fresh = false;                                                    // primer cuadro: se dibuja en la boca del arma
       else if (gdt > 0) {
         let alive;
-        if (b.grav) { b.vel.y -= b.grav * gdt; const sp = b.vel.length(); b.dir.copy(b.vel).divideScalar(sp || 1); alive = this.step(b, sp * gdt); if (alive && b.age > 3) { if (b.arrow) b.dying = 0.001; else this.explodeAt(b, b.pos); alive = false; } }
+        if (b.grav) { b.vel.y -= b.grav * GRAV.k * gdt; const sp = b.vel.length(); b.dir.copy(b.vel).divideScalar(sp || 1); alive = this.step(b, sp * gdt); if (alive && b.age > 3) { if (b.arrow) b.dying = 0.001; else this.explodeAt(b, b.pos); alive = false; } }
         else { if (b.home > 0) this.steer(b, gdt); alive = this.step(b, b.speed * gdt); }
         if (!alive && b.dying <= 0) { b.live = false; this.hide(b); this.flying--; continue; }
       }

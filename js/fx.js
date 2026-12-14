@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Billboards } from './billboards.js';
 import { Streaks } from './streaks.js';
-import { clamp, lerp, TAU, R } from './util.js';
+import { clamp, lerp, TAU, R, GRAV } from './util.js';
 
 class Particles {
   constructor(bb, max) {
@@ -30,7 +30,7 @@ class Particles {
       this.life[i] -= dt;
       if (this.life[i] <= 0) { this.alive[i] = 0; bb.set(i, 0, -200, 0, 0, 0, 0, 0, 0, 0); continue; }
       const k = 1 - Math.exp(-this.drag[i] * dt);
-      this.vx[i] -= this.vx[i] * k; this.vy[i] = this.vy[i] - this.vy[i] * k - this.grav[i] * dt; this.vz[i] -= this.vz[i] * k;
+      this.vx[i] -= this.vx[i] * k; this.vy[i] = this.vy[i] - this.vy[i] * k - this.grav[i] * (this.grav[i] > 0 ? GRAV.k : 1) * dt; this.vz[i] -= this.vz[i] * k;
       this.x[i] += this.vx[i] * dt; this.y[i] += this.vy[i] * dt; this.z[i] += this.vz[i] * dt;
       if (this.y[i] < 0.02 && this.grav[i] > 0) { this.y[i] = 0.02; this.vy[i] *= -0.35; this.vx[i] *= 0.6; this.vz[i] *= 0.6; }
       const t = 1 - this.life[i] / this.maxLife[i];
@@ -63,7 +63,7 @@ class Debris {
         if (i < l) { const b = l * 3; for (let k = 0; k < 3; k++) { this.p[a + k] = this.p[b + k]; this.v[a + k] = this.v[b + k]; this.r[a + k] = this.r[b + k]; this.s[a + k] = this.s[b + k]; this.hot[a + k] = this.hot[b + k]; this.cold[a + k] = this.cold[b + k]; } this.life[i] = this.life[l]; this.size[i] = this.size[l]; this.age[i] = this.age[l]; this.heatT[i] = this.heatT[l]; }
         i--; continue;
       }
-      this.v[a + 1] -= 15 * dt; this.p[a] += this.v[a] * dt; this.p[a + 1] += this.v[a + 1] * dt; this.p[a + 2] += this.v[a + 2] * dt;
+      this.v[a + 1] -= 15 * GRAV.k * dt; this.p[a] += this.v[a] * dt; this.p[a + 1] += this.v[a + 1] * dt; this.p[a + 2] += this.v[a + 2] * dt;
       const sz = this.size[i];
       if (this.p[a + 1] < sz * 0.5) { this.p[a + 1] = sz * 0.5; this.v[a + 1] *= -0.38; this.v[a] *= 0.62; this.v[a + 2] *= 0.62; for (let k = 0; k < 3; k++) this.s[a + k] *= 0.55; }
       this.r[a] += this.s[a] * dt; this.r[a + 1] += this.s[a + 1] * dt; this.r[a + 2] += this.s[a + 2] * dt;

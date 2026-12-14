@@ -3,19 +3,26 @@
 //   TORMENTA  lluvia, relámpagos y rayos que caen en zonas marcadas con un anillo de aviso
 //   CÁPSULAS  caen del cielo con un círculo de advertencia y sueltan enemigos
 //   RELÁMPAGO 30 segundos de enjambre de enemigos débiles con bono de puntos
+//   NIEBLA TÓXICA  nubes verdes que se arrastran hacia ti: adentro pierdes vida poco a poco
+//   GRAVEDAD BAJA  todo flota: objetos, granadas, chispas, escombros y botín caen despacio
+//   METEORITOS     caen rocas encendidas donde aparece un círculo naranja; dañan a todos, enemigos incluidos
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as TX from './textures.js';
 import { CFG } from './config.js';
-import { clamp, R, TAU } from './util.js';
+import { clamp, R, TAU, GRAV } from './util.js';
 
 export const EVENTS = {
   blackout: { name: 'APAGÓN', hint: 'Se fue la luz: los ojos de las máquinas brillan más · tu arma lleva linterna' },
   storm: { name: 'TORMENTA', hint: 'Caen rayos donde aparecen anillos blancos en el piso: ¡aléjate de ellos!' },
   pods: { name: 'CÁPSULAS', hint: 'Caen cápsulas del cielo con enemigos dentro: sal del círculo rojo' },
   blitz: { name: 'RELÁMPAGO', hint: '¡30 segundos de enjambre! Cada baja vale +50 extra' },
+  toxic: { name: 'NIEBLA TÓXICA', hint: 'Nubes verdes se arrastran hacia ti: dentro pierdes vida, muévete para salir' },
+  lowgrav: { name: 'GRAVEDAD BAJA', hint: 'Todo flota: los objetos y las granadas vuelan más lejos y el botín cae despacio' },
+  meteors: { name: 'LLUVIA DE METEORITOS', hint: 'Caen meteoritos donde ves un círculo naranja: también aplastan a las máquinas' },
 };
-const SCHEDULE = { 7: 'pods', 9: 'blackout', 12: 'storm', 13: 'blitz', 16: 'pods', 17: 'blackout', 18: 'storm', 19: 'blitz' };
+const LOWG = 0.3, TOXIC_SRC = { type: 'toxic', label: 'Niebla tóxica' }, METEOR_SRC = { type: 'meteor', label: 'Meteoritos' };
+const SCHEDULE = { 4: 'lowgrav', 6: 'toxic', 11: 'meteors', 7: 'pods', 9: 'blackout', 12: 'storm', 13: 'blitz', 16: 'pods', 17: 'blackout', 18: 'storm', 19: 'blitz' };
 const POD_TYPES = new Set(['medusa', 'mine', 'brute', 'leaper', 'guardian', 'medic']);
 const STRIKE_SRC = { type: 'storm', label: 'Rayos' }, POD_SRC = { type: 'pod', label: 'Cápsulas' };
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -30,7 +37,7 @@ function podGeometry() {
 
 export class WaveEvents {
   constructor(G) {
-    this.G = G; this.cur = null; this.list = []; this.arcs = []; this.podQ = []; this.podT = 0; this.strikeT = 0; this.ambT = 0; this.blitzT = 0;
+    this.G = G; this.cur = null; this.list = []; this.arcs = []; this.podQ = []; this.podT = 0; this.strikeT = 0; this.ambT = 0; this.blitzT = 0; this.clouds = []; this.meteors = []; this.meteorT = 0; this.toxT = 0; this.moteT = 0;
     const geo = podGeometry(); this.pods = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(geo, G.world.palMat); m.visible = false; m.castShadow = true; G.scene.add(m); return { m, state: 'off', t: 0, x: 0, z: 0, types: [] }; });
   }
   pick(n) { if (n % 5 === 0) return null; if (n > 20) return Math.random() < 0.4 ? R.pick(Object.keys(EVENTS)) : null; return SCHEDULE[n] || null; }
@@ -40,15 +47,20 @@ export class WaveEvents {
     if (id === 'blackout') { G.atmos.setBlackout(true); G.audio.play('lose', { vol: 0.35, pitch: 0.6 }); }
     if (id === 'storm') { G.atmos.setRain(1); G.atmos.lightning(120, false); }
     if (id === 'blitz') this.blitzT = 30;
-    G.ui.flash(id === 'blackout' ? '#000000' : id === 'storm' ? '#a7b4ff' : '#ffb23a', 0.25);
+    if (id === 'toxic') { G.atmos.setToxic(1); this.spawnClouds(); G.audio.play('lose', { vol: 0.3, pitch: 0.45 }); }
+    if (id === 'lowgrav') { this.setGravity(LOWG); G.audio.play('wave', { vol: 0.5, pitch: 0.6 }); for (const p of G.physics.props) if (!p.dead && !p.held) { p.body.wakeUp(); p.body.velocity.y += R.range(1.5, 3.5); } }
+    if (id === 'meteors') { this.meteorT = 2; G.atmos.lightning(200, false); }
+    G.ui.flash(id === 'blackout' ? '#000000' : id === 'storm' ? '#a7b4ff' : id === 'toxic' ? '#5cff3a' : id === 'lowgrav' ? '#b28cff' : '#ffb23a', 0.25);
     setTimeout(() => { if (this.cur === id) G.ui.hint(EVENTS[id].hint, 5); }, 2600);
   }
   end() {
     const G = this.G; if (!this.cur) return; const id = this.cur; this.cur = null; this.list.length = 0; this.arcs.length = 0;
     for (const t of this.podQ) G.waves.queue.push(t); this.podQ.length = 0;
     if (id === 'blackout') G.atmos.setBlackout(false); if (id === 'storm') G.atmos.setRain(G.waves.weatherRain || 0);
+    if (id === 'toxic') { G.atmos.setToxic(0); for (const c of this.clouds) c.fade = true; }
+    if (id === 'lowgrav') this.setGravity(1);
   }
-  reset() { this.cur = null; this.list.length = 0; this.arcs.length = 0; this.podQ.length = 0; for (const p of this.pods) { p.state = 'off'; p.m.visible = false; } }
+  reset() { this.cur = null; this.list.length = 0; this.arcs.length = 0; this.podQ.length = 0; this.clouds.length = 0; this.meteors.length = 0; this.setGravity(1); if (this.G.atmos) this.G.atmos.setToxic(0); for (const p of this.pods) { p.state = 'off'; p.m.visible = false; } }
   pending() { return this.podQ.length + this.pods.reduce((s, p) => s + (p.state === 'fall' ? p.types.length : 0), 0); }
 
   /* ───── cápsulas ───── */
@@ -67,6 +79,68 @@ export class WaveEvents {
     p.types = []; p.state = 'land'; p.t = 0; p.m.position.y = -0.3;
   }
 
+  /* ───── gravedad baja ───── */
+  setGravity(k) { GRAV.k = k; const w = this.G.physics && this.G.physics.w; if (w) w.gravity.set(0, -9.81 * k, 0); }
+
+  /* ───── niebla tóxica: nubes que se arrastran hacia el jugador ───── */
+  spawnClouds() {
+    const G = this.G, n = G.wave >= 15 ? 4 : 3; this.clouds.length = 0;
+    for (let k = 0; k < n; k++) {
+      const a = R.range(0, TAU), d = R.range(11, 22); let x = G.head.x + Math.cos(a) * d, z = G.head.z + Math.sin(a) * d; const rr = Math.hypot(x, z), lim = CFG.ARENA_R - 4; if (rr > lim) { x *= lim / rr; z *= lim / rr; }
+      this.clouds.push({ x, z, r: R.range(4.2, 5.8), sp: R.range(0.45, 0.8), ph: R.range(0, TAU), grow: 0, fade: false, ring: R.range(0, 1.5) });
+    }
+  }
+  updateClouds(dt, playing) {
+    const G = this.G, fk = G.fxK || 1; let inside = false;
+    for (let i = this.clouds.length - 1; i >= 0; i--) {
+      const c = this.clouds[i]; c.grow = clamp(c.grow + (c.fade ? -dt * 0.6 : dt * 0.5), 0, 1); if (c.fade && c.grow <= 0) { this.clouds.splice(i, 1); continue; }
+      c.ph += dt; const dx = G.head.x - c.x, dz = G.head.z - c.z, d = Math.hypot(dx, dz) || 1;          // se arrastra hacia ti, ondulando
+      if (!c.fade && d > 1.5) { const w = Math.sin(c.ph * 0.7) * 0.6; c.x += (dx / d + (-dz / d) * w) * c.sp * dt; c.z += (dz / d + (dx / d) * w) * c.sp * dt; }
+      const rr = Math.hypot(c.x, c.z), lim = CFG.ARENA_R - 3; if (rr > lim) { c.x *= lim / rr; c.z *= lim / rr; }
+      const r = c.r * c.grow;
+      if (Math.random() < dt * 16 * fk) { const a = R.range(0, TAU), q = Math.sqrt(Math.random()) * r; G.fx.puff(_w.set(c.x + Math.cos(a) * q, R.range(0.2, 1.6), c.z + Math.sin(a) * q), R.range(1.4, 2.4), R.range(1.8, 2.8), [0.3, 0.62, 0.14], 0.25); }
+      if (Math.random() < dt * 5 * fk) { const a = R.range(0, TAU), q = Math.sqrt(Math.random()) * r; G.fx.add.emit(c.x + Math.cos(a) * q, R.range(0.1, 1.8), c.z + Math.sin(a) * q, 0, R.range(0.2, 0.6), 0, 1.4, 0.05, 0.18, 0.5, 1, 0.25, 0.6, -0.2, 0.5, 1); }
+      c.ring -= dt; if (c.ring <= 0 && !c.fade) { c.ring = 1.6; G.fx.mark(c.x, c.z, r, 1.6, [0.4, 1, 0.2]); }
+      if (playing && c.grow > 0.5 && d < r) inside = true;
+    }
+    if (inside) {
+      this.toxT -= dt; if (this.toxT <= 0) { this.toxT = 0.5; const ps = G.srcE; G.srcE = TOXIC_SRC; G.player.hurt(3, null); G.srcE = ps; G.ui.flash('#4dff2a', 0.12); }
+      if (!this.toldTox) { this.toldTox = true; G.ui.hint('Estás en la niebla tóxica: sal del círculo verde', 2.5); }
+    } else this.toxT = Math.min(this.toxT, 0.15);
+  }
+
+  /* ───── meteoritos: caen en diagonal con aviso en el piso ───── */
+  meteor(x, z, delay) {
+    const a = R.range(0, TAU), lim = CFG.ARENA_R - 2.5, rr = Math.hypot(x, z); if (rr > lim) { x *= lim / rr; z *= lim / rr; }
+    this.meteors.push({ x, z, t: delay, T: delay, sx: Math.cos(a) * 28, sz: Math.sin(a) * 28, size: R.range(0.55, 0.9), seed: Math.random() * 40 });
+    this.G.fx.mark(x, z, 3.2, delay, [1, 0.5, 0.12]); this.G.audio.play('pod', { pos: _v.set(x, 20, z), vol: 0.55, pitch: 1.35 });
+  }
+  updateMeteors(dt, playing) {
+    const G = this.G;
+    if (this.cur === 'meteors' && playing) {
+      this.meteorT -= dt; if (this.meteorT <= 0) {
+        this.meteorT = R.range(1.6, 2.8); const hd = G.head, pv = G.player.vel; this.aimed = !this.aimed; if (this.aimed) this.meteor(hd.x + pv.x * 1.6 + R.range(-3, 3), hd.z + pv.z * 1.6 + R.range(-3, 3), R.range(2, 2.4));   // uno sí y uno no te busca a ti
+        for (let k = 0; k < R.int(1, 3); k++) { const e = R.pick(G.enemies.list); if (e && !e.dead && Math.random() < 0.6) this.meteor(e.group.position.x + R.range(-1.5, 1.5), e.group.position.z + R.range(-1.5, 1.5), R.range(1.8, 2.6)); else { const a = R.range(0, TAU), d = R.range(7, 18); this.meteor(hd.x + Math.cos(a) * d, hd.z + Math.sin(a) * d, R.range(1.8, 2.6)); } }
+      }
+    }
+    for (let i = this.meteors.length - 1; i >= 0; i--) {
+      const m = this.meteors[i]; m.t -= dt; const k = clamp(1 - m.t / m.T, 0, 1), e = k * k, h = 70 * (1 - e);
+      const x = m.x + m.sx * (1 - e), y = h + m.size * 0.5, z = m.z + m.sz * (1 - e), ux = m.sx / 70, uz = m.sz / 70;   // la estela apunta hacia donde viene
+      if (m.t > 0) {
+        G.fx.streaks.add(x, y, z, x + ux * 9, y + 9, z + uz * 9, 0.55 * m.size, 1, 0.45, 0.12, 0.85, 0, 1.6); G.fx.streaks.add(x, y, z, x + ux * 4, y + 4, z + uz * 4, 0.2 * m.size, 1, 0.9, 0.6, 0.9, 0, 1.4);
+        G.fx.flare(_v.set(x, y, z), 2.2 * m.size, [1, 0.55, 0.2], 0.05);
+        if (Math.random() < dt * 18) G.fx.puff(_w.set(x + ux, y + 1, z + uz), 0.9 * m.size, 1.2, [0.3, 0.25, 0.22], 0.1);
+        continue;
+      }
+      this.meteors.splice(i, 1); _v.set(m.x, 0.35, m.z);
+      G.fx.explosion(_v, 1.1 * m.size + 0.4, { color: [1, 0.5, 0.15], shake: 0.35 }); G.fx.shockwave(m.x, m.z, 5, [1, 0.55, 0.2], 0.5); G.fx.puff(_v, 2, 2.2, [0.25, 0.22, 0.2], 0.6);
+      G.audio.play('bigBoom', { pos: _v, vol: 0.8 }); G.atmos.lightning(60, false);
+      const ps = G.srcE; G.srcE = METEOR_SRC; G.physics.explode(_v, 3.4, 70, { big: false, playerScale: 0 });
+      const d = Math.hypot(G.head.x - m.x, G.head.z - m.z); if (playing && d < 3.2) G.player.hurt(16, _v); G.srcE = ps;
+      for (let q = 0; q < 6; q++) { const a = R.range(0, TAU), r = R.range(0.3, 1.6); G.fx.add.emit(m.x + Math.cos(a) * r, 0.1, m.z + Math.sin(a) * r, 0, R.range(0.4, 1.2), 0, R.range(1.2, 2.4), 0.25, 0.05, 1, 0.45, 0.1, 0.9, -0.3, 0.6, 1); }   // brasas
+    }
+  }
+
   /* ───── tormenta: rayos con aviso ───── */
   strike(x, z, delay) { this.list.push({ x, z, t: delay, r: 2.4 }); this.G.fx.mark(x, z, 2.4, delay, [0.75, 0.85, 1]); }
 
@@ -77,6 +151,9 @@ export class WaveEvents {
       if (p.state === 'fall') { p.t += dt; const k = clamp(p.t / 2.2, 0, 1); p.m.position.y = 80 * (1 - k * k) - 0.3 * k; p.m.rotation.y += dt * 3; G.fx.streaks.add(p.x, p.m.position.y + 3.5, p.z, p.x, p.m.position.y + 16, p.z, 0.5, 1, 0.5, 0.15, 0.8, 0, 1.5); if (Math.random() < dt * 20) G.fx.puff(_w.set(p.x, p.m.position.y + 3, p.z), 1.4, 1.6, [0.35, 0.33, 0.33], 0.2); if (k >= 1) this.podImpact(p); }
       else if (p.state === 'land') { p.t += dt; if (Math.random() < dt * 3) G.fx.puff(_w.set(p.x, 2.4, p.z), 0.8, 1.4, [0.3, 0.3, 0.32], 0.8); if (p.t > 7) { p.m.position.y = -0.3 - (p.t - 7) * 3; if (p.t > 8.2) { p.state = 'off'; p.m.visible = false; } } }
     }
+    if (this.clouds.length) this.updateClouds(dt, playing);
+    if (this.meteors.length || this.cur === 'meteors') this.updateMeteors(dt, playing);
+    if (this.cur === 'lowgrav' && Math.random() < dt * 14 * (G.fxK || 1)) { const a = R.range(0, TAU), d = R.range(1, 10); G.fx.add.emit(G.head.x + Math.cos(a) * d, R.range(0, 0.4), G.head.z + Math.sin(a) * d, 0, R.range(0.3, 0.8), 0, R.range(2.5, 4), 0.04, 0.08, 0.75, 0.6, 1, 0.55, -0.05, 0.2, 1); }   // motas que suben
     if (!this.cur || !playing) return;
     if (this.cur === 'pods') { this.podT += dt; if (this.podQ.length && this.podT > 1.4) this.dropPod(); }
     if (this.cur === 'storm') {

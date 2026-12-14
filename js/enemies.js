@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import * as TX from './textures.js';
 import { CFG, GATES } from './config.js';
 import { Billboards } from './billboards.js';
-import { clamp, damp, lerp, R, TAU, deg } from './util.js';
+import { clamp, damp, lerp, R, TAU, deg, GRAV } from './util.js';
 import { Enemy, merge, bx, cy, sp, tor, cn, oc, mirror, lazy, hpScale } from './enemybase.js';
 export { hpScale };
 import { EXTRA as EXTRA2, warm as warmExtra } from './enemies2.js';
@@ -636,7 +636,7 @@ export class Enemies {
   orbStep(o, gdt) {
     const G = this.G; {
       const step = gdt;
-      if (o.grav) o.vel.y -= o.grav * step;
+      if (o.grav) o.vel.y -= o.grav * GRAV.k * step;
       if (o.seek > 0 && G.player.alive) { const sp0 = o.vel.length() || 1; _t.copy(G.head); _t.y -= 0.45; _t.sub(o.pos).normalize(); o.vel.addScaledVector(_t, o.seek * sp0 * step).setLength(sp0); }     // teledirigida: gira hacia el jugador
       _v.copy(o.vel).multiplyScalar(step); const len = _v.length();
       if (len > 1e-5) { _w.copy(_v).normalize(); const hit = G.world.raycast(o.pos, _w, len + o.r, this._ro || (this._ro = {})); if (hit >= 0) { o.pos.addScaledVector(_w, Math.max(0, hit - o.r)); this.destroyOrb(o); return; } }

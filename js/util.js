@@ -22,6 +22,9 @@ export function seeded(seed) {
   return f;
 }
 
+// Gravedad del momento (el evento GRAVEDAD BAJA la baja): la leen chispas, escombros, granadas, objetos y botín
+export const GRAV = { k: 1 };
+
 // Azar "de partida" (no determinista)
 export const R = {
   f: () => Math.random(),

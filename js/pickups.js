@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as TX from './textures.js';
 import { Billboards } from './billboards.js';
-import { clamp, R, TAU } from './util.js';
+import { clamp, R, TAU, GRAV } from './util.js';
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _e = new THREE.Euler(), _h = new THREE.Vector3();
 
@@ -95,7 +95,7 @@ export class Pickups {
       if (it.vac && !it.dead) { const dx = head.x - it.x, dy = head.y - 0.5 - it.y, dz = head.z - it.z, d = Math.hypot(dx, dy, dz) || 1, sp = Math.min(d, 28 * dt); it.x += dx / d * sp; it.y += dy / d * sp; it.z += dz / d * sp; it.age = Math.max(it.age, 1); }
       it.age += dt; it.life -= dt;
       if (it.age < 0.9 || it.y > 0.62) {                                    // caída con rebote
-        it.vy -= 9.8 * dt; it.x += it.vx * dt; it.z += it.vz * dt; it.y += it.vy * dt;
+        it.vy -= 9.8 * GRAV.k * dt; it.x += it.vx * dt; it.z += it.vz * dt; it.y += it.vy * dt;
         if (it.y < 0.55) { it.y = 0.55; it.vy = Math.abs(it.vy) * 0.35; it.vx *= 0.6; it.vz *= 0.6; if (it.vy < 0.6) it.vy = 0; }
       }
       const base = it.y + (it.age > 0.9 ? Math.sin(time * 2.4 + it.spin) * 0.08 : 0);
