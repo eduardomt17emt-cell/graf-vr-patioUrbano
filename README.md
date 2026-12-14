@@ -156,6 +156,7 @@ graf-vr-patioUrbano/
 │   ├── player.js     jugador, movimiento, esquiva, tiempo bala
 │   ├── input.js      teclado/ratón y los 2 controles de mando de VR (hápticos incluidos)
 │   ├── arsenal.js    las armas, cuándo se desbloquean y el taller (costos y mejoras)
+│   ├── defenses.js   defensas del taller: torretas automáticas y barreras de chatarra
 │   ├── mr.js         modo realidad mixta (passthrough del Quest 3): oculta el escenario y pone portales en tu cuarto
 │   ├── weapons.js    un arma por mano con calor, munición y ventilación (mira láser en VR)
 │   ├── bolts.js      balas, perdigones, granadas y rayos en vuelo: choques y ayuda de puntería
@@ -213,6 +214,7 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 - **Lanzadiscos** (oleada 5): dispara un disco que rebota hasta 3 veces en paredes y piso; si le pega a un enemigo salta al siguiente que esté cerca. Taller: daño, cadencia, velocidad, *rebotes* e *imán* (el disco se curva hacia el enemigo).
 - **Lanzallamas** (oleada 12): chorro de fuego de corto alcance (unos 8 m) que daña a todo lo que esté dentro del cono y lo deja ardiendo; no atraviesa paredes y prende los barriles. Taller: daño, cadencia, alcance, *abanico* y *napalm* (quemadura más fuerte).
 - **Eventos nuevos:** *gravedad baja* (oleada 4: todo flota, las granadas y los objetos vuelan más lejos, el botín cae despacio), *niebla tóxica* (oleada 6: nubes verdes que se arrastran hacia ti y quitan vida mientras estés dentro) y *lluvia de meteoritos* (oleada 11: caen rocas encendidas con aviso naranja en el piso; también aplastan a las máquinas). Después de la oleada 20 salen al azar junto con los demás.
+- **Defensas del taller:** entre oleadas, en el taller (sección *Defensas*), compras con chatarra **torretas** que disparan solas al enemigo más cercano que vean y **barreras de chatarra** de 3 m que frenan a las máquinas y paran sus disparos. Se colocan solas cerca de ti, del lado de las compuertas, y duran 3 oleadas (*reforzar* les da 2 más). En realidad mixta las barreras se esconden para no estorbar en tu cuarto.
 
 ### Experiencia VR
 - **Espada de energía** (oleada 2): en VR corta con el movimiento real del brazo; la velocidad de la punta da el daño, deja una estela de luz, hace tambalear a los enemigos y **desvía las esferas enemigas** de regreso hacia quien las lanzó. En PC y teléfono cada clic es un tajo en abanico. Taller: rapidez, alcance de la hoja, daño del reflejo y *onda de corte*.
@@ -273,7 +275,7 @@ Se elige en la portada (también mientras carga), en el menú de VR o en Ajustes
 
 ### Combate
 - **Armas por oleada** (pistola, espada de energía en la 2, escopeta en la 3, lanzadiscos en la 5, rifle de ráfaga en la 6, arco de energía en la 8, lanzagranadas en la 10, lanzallamas en la 12 y arma de rayos en la 14), cada una con sonido, fogonazo, retroceso y vibración propios. En VR cada mano lleva su arma.
-- **Taller:** la chatarra que sueltan los enemigos se gasta entre oleadas en 5 mejoras por arma (daño, cadencia, velocidad, penetración y efecto especial) hasta nivel 5.
+- **Taller:** la chatarra que sueltan los enemigos se gasta entre oleadas en 5 mejoras por arma (daño, cadencia, velocidad, penetración y efecto especial) hasta nivel 5. En la sección **Defensas** se compran torretas automáticas (120, hasta 3) y barreras de chatarra (50, hasta 4) que duran 3 oleadas, y *reforzar* (40) les suma 2 oleadas.
 - **Élites** desde la oleada 8 (blindado, veloz, explosivo, regenerador y vampírico; máximo 2 a la vez).
 - **Eventos de oleada:** apagón con linterna en el arma, tormenta con rayos que caen en zonas marcadas, cápsulas que caen del cielo, oleada relámpago de 30 s, gravedad baja (oleada 4), niebla tóxica (oleada 6) y lluvia de meteoritos (oleada 11).
 - **Objetos:** barriles que explotan en cadena, cajas de munición, botiquines (+25%) y baterías de escudo; autos con vida (humo a la mitad, explosión y un casco que sigue cubriendo) y vidrios que se rompen.

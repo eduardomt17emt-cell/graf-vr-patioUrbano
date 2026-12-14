@@ -53,7 +53,7 @@ export class Bolts {
     b.live = true; b.dying = 0; b.fresh = true; b.pos.copy(muz); b.dir.copy(_d); b.ignore.clear(); b.color = color; b.speed = speed; b.range = range; b.travel = 0; b.dust = 0; b.age = 0;
     b.pierce = op.pierce !== undefined ? op.pierce : W.pierce; b.dmg = (op.dmg || CFG.DMG * W.dmgMult) * dmgScale; b.hand = hand; b.wid = op.wid || 'pistol';
     b.big = !!op.big || b.pierce > 0 || W.explosive > 0; b.small = !!op.small; b.falloff = op.falloff || null; b.burn = op.burn || 0; b.boom = op.boom || 0; b.boomDmg = op.boomDmg || 0; b.cluster = op.cluster || 0;
-    b.bounce = op.bounce || 0; b.home = op.home || 0; b.disc = !!op.disc; b.spin = 0;
+    b.auto = !!op.auto; b.bounce = op.bounce || 0; b.home = op.home || 0; b.disc = !!op.disc; b.spin = 0;
     b.grav = op.grav || 0; b.arrow = !!op.arrow; if (b.grav) b.vel.copy(_d).multiplyScalar(speed).add(_t.set(G.player.vel.x * 0.5, 0, G.player.vel.z * 0.5));
     b.grace = (tw < 0 || tw > GRACE + 0.6) ? GRACE : 0;                                 // el primer tramo no choca con lo que esté pegado al jugador
     this.flying++;
@@ -143,12 +143,13 @@ export class Bolts {
       if (b.grav && !b.arrow) { this.explodeAt(b, b.pos, kind === 3 ? _n.set(this._wo.nx, this._wo.ny, this._wo.nz) : null, kind === 3 ? this._wo.c : null); return false; }   // granada: explota con lo primero que toque
       if (kind === 1) {
         let dmg = b.dmg; if (b.falloff) { const [f0, f1, f2] = b.falloff; if (b.travel > f0) dmg *= 1 - (1 - f2) * clamp((b.travel - f0) / (f1 - f0), 0, 1); }
-        if (!he.e.isOrb) { G.player.stats.hits++; G.stats.hit(b.wid); }
-        G.enemies.damage(he.e, dmg, b.pos, { kind: 'bullet', zone: he.zone, mult: he.mult, part: he.part, dir: b.dir, hand: b.hand, wid: b.wid });
+        if (!he.e.isOrb && !b.auto) { G.player.stats.hits++; G.stats.hit(b.wid); }
+        if (b.auto) G.fx.sparks(b.pos, 4, { speed: 3, color: b.color, life: 0.25, size: 0.05 });          // torreta: sin marca de impacto ni vibración en tus manos
+        G.enemies.damage(he.e, dmg, b.pos, { kind: b.auto ? 'turret' : 'bullet', zone: he.zone, mult: he.mult, part: he.part, dir: b.dir, hand: b.hand, wid: b.wid });
         if (b.burn && !he.e.dead && !he.e.isOrb && Math.random() < b.burn) { he.e.burn = 3; he.e.burnDps = Math.max(he.e.burnDps || 0, 7); }
         if (b.boom) G.physics.explode(b.pos, b.boom, b.boomDmg, { big: false, playerScale: 0, wid: b.wid });
-        else if (W.explosive) G.physics.explode(b.pos, 2.4, 22 * W.explosive, { big: false, playerScale: 0, wid: b.wid });
-        if (G.perks.arc && dmgOk(he.e)) G.abilities.onBulletHit(b, he.e);
+        else if (W.explosive && !b.auto) G.physics.explode(b.pos, 2.4, 22 * W.explosive, { big: false, playerScale: 0, wid: b.wid });
+        if (G.perks.arc && !b.auto && dmgOk(he.e)) G.abilities.onBulletHit(b, he.e);
         if (b.disc && b.bounce > 0) {                                                     // el disco salta al siguiente enemigo (o rebota de vuelta)
           b.ignore.add(he.e); const nx = G.enemies.nearest(b.pos, 14, (e) => !e.dead && e.hittable && !b.ignore.has(e));
           if (nx) { nx.center(_r).sub(b.pos).normalize(); b.dir.copy(_r); } else b.dir.negate();

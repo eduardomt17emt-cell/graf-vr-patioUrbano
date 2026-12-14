@@ -8,7 +8,7 @@ const CORE = [
   './', 'index.html', 'main.js', 'style.css', 'manifest.webmanifest',
   'assets/libs/three/three.module.min.js', 'assets/libs/three/addons/loaders/RGBELoader.js', 'assets/libs/three/addons/utils/BufferGeometryUtils.js', 'assets/libs/cannon-es.js',
   ...['abilities', 'arena_azotea', 'arena_estacionamiento', 'arena_patio', 'arena_tianguis', 'arenakit', 'arsenal', 'atmos', 'audio', 'billboards', 'bolts', 'bossbase', 'bosses', 'bosses2', 'bossmoves', 'config', 'destruct', 'elites', 'enemies', 'enemies2', 'enemies3', 'enemybase', 'events', 'fx', 'game', 'hudutil',
-    'input', 'minis', 'missions', 'mr', 'music', 'physics', 'pickups', 'player', 'progress', 'score', 'sky', 'stats', 'streaks', 'textures', 'touch', 'tutorial', 'ui', 'upgrades', 'util', 'voice', 'vrui', 'waves', 'weapons', 'world'].map((n) => 'js/' + n + '.js'),
+    'input', 'minis', 'missions', 'mr', 'defenses', 'music', 'physics', 'pickups', 'player', 'progress', 'score', 'sky', 'stats', 'streaks', 'textures', 'touch', 'tutorial', 'ui', 'upgrades', 'util', 'voice', 'vrui', 'waves', 'weapons', 'world'].map((n) => 'js/' + n + '.js'),
 ];
 const ASSETS = [
   'assets/textures/sky/hora_azul_4k.jpg', 'assets/textures/ground/piso_color.jpg', 'assets/textures/ground/piso_normal.jpg', 'assets/textures/ground/piso_rugosidad.jpg', 'assets/hdr/hora_azul_1k.hdr',

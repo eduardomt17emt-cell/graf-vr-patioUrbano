@@ -209,7 +209,7 @@ export class Waves {
     else { G.voice.say(this.finished ? 'Zona asegurada' : perfect ? 'Oleada superada sin daño' : 'Oleada superada');
       G.ui.toast(this.finished ? '¡ZONA ASEGURADA!' : 'OLEADA ' + n + ' SUPERADA', 2.2, '+' + base + ' pts' + (perfect ? ' · SIN DAÑO +500' : '')); }
     if (this.bossWave) G.player.addShield(30);
-    G.events.end();
+    G.events.end(); if (G.defenses) G.defenses.waveDone();
   }
 
   onGone() { /* el conteo se calcula en update() */ }

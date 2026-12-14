@@ -5,7 +5,7 @@ import { MINI_TITLES } from './minis.js';
 import { fmt } from './hudutil.js';
 
 const BEST = 'patioUrbanoVR_mejorPartida';
-export const WEAPON_NAMES = { pistol: 'Pistola', sword: 'Espada de energía', bow: 'Arco de energía', shotgun: 'Escopeta', rifle: 'Rifle', launcher: 'Lanzagranadas', ray: 'Arma de rayos', disc: 'Lanzadiscos', flamer: 'Lanzallamas' };
+export const WEAPON_NAMES = { pistol: 'Pistola', sword: 'Espada de energía', bow: 'Arco de energía', shotgun: 'Escopeta', rifle: 'Rifle', launcher: 'Lanzagranadas', ray: 'Arma de rayos', disc: 'Lanzadiscos', flamer: 'Lanzallamas', turret: 'Torretas' };
 const cap = (s) => s.charAt(0) + s.slice(1).toLowerCase();
 const NAMED = new Set([...Object.values(BOSS_NAMES), ...MINI_TITLES].map(cap));                    // jefes y mini jefes (con nombre propio)
 // nombre legible de quien hizo daño (enemigo, jefe o el entorno)

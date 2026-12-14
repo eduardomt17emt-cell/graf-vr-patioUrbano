@@ -25,6 +25,7 @@ import { RunStats, mmss } from './stats.js';
 import { Progress, ACHIEVEMENTS, MODES } from './progress.js';
 import { Atmos } from './atmos.js';
 import { WaveEvents } from './events.js';
+import { Defenses, DEFS } from './defenses.js';
 import { Destruct } from './destruct.js';
 import { MixedReality } from './mr.js';
 import { WEAPONS, WBY, WORKSHOP, shopInfo } from './arsenal.js';
@@ -80,6 +81,7 @@ export function createGame(base) {
   G.atmos = new Atmos(G);
   G.mrMode = new MixedReality(G);
   G.events = new WaveEvents(G);
+  G.defenses = new Defenses(G);
   G.waves = new Waves(G);
   G.pickups = new Pickups(G);
   G.score = new Score(G);
@@ -108,7 +110,7 @@ export function createGame(base) {
   G.toggleFps = () => { G.settings.fps = !G.settings.fps; saveSettings(); G.ui.refresh(); };
 
   /* ───── partida ───── */
-  const prepare = () => { G.tutorial.stop(); G.enemies.clearAll(); G.bolts.clear(); G.pickups.clear(); G.physics.reset(); G.destruct.reset(); G.fx.debris.clear(); G.events.reset(); G.atmos.clearWeather(); G.timeScale = 1; G.time = 0; G.cine = 0; G.fx.hurt = 0; G.fx.shakeAmt = 0; G.ui.hideMenu(); G.ui.bossBar(false); };
+  const prepare = () => { G.tutorial.stop(); G.enemies.clearAll(); G.bolts.clear(); G.pickups.clear(); G.physics.reset(); G.destruct.reset(); G.fx.debris.clear(); G.events.reset(); G.defenses.reset(); G.atmos.clearWeather(); G.timeScale = 1; G.time = 0; G.cine = 0; G.fx.hurt = 0; G.fx.shakeAmt = 0; G.ui.hideMenu(); G.ui.bossBar(false); };
   // arranca una partida: desde la oleada 1, desde un punto guardado (continuar) o con una preparación (demostración)
   function beginRun({ wave = 1, picks = [], endless = false, demo = false, cp = null, tutorial = false, boss = null, mini = null, rush = false } = {}) {
     prepare(); G.player.reset(); G.weapons.resetUpgrades(); G.abilities.reset(); G.score.reset(); G.upgrades = {}; G.picks = []; G.enemies.resetCounters(); G._shown = null;
@@ -144,7 +146,7 @@ export function createGame(base) {
     G.ui.hideMenu(); G.state = 'playing'; G.pauseWhy = null; if (!renderer.xr.isPresenting) G.input.lock();
   };
   G.toMenu = () => {
-    G.tutorial.stop(); G.voice.stop(); G.enemies.clearAll(); G.bolts.clear(); G.pickups.clear(); G.events.reset(); G.atmos.reset(); G.ui.bossBar(false); G.ui.hideMenu(); G.state = 'menu'; G.timeScale = 1; G.demo = false; G.audio.setMusic('off', 1.0); dropHeld();
+    G.tutorial.stop(); G.voice.stop(); G.enemies.clearAll(); G.bolts.clear(); G.pickups.clear(); G.events.reset(); G.defenses.reset(); G.atmos.reset(); G.ui.bossBar(false); G.ui.hideMenu(); G.state = 'menu'; G.timeScale = 1; G.demo = false; G.audio.setMusic('off', 1.0); dropHeld();
     if (renderer.xr.isPresenting) { G.player.reset(); G.ui.showMenu(titleMenu()); } else { updateCover(); cover.classList.remove('gone'); }
   };
   G.gameOver = () => {
@@ -173,16 +175,21 @@ export function createGame(base) {
       cards: cards.map((u) => cardOf(G, u, () => choose(u))) });
   };
   // después de las cartas: el TALLER (si alcanza la chatarra) y luego la siguiente oleada
-  function afterCards() { if (G.weapons.minCost() <= G.scrap) { G.ui.showMenu(workshopMenu()); return; } startNext(); }
+  function afterCards() { if (Math.min(G.weapons.minCost(), G.defenses.minCost()) <= G.scrap) { G.ui.showMenu(workshopMenu()); return; } startNext(); }
   function startNext() { G.ui.hideMenu(); G.state = 'playing'; G.waves.next(); if (!renderer.xr.isPresenting) G.input.lock(); }
-  // TALLER: cinco mejoras por arma hasta nivel 5, pagadas con chatarra
+  // TALLER: cinco mejoras por arma hasta nivel 5, pagadas con chatarra; en la sección DEFENSAS, torretas y barreras
   function workshopMenu() {
-    let wid = G.weapons.w[G.settings.lefty ? 0 : 1].wid; const ids = () => WEAPONS.filter((W) => G.weapons.unlocked.has(W.id)).map((W) => W.id);
-    const cards = () => WORKSHOP.map((k) => { const lv = G.weapons.level(wid, k), c = G.weapons.cost(wid, k), [t, d] = shopInfo(wid, k), can = c <= G.scrap;
+    let wid = G.weapons.w[G.settings.lefty ? 0 : 1].wid, sec = 'weap'; const ids = () => WEAPONS.filter((W) => G.weapons.unlocked.has(W.id)).map((W) => W.id);
+    const D = G.defenses, defCards = () => ['turret', 'barrier', 'repair'].map((k) => { const S = DEFS[k], n = k === 'repair' ? D.list.length : D.count(k), room = D.canBuy(k), can = room && S.cost <= G.scrap;
+      return { tag: 'DEFENSA', rname: k === 'repair' ? (n ? n + ' ACTIVAS' : 'SIN DEFENSAS') : n + '/' + S.max, col: !room ? '#7e90b0' : can ? '#6dff8d' : '#7e90b0', title: S.short, desc: S.desc, off: !can,
+        foot: !room ? (k === 'repair' ? 'COMPRA UNA DEFENSA PRIMERO' : 'MÁXIMO ' + S.max) : 'COSTO ' + S.cost + ' CHATARRA' + (can ? '' : ' · te falta ' + (S.cost - G.scrap)),
+        onClick: () => { if (D.buy(k)) { G.audio.play('equip'); G.input.hapticBoth(0.4, 60); G.ui.toast(k === 'repair' ? 'DEFENSAS REFORZADAS' : S.short + ' COLOCADA', 1.1, k === 'repair' ? '+2 oleadas' : 'cerca de ti, hacia las compuertas'); } else G.audio.play('lock'); def.cards = cards(); G.ui.refresh(); } }; });
+    const cards = () => sec === 'def' ? defCards() : WORKSHOP.map((k) => { const lv = G.weapons.level(wid, k), c = G.weapons.cost(wid, k), [t, d] = shopInfo(wid, k), can = c <= G.scrap;
       return { tag: WBY[wid].short, rname: 'NIVEL ' + lv + '/5', col: lv >= 5 ? '#ffb23a' : can ? '#6dff8d' : '#7e90b0', title: t, desc: d, foot: lv >= 5 ? 'NIVEL MÁXIMO' : 'COSTO ' + c + ' CHATARRA' + (can ? '' : ' · te falta ' + (c - G.scrap)), off: lv >= 5 || !can,
         onClick: () => { if (G.weapons.buy(wid, k)) { G.audio.play('equip'); G.input.hapticBoth(0.4, 60); G.ui.toast(t.toUpperCase() + ' ' + (lv + 1), 0.9, WBY[wid].short); } else G.audio.play('lock'); def.cards = cards(); G.ui.refresh(); } }; });
-    const def = { title: () => 'TALLER · ' + G.scrap + ' CHATARRA', lines: [{ t: 'Mejora tus armas con la chatarra que sueltan los enemigos. Las mejoras duran toda la partida.', cls: 'small' }], cardH: 400,
-      cards: cards(), items: [{ label: () => 'Arma  ' + WBY[wid].short, dec: () => { const L = ids(); wid = L[(L.indexOf(wid) - 1 + L.length) % L.length]; def.cards = cards(); }, inc: () => { const L = ids(); wid = L[(L.indexOf(wid) + 1) % L.length]; def.cards = cards(); } },
+    const def = { title: () => 'TALLER · ' + G.scrap + ' CHATARRA', lines: [{ t: () => sec === 'def' ? 'Torretas y barreras: se colocan solas cerca de ti, del lado de las compuertas, y duran 3 oleadas.' : 'Mejora tus armas con la chatarra que sueltan los enemigos. Las mejoras duran toda la partida.', cls: 'small' }], cardH: 400,
+      cards: cards(), items: [{ label: () => 'Sección  ' + (sec === 'def' ? 'DEFENSAS' : 'ARMAS'), dec: () => { sec = sec === 'def' ? 'weap' : 'def'; def.cards = cards(); }, inc: () => { sec = sec === 'def' ? 'weap' : 'def'; def.cards = cards(); } },
+        { label: () => sec === 'def' ? 'Torretas ' + D.count('turret') + ' · barreras ' + D.count('barrier') : 'Arma  ' + WBY[wid].short, dec: () => { if (sec === 'def') return; const L = ids(); wid = L[(L.indexOf(wid) - 1 + L.length) % L.length]; def.cards = cards(); }, inc: () => { if (sec === 'def') return; const L = ids(); wid = L[(L.indexOf(wid) + 1) % L.length]; def.cards = cards(); } },
         { label: G.rush ? 'SIGUIENTE JEFE · ' + (G.waves.rushI + 1) + '/' + RUSH.length : 'CONTINUAR · OLEADA ' + (G.wave + 1), primary: true, onClick: () => startNext() }], primary: () => startNext(), foot: 'Clic o gatillo en una mejora para comprarla' };
     return def;
   }
@@ -501,6 +508,7 @@ export function createGame(base) {
       try { G.enemies.update(rdt, gdt); } catch (e) { G.report('enemigos', e); }
       try { G.waves.update(gdt); } catch (e) { G.report('oleadas', e); }
       try { G.events.update(gdt); } catch (e) { G.report('eventos', e); }
+      try { G.defenses.update(gdt); } catch (e) { G.report('defensas', e); }
       try { G.destruct.update(gdt); } catch (e) { G.report('destrucción', e); }
       try { G.abilities.update(gdt); } catch (e) { G.report('habilidades', e); }
       try { G.pickups.update(gdt, G.time); } catch (e) { G.report('premios', e); }
