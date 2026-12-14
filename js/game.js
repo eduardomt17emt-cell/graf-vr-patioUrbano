@@ -275,7 +275,7 @@ export function createGame(base) {
     };
     const a = ACTIONS.map(([k, name]) => ({ label: () => name + '  ' + (waiting === k ? '… pulsa una tecla' : keyName(K[k])), onClick: () => capture(k, name) }));
     a.push({ label: 'RESTAURAR TECLAS', onClick: () => { S.keys = { ...DEFAULT_KEYS }; saveSettings(); G.ui.pop(); G.ui.push(keysMenu()); G.ui.toast('TECLAS DE FÁBRICA', 1.2); } }, back);
-    return { title: 'TECLAS', grid: true, items: a, foot: 'Las flechas también mueven · 1–7 o la rueda eligen arma · Esc cancela',
+    return { title: 'TECLAS', grid: true, items: a, foot: 'Las flechas también mueven · 1–9 o la rueda eligen arma · Esc cancela',
       lines: [{ t: 'Elige una acción y pulsa la tecla nueva. Si otra acción ya la usaba, se intercambian.', cls: 'small' }, { t: () => msg, cls: 'small warn' }] };
   }
   const eyeH = () => camera.position.y + (G.settings.heightOff || 0);

@@ -1,6 +1,6 @@
 // arsenal.js — las armas (se desbloquean por oleada), sus modelos 3D y el TALLER: mejoras por arma pagadas con chatarra.
-//   Pistola de plasma (base, sin munición) · Espada de energía (2) · Escopeta (3) · Rifle de ráfaga (6) · Arco de energía (8)
-//   · Lanzagranadas (10) · Arma de rayos (14)
+//   Pistola de plasma (base, sin munición) · Espada de energía (2) · Escopeta (3) · Lanzadiscos (5) · Rifle de ráfaga (6)
+//   · Arco de energía (8) · Lanzagranadas (10) · Lanzallamas (12) · Arma de rayos (14)
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as TX from './textures.js';
@@ -12,12 +12,16 @@ export const WEAPONS = [
     desc: 'Corta moviendo el brazo de verdad: más rápido, más daño. Desvía las esferas enemigas de regreso. Sin munición.' },
   { id: 'shotgun', name: 'ESCOPETA', short: 'ESCOPETA', tag: 'ESC', unlock: 3, rate: 0.62, heat: 20, dmg: 11, pellets: 8, spread: 0.065, speed: 115, range: 32, falloff: [8, 30, 0.3], ammoMax: 40, ammoStart: 24, ammoBox: 16, color: [1, 0.62, 0.22], muzzle: [0, 0.036, -0.4],
     desc: '8 perdigones en abanico: devastadora de cerca, débil de lejos.' },
+  { id: 'disc', name: 'LANZADISCOS', short: 'DISCOS', tag: 'DIS', unlock: 5, rate: 0.5, heat: 11, dmg: 34, speed: 34, range: 95, bounce: 3, home: 0, ammoMax: 36, ammoStart: 18, ammoBox: 12, color: [0.3, 1, 0.82], muzzle: [0, 0.03, -0.3],
+    desc: 'Discos que rebotan en paredes y piso y, al pegarle a un enemigo, saltan hacia el siguiente.' },
   { id: 'rifle', name: 'RIFLE DE RÁFAGA', short: 'RIFLE', tag: 'RIF', unlock: 6, rate: 0.42, burst: 3, burstGap: 0.065, heat: 3.6, dmg: 15, speed: 150, range: 110, spread: 0.0012, ammoMax: 180, ammoStart: 90, ammoBox: 60, color: [0.45, 1, 0.55], muzzle: [0, 0.036, -0.44],
     desc: '3 balas seguidas por disparo, muy precisas y veloces.' },
   { id: 'bow', name: 'ARCO DE ENERGÍA', short: 'ARCO', tag: 'ARC', unlock: 8, rate: 0.3, heat: 0, dmg: 70, speed: 105, grav: 7, range: 140, color: [0.75, 0.5, 1], muzzle: [0, 0, 0],
     desc: 'Tensa la cuerda con la otra mano (VR) o mantén el gatillo (PC) y suelta: más tensión, más daño. Sin munición.' },
   { id: 'launcher', name: 'LANZAGRANADAS', short: 'GRANADAS', tag: 'GRA', unlock: 10, rate: 0.85, heat: 26, dmg: 95, radius: 3.8, speed: 26, grav: 11, range: 80, spread: 0.004, ammoMax: 16, ammoStart: 8, ammoBox: 6, color: [1, 0.45, 0.15], muzzle: [0, 0.03, -0.36],
     desc: 'Granadas con arco que explotan al tocar algo: daño en área.' },
+  { id: 'flamer', name: 'LANZALLAMAS', short: 'LLAMAS', tag: 'LLA', unlock: 12, rate: 0.05, heat: 1.3, dmg: 5, range: 8.5, cone: 0.3, burnDps: 10, ammoMax: 500, ammoStart: 250, ammoBox: 160, color: [1, 0.55, 0.15], muzzle: [0, 0.03, -0.36],
+    desc: 'Chorro de fuego continuo de corto alcance: quema a todos los del cono y los deja ardiendo. Prende los barriles.' },
   { id: 'ray', name: 'ARMA DE RAYOS', short: 'RAYOS', tag: 'RAY', unlock: 14, rate: 0.09, heat: 4.2, dmg: 10, chain: 3, chainR: 7, chainK: 0.6, range: 40, ammoMax: 300, ammoStart: 150, ammoBox: 100, color: [0.55, 0.85, 1], muzzle: [0, 0.034, -0.32],
     desc: 'Rayo instantáneo continuo que salta a 3 enemigos cercanos.' },
 ];
@@ -41,8 +45,13 @@ export function shopInfo(id, k) {
   if (id === 'sword' && k === 'pierce') return ['Reflejo', '+40% de daño de las esferas que desvías por nivel.'];
   if (id === 'bow' && k === 'rate') return ['Tensado', 'Tensa la cuerda un 10% más rápido por nivel (PC y teléfono).'];
   if (id === 'bow' && k === 'speed') return ['Fuerza', '+15% de velocidad de la flecha (vuela más recta).'];
+  if (id === 'disc' && k === 'pierce') return ['Rebotes', 'El disco rebota una vez más por nivel.'];
+  if (id === 'flamer' && k === 'speed') return ['Alcance', '+12% de largo de la llama por nivel.'];
+  if (id === 'flamer' && k === 'pierce') return ['Abanico', '+12% de ancho del cono de fuego por nivel.'];
   if (k === 'special') return {
     sword: ['Onda de corte', 'Los cortes muy rápidos lanzan una onda de energía (más fuerte por nivel).'],
+    disc: ['Imán', 'El disco se curva hacia el enemigo más cercano (más fuerte por nivel).'],
+    flamer: ['Napalm', 'El fuego quema más fuerte y más tiempo (+40% por nivel).'],
     bow: ['Flecha triple', 'Con la cuerda al máximo salen flechas extra en abanico (1 más en los niveles 1, 3 y 5).'],
     pistol: ['Disparo cargado', 'Cada pocos tiros, uno cargado (×2.5 y explosión). Más seguido por nivel.'],
     shotgun: ['Perdigones incendiarios', 'Cada perdigón puede prender fuego (20% por nivel).'],
@@ -75,6 +84,10 @@ export function weaponGeometries() {
       [C(0.016, 0.016, 0.12), 'metalDark', 0, 0.09, -0.1, HP], [C(0.017, 0.017, 0.012), 'lime', 0, 0.09, -0.165, HP], [B(0.03, 0.07, 0.04), 'metalDark', 0, -0.03, -0.14], [B(0.046, 0.012, 0.24), 'green', 0, 0.063, -0.12], ...GRIP]),
     launcher: build([[B(0.05, 0.06, 0.18), 'metalDark', 0, 0.02, -0.03], [C(0.05, 0.05, 0.11, 10), 'metalMid', 0, 0.03, -0.1, HP], ...[0, 1, 2, 3, 4, 5].map((k) => [C(0.012, 0.012, 0.112, 6), 'orange', Math.cos(k * 1.047) * 0.035, 0.03 + Math.sin(k * 1.047) * 0.035, -0.1, HP]),
       [C(0.032, 0.034, 0.24), 'metalMid', 0, 0.03, -0.24, HP], [Tz(0.036, 0.007), 'hot', 0, 0.03, -0.36], [B(0.07, 0.016, 0.05), 'yellow', 0, 0.072, -0.2], ...GRIP]),
+    disc: build([[B(0.06, 0.07, 0.2), 'metalDark', 0, 0.02, -0.04], [C(0.07, 0.07, 0.03, 16), 'metalMid', 0, 0.03, -0.2, 0], [C(0.052, 0.052, 0.035, 16), 'teal', 0, 0.04, -0.2, 0],
+      [Tz(0.06, 0.006), 'neon', 0, 0.05, -0.2, HP], [B(0.12, 0.012, 0.15), 'metalLight', 0, 0.06, -0.2], [B(0.05, 0.02, 0.08), 'lime', 0, 0.07, -0.06], ...GRIP]),
+    flamer: build([[B(0.05, 0.06, 0.2), 'metalDark', 0, 0.02, -0.04], [C(0.035, 0.035, 0.16, 10), 'red', 0, -0.03, -0.07, HP], [C(0.012, 0.016, 0.24), 'metalMid', 0, 0.04, -0.22, HP],
+      [C(0.024, 0.02, 0.05, 10), 'metalLight', 0, 0.04, -0.34, HP], [Tz(0.022, 0.005), 'flame', 0, 0.04, -0.36], [C(0.006, 0.006, 0.12, 5), 'metalMid', 0, 0.0, -0.18, HP], [B(0.02, 0.03, 0.02), 'hot', 0, 0.07, -0.08], ...GRIP]),
     ray: build([[B(0.044, 0.064, 0.18), 'metalDark', 0, 0.03, -0.03], [C(0.014, 0.014, 0.22), 'metalLight', 0, 0.034, -0.2, HP], ...[0, 1, 2].map((k) => [Tz(0.028 - k * 0.003, 0.006), 'neon', 0, 0.034, -0.14 - k * 0.055]),
       [new THREE.SphereGeometry(0.022, 10, 8), 'eyeCyan', 0, 0.034, -0.31], [B(0.03, 0.04, 0.06), 'blue', 0, 0.075, -0.02], [C(0.006, 0.006, 0.05, 5), 'neon', 0.02, 0.09, -0.02], ...GRIP]),
   };

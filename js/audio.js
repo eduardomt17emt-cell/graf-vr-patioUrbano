@@ -109,6 +109,9 @@ export class GameAudio {
       case 'zap': { const j = rnd(0.9, 1.1); o('sawtooth', 2200 * j, 700, 0.07, 0.09); n('bandpass', 6000 * j, 2500, 2.5, 0.08, 0.18); o('square', 90, 70, 0.08, 0.06); break; }
       case 'slash': { const j = rnd(0.9, 1.12); n('bandpass', 900 * j, 4200 * j, 1.6, 0.16, 0.42); o('sawtooth', 220 * j, 140, 0.14, 0.07); o('sine', 640 * j, 1300 * j, 0.1, 0.06); break; }
       case 'saberHit': { const j = rnd(0.92, 1.08); o('sawtooth', 380 * j, 90, 0.16, 0.22); n('bandpass', 2600, 900, 1.2, 0.14, 0.4); o('square', 1500 * j, 600, 0.06, 0.08); break; }
+      case 'flame': { const j = rnd(0.9, 1.1); n('lowpass', 1100 * j, 600, 0.7, 0.16, 0.3); n('bandpass', 2600 * j, 1800, 0.9, 0.1, 0.1); break; }
+      case 'disc': { const j = rnd(0.95, 1.05); o('triangle', 500 * j, 1500 * j, 0.14, 0.24); n('highpass', 3000, 5000, 1.2, 0.08, 0.16); o('square', 120, 80, 0.06, 0.06); break; }
+      case 'discBounce': { const j = rnd(0.9, 1.15); o('sine', 1700 * j, 950 * j, 0.07, 0.17); n('bandpass', 4200 * j, 3000, 3, 0.05, 0.12); break; }
       case 'reflect': { o('sine', 1800, 2900, 0.16, 0.22); o('triangle', 900, 1400, 0.2, 0.14); n('highpass', 6000, 6000, 0.8, 0.06, 0.2); break; }
       case 'bowDraw': { n('bandpass', 500, 1300, 4, 0.22, 0.14); o('triangle', 140, 230, 0.22, 0.05); break; }
       case 'bowShot': { const j = rnd(0.95, 1.05); o('triangle', 210 * j, 120, 0.22, 0.35); n('bandpass', 1800 * j, 600, 1.4, 0.12, 0.3); o('sine', 900 * j, 400, 0.08, 0.08); break; }
@@ -192,4 +195,4 @@ export class GameAudio {
   }
 }
 
-const LIMIT = { slash: 0.09, saberHit: 0.05, bowDraw: 0.12, swarm: 0.35, drain: 0.4, blink: 0.15, howl: 0.8, screech: 0.6, rumble: 1.0, zap: 0.06, rifle: 0.04, scrap: 0.05, thunder: 0.5, shoot: 0.045, hit: 0.03, headshot: 0.05, kill: 0.04, bounce: 0.06, crate: 0.08, step: 0.2, heart: 0.5, armor: 0.06, orb: 0.06, turret: 0.05, ui: 0.04, cone: 0.1 };
+const LIMIT = { flame: 0.11, discBounce: 0.04, slash: 0.09, saberHit: 0.05, bowDraw: 0.12, swarm: 0.35, drain: 0.4, blink: 0.15, howl: 0.8, screech: 0.6, rumble: 1.0, zap: 0.06, rifle: 0.04, scrap: 0.05, thunder: 0.5, shoot: 0.045, hit: 0.03, headshot: 0.05, kill: 0.04, bounce: 0.06, crate: 0.08, step: 0.2, heart: 0.5, armor: 0.06, orb: 0.06, turret: 0.05, ui: 0.04, cone: 0.1 };

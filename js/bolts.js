@@ -31,7 +31,8 @@ export class Bolts {
 
   /* ───────── disparo ─────────
      o, d : rayo de la mira (cámara en PC, mano en VR) con la dispersión ya aplicada; muz : boca del arma; color: [r,g,b]
-     op   : { wid, speed, range, pierce, dmg, falloff, burn, noAssist, small, grav, boom, boomDmg, cluster, big, grenade } */
+     op   : { wid, speed, range, pierce, dmg, falloff, burn, noAssist, small, grav, boom, boomDmg, cluster, big, grenade, arrow, bounce, home, disc }
+     disc: rebota 'bounce' veces en paredes/piso y salta de un enemigo al siguiente; 'home' lo jala un poco hacia el enemigo más cercano */
   fire(o, d, muz, color, hand, dmgScale = 1, op = {}) {
     const G = this.G, W = G.weapons, vr = G.renderer.xr.isPresenting, E = G.enemies, speed = op.speed || CFG.BULLET_SPEED, range = op.range || CFG.RANGE;
     let b = this.pool.find((x) => !x.live && x.dying <= 0); if (!b) b = this.pool.find((x) => !x.live); if (!b) return false;
@@ -52,6 +53,7 @@ export class Bolts {
     b.live = true; b.dying = 0; b.fresh = true; b.pos.copy(muz); b.dir.copy(_d); b.ignore.clear(); b.color = color; b.speed = speed; b.range = range; b.travel = 0; b.dust = 0; b.age = 0;
     b.pierce = op.pierce !== undefined ? op.pierce : W.pierce; b.dmg = (op.dmg || CFG.DMG * W.dmgMult) * dmgScale; b.hand = hand; b.wid = op.wid || 'pistol';
     b.big = !!op.big || b.pierce > 0 || W.explosive > 0; b.small = !!op.small; b.falloff = op.falloff || null; b.burn = op.burn || 0; b.boom = op.boom || 0; b.boomDmg = op.boomDmg || 0; b.cluster = op.cluster || 0;
+    b.bounce = op.bounce || 0; b.home = op.home || 0; b.disc = !!op.disc; b.spin = 0;
     b.grav = op.grav || 0; b.arrow = !!op.arrow; if (b.grav) b.vel.copy(_d).multiplyScalar(speed).add(_t.set(G.player.vel.x * 0.5, 0, G.player.vel.z * 0.5));
     b.grace = (tw < 0 || tw > GRACE + 0.6) ? GRACE : 0;                                 // el primer tramo no choca con lo que esté pegado al jugador
     this.flying++;
@@ -84,7 +86,7 @@ export class Bolts {
       else if (gdt > 0) {
         let alive;
         if (b.grav) { b.vel.y -= b.grav * gdt; const sp = b.vel.length(); b.dir.copy(b.vel).divideScalar(sp || 1); alive = this.step(b, sp * gdt); if (alive && b.age > 3) { if (b.arrow) b.dying = 0.001; else this.explodeAt(b, b.pos); alive = false; } }
-        else alive = this.step(b, b.speed * gdt);
+        else { if (b.home > 0) this.steer(b, gdt); alive = this.step(b, b.speed * gdt); }
         if (!alive && b.dying <= 0) { b.live = false; this.hide(b); this.flying--; continue; }
       }
       if (b.grav && !b.arrow) { if (b.dying <= 0 && ng < NGREN) this.drawGrenade(b, ng++); }
@@ -115,6 +117,19 @@ export class Bolts {
     if (b.dust > 0.6) { b.dust = 0; G.fx.puff(p, 0.35, 0.8, [0.35, 0.35, 0.38], 0.2); }
   }
 
+  // disco con imán: gira la dirección hacia el enemigo más cercano que tenga enfrente
+  steer(b, gdt) {
+    const E = this.G.enemies, t = E.nearest(b.pos, 9, (e) => !e.dead && e.hittable && !b.ignore.has(e) && e.center(_r).sub(b.pos).normalize().dot(b.dir) > 0.5);
+    if (!t) return; t.center(_r).sub(b.pos).normalize(); b.dir.lerp(_r, Math.min(1, b.home * gdt)).normalize();
+  }
+  // el disco rebota: refleja la dirección con la normal de lo que tocó
+  bounceOff(b, nx, ny, nz) {
+    const G = this.G, d = b.dir, k = 2 * (d.x * nx + d.y * ny + d.z * nz);
+    d.set(d.x - k * nx, d.y - k * ny, d.z - k * nz); if (ny > 0.5) d.y = Math.max(d.y, 0.08);        // del piso sale un poco hacia arriba
+    d.normalize(); b.bounce--; b.pos.x += nx * 0.05; b.pos.y += ny * 0.05; b.pos.z += nz * 0.05; b.travel = Math.min(b.travel, b.range * 0.5);
+    G.audio.play('discBounce', { pos: b.pos, vol: 0.7 }); G.fx.sparks(b.pos, 8, { speed: 4, color: b.color, life: 0.3, size: 0.05 });
+  }
+
   /* avanza L metros revisando choques; devuelve true si sigue en vuelo */
   step(b, L) {
     const G = this.G, W = G.weapons;
@@ -134,15 +149,22 @@ export class Bolts {
         if (b.boom) G.physics.explode(b.pos, b.boom, b.boomDmg, { big: false, playerScale: 0, wid: b.wid });
         else if (W.explosive) G.physics.explode(b.pos, 2.4, 22 * W.explosive, { big: false, playerScale: 0, wid: b.wid });
         if (G.perks.arc && dmgOk(he.e)) G.abilities.onBulletHit(b, he.e);
+        if (b.disc && b.bounce > 0) {                                                     // el disco salta al siguiente enemigo (o rebota de vuelta)
+          b.ignore.add(he.e); const nx = G.enemies.nearest(b.pos, 14, (e) => !e.dead && e.hittable && !b.ignore.has(e));
+          if (nx) { nx.center(_r).sub(b.pos).normalize(); b.dir.copy(_r); } else b.dir.negate();
+          b.bounce--; b.travel = Math.min(b.travel, b.range * 0.5); G.audio.play('discBounce', { pos: b.pos, vol: 0.8 }); continue;
+        }
         if (b.pierce > 0) { b.pierce--; b.ignore.add(he.e); b.pos.addScaledVector(b.dir, 0.06); L -= 0.06; continue; }
         this.end(b, null); return false;
       }
       if (kind === 2) {
         G.physics.damageProp(hp.prop, b.dmg * 1.4, b.pos); hp.prop.body.wakeUp(); hp.prop.body.applyImpulse(new CANNON.Vec3(b.dir.x * 2.2, b.dir.y * 2.2, b.dir.z * 2.2));
         G.fx.sparks(b.pos, 6, { speed: 3, color: [1, 0.8, 0.4], life: 0.3, size: 0.05 }); G.audio.play('propHit', { pos: b.pos, vol: 0.4 });
+        if (b.disc && b.bounce > 0) { b.dir.negate(); b.bounce--; b.pos.addScaledVector(b.dir, 0.1); continue; }
         this.end(b, null); return false;
       }
       const c = this._wo.c; if (c && c.onHit) c.onHit(b.dmg, b.pos, b.wid);                         // autos y vidrios del escenario
+      if (b.disc && b.bounce > 0) { this.bounceOff(b, this._wo.nx, this._wo.ny, this._wo.nz); continue; }
       _n.set(this._wo.nx, this._wo.ny, this._wo.nz); if (b.boom) G.physics.explode(b.pos, b.boom, b.boomDmg, { big: false, playerScale: 0, wid: b.wid }); this.end(b, _n); return false;
     }
     return true;

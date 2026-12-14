@@ -210,7 +210,8 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 
 ### Contenido nuevo
 - **Cuarta arena: Tianguis nocturno** (radio 44 m): un mercado de noche en la plaza de la colonia, con su propio piso pintado (adoquín, huellas de los puestos, confeti), su cielo con resplandor rosado y su límite (barandal con malla). Se elige igual que las otras.
-
+- **Lanzadiscos** (oleada 5): dispara un disco que rebota hasta 3 veces en paredes y piso; si le pega a un enemigo salta al siguiente que esté cerca. Taller: daño, cadencia, velocidad, *rebotes* e *imán* (el disco se curva hacia el enemigo).
+- **Lanzallamas** (oleada 12): chorro de fuego de corto alcance (unos 8 m) que daña a todo lo que esté dentro del cono y lo deja ardiendo; no atraviesa paredes y prende los barriles. Taller: daño, cadencia, alcance, *abanico* y *napalm* (quemadura más fuerte).
 
 ### Experiencia VR
 - **Espada de energía** (oleada 2): en VR corta con el movimiento real del brazo; la velocidad de la punta da el daño, deja una estela de luz, hace tambalear a los enemigos y **desvía las esferas enemigas** de regreso hacia quien las lanzó. En PC y teléfono cada clic es un tajo en abanico. Taller: rapidez, alcance de la hoja, daño del reflejo y *onda de corte*.
@@ -270,7 +271,7 @@ Se elige en la portada (también mientras carga), en el menú de VR o en Ajustes
 | **Tianguis nocturno** (44 m) | Plaza de adoquín con un mercado de noche: tres anillos de puestos con lonas de colores, series de foquitos y papel picado, kiosco al centro, carritos de comida, bancas y las casas de la colonia alrededor. Su piso lleva adoquín, huellas numeradas de los puestos y confeti; su cielo, un resplandor rosado de las luces del mercado; su límite, un barandal con malla y riel rosa y cian |
 
 ### Combate
-- **Armas por oleada** (pistola, espada de energía en la 2, escopeta en la 3, rifle de ráfaga en la 6, arco de energía en la 8, lanzagranadas en la 10 y arma de rayos en la 14), cada una con sonido, fogonazo, retroceso y vibración propios. En VR cada mano lleva su arma.
+- **Armas por oleada** (pistola, espada de energía en la 2, escopeta en la 3, lanzadiscos en la 5, rifle de ráfaga en la 6, arco de energía en la 8, lanzagranadas en la 10, lanzallamas en la 12 y arma de rayos en la 14), cada una con sonido, fogonazo, retroceso y vibración propios. En VR cada mano lleva su arma.
 - **Taller:** la chatarra que sueltan los enemigos se gasta entre oleadas en 5 mejoras por arma (daño, cadencia, velocidad, penetración y efecto especial) hasta nivel 5.
 - **Élites** desde la oleada 8 (blindado, veloz, explosivo, regenerador y vampírico; máximo 2 a la vez).
 - **Eventos de oleada:** apagón con linterna en el arma, tormenta con rayos que caen en zonas marcadas, cápsulas que caen del cielo y oleada relámpago de 30 s.

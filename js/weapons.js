@@ -1,7 +1,9 @@
 // weapons.js — un arma en cada mano (VR) o las dos alternando (PC). Armas que se desbloquean por oleada (arsenal.js),
 // con calor (sobrecalentamiento), munición para las especiales, mejoras del taller y vibración distinta para cada una.
 // En VR: clic en la palanca de cada control cambia el arma de esa mano (también tocando los iconos de la muñeca).
-// En PC: teclas 1–7 o la rueda del ratón.
+// En PC: teclas 1–9 o la rueda del ratón.
+// LANZADISCOS: el disco rebota en paredes y piso y, al pegarle a un enemigo, salta hacia el siguiente.
+// LANZALLAMAS: cono de fuego continuo de corto alcance que quema a todos los que toca (y prende los barriles).
 // ESPADA: en VR corta con el movimiento real del brazo (la velocidad de la punta da el daño) y desvía esferas enemigas;
 // en PC y teléfono cada clic es un tajo en abanico frente a la cámara. ARCO: en VR se sostiene con una mano y la otra
 // jala la cuerda (más tensión = más daño); en PC y teléfono se mantiene el gatillo para tensar y se suelta para disparar.
@@ -161,8 +163,8 @@ export class Weapons {
   // valores con las mejoras (del taller y de las cartas)
   stat(id) {
     const W = WBY[id], L = this.lv[id];
-    return { dmg: W.dmg * this.dmgMult * (1 + 0.15 * L.dmg), rate: W.rate / this.rateMult / (1 + 0.1 * L.rate), speed: (W.speed || 0) * (1 + 0.15 * L.speed), range: (W.range || CFG.RANGE) * (id === 'ray' ? 1 + 0.15 * L.speed : 1),
-      pierce: this.pierce + (id === 'launcher' || id === 'ray' || id === 'sword' ? 0 : L.pierce), reach: id === 'sword' ? 1 + 0.1 * L.speed : 1, reflect: id === 'sword' ? 1 + 0.4 * L.pierce : 1, radius: (W.radius || 0) * (1 + 0.1 * L.pierce), chain: (W.chain || 0) + (id === 'ray' ? L.pierce : 0), sp: L.special };
+    return { dmg: W.dmg * this.dmgMult * (1 + 0.15 * L.dmg), rate: W.rate / this.rateMult / (1 + 0.1 * L.rate), speed: (W.speed || 0) * (1 + 0.15 * L.speed), range: (W.range || CFG.RANGE) * (id === 'ray' ? 1 + 0.15 * L.speed : id === 'flamer' ? 1 + 0.12 * L.speed : 1),
+      pierce: this.pierce + (id === 'launcher' || id === 'ray' || id === 'sword' || id === 'flamer' ? 0 : id === 'disc' ? Math.floor(L.dmg / 3) : L.pierce), bounce: id === 'disc' ? W.bounce + L.pierce : 0, cone: (W.cone || 0) * (1 + 0.12 * L.pierce), reach: id === 'sword' ? 1 + 0.1 * L.speed : 1, reflect: id === 'sword' ? 1 + 0.4 * L.pierce : 1, radius: (W.radius || 0) * (1 + 0.1 * L.pierce), chain: (W.chain || 0) + (id === 'ray' ? L.pierce : 0), sp: L.special };
   }
 
   /* En VR las armas cuelgan de los controles; en PC, de la cámara */
@@ -194,7 +196,7 @@ export class Weapons {
     this.ventCd = Math.max(0, this.ventCd - dt);
     if (s.vent) this.vent();
     const active = G.state === 'playing' && G.player.alive;
-    // cambio de arma: PC (teclas 1–7 / rueda: las dos manos) · VR (clic en la palanca de cada mano)
+    // cambio de arma: PC (teclas 1–9 / rueda: las dos manos) · VR (clic en la palanca de cada mano)
     if (active) {
       if (!vr) { if (s.weapon >= 0) this.select(-1, WIDS[s.weapon]); if (s.cycle[1]) this.cycle(-1, s.cycle[1]); }
       else for (let i = 0; i < 2; i++) if (s.cycle[i]) this.cycle(i, 1);
@@ -264,6 +266,8 @@ export class Weapons {
     if (id === 'rifle') { if (this.ammo.rifle <= 0) return false; w.burst = 3 + (S.sp >= 1) + (S.sp >= 3) + (S.sp >= 5); w.burstT = 0; this.rifleShot(w); return true; }
     if (id === 'launcher') return this.launcher(w, S);
     if (id === 'ray') return this.rayShot(w, S);
+    if (id === 'disc') return this.discShot(w, S);
+    if (id === 'flamer') return this.flamer(w, S);
     if (id === 'sword') { if (G.renderer.xr.isPresenting) { w.cd = 0; return false; } return this.swordSwing(w, S); }
     if (id === 'bow') { w.cd = 0; if (pressed && G.renderer.xr.isPresenting && !this._bowHint) { this._bowHint = 1; G.ui.hint('ARCO: acerca la otra mano a la cuerda, aprieta su gatillo y jala hacia atrás. Suelta para disparar.', 6); } return false; }
     return this.pistol(w, S);
@@ -494,6 +498,46 @@ export class Weapons {
     const muz = this.aim(i, _o, _d).clone(); this.spread(_d, W.spread); _d.y += 0.07; _d.normalize();                  // un poco hacia arriba: arco natural
     G.audio.play('launcher', { pos: muz, vol: 1 }); G.input.pattern(i, [[0.85, 90, 0], [0.3, 60, 120]]); this.muzzleFx(muz, W.color, 0.42); G.fx.puff(muz, 0.5, 0.9, [0.4, 0.4, 0.44], 0.4);
     G.bolts.fire(_o, _d, muz, W.color, i, 1, { wid: 'launcher', speed: S.speed, range: W.range, grav: W.grav, dmg: S.dmg, boom: S.radius, boomDmg: S.dmg, cluster: S.sp, noAssist: true, grenade: true });
+    return true;
+  }
+  // lanzadiscos: un disco que rebota (ver bolts.js: bounce / home)
+  discShot(w, S) {
+    const G = this.G, i = w.i, W = WBY.disc; if (this.ammo.disc <= 0) return false; this.ammo.disc--;
+    this.heatUp(w, W.heat); w.recoil = 1.1; w.glow = 1; G.player.stats.shots++; G.stats.shot('disc');
+    const muz = this.aim(i, _o, _d).clone();
+    G.audio.play('disc', { pos: muz, vol: 0.9 }); G.input.pattern(i, [[0.55, 50, 0], [0.25, 40, 60]]); this.muzzleFx(muz, W.color, 0.38);
+    G.bolts.fire(_o, _d, muz, W.color, i, 1, { wid: 'disc', speed: S.speed, range: S.range, pierce: S.pierce, dmg: S.dmg, bounce: S.bounce, home: S.sp * 1.6, disc: true });
+    return true;
+  }
+  // lanzallamas: no dispara balas; cada 0.05 s quema lo que esté dentro del cono (si no hay pared de por medio)
+  flamer(w, S) {
+    const G = this.G, i = w.i, W = WBY.flamer, E = G.enemies; if (this.ammo.flamer <= 0) return false; this.ammo.flamer--;
+    this.heatUp(w, W.heat); w.recoil = 0.15; w.glow = 1; w.shots++; if (w.shots % 5 === 0) { G.player.stats.shots++; G.stats.shot('flamer'); }
+    const muz = this.aim(i, _o, _d).clone(), L = S.range, cosC = Math.cos(S.cone), q = G.fx.add;
+    if (!G.renderer.xr.isPresenting) { _t.copy(_o).addScaledVector(_d, Math.max(4, L)); _d.copy(_t).sub(muz).normalize(); }      // PC: el chorro va hacia la mira
+    // llamas: partículas que salen disparadas, crecen y suben un poco
+    const n = Math.max(2, Math.round(5 * (G.fxK || 1))), sp = 13;
+    for (let k = 0; k < n; k++) {
+      const jx = R.range(-1, 1) * S.cone * 0.8, jy = R.range(-1, 1) * S.cone * 0.6, jz = R.range(-1, 1) * S.cone * 0.8, v = sp * R.range(0.75, 1.1), hot = Math.random() < 0.35;
+      q.emit(muz.x, muz.y, muz.z, (_d.x + jx) * v, (_d.y + jy) * v, (_d.z + jz) * v, L / sp * R.range(0.8, 1.15), 0.12, R.range(0.7, 1.1), 1, hot ? 0.85 : 0.5, hot ? 0.4 : 0.12, 0.85, -2.5, 1.2, 0);
+    }
+    if (w.shots % 4 === 0) { _t.copy(muz).addScaledVector(_d, L * 0.9); G.fx.puff(_t, 0.5, 0.9, [0.2, 0.18, 0.17], 1.2); }
+    G.audio.play('flame', { pos: muz, vol: 0.6 }); if (w.shots % 3 === 0) G.input.haptic(i, 0.18, 45);
+    if (w.shots % 2 === 0) G.fx.lightFlash(_t.copy(muz).addScaledVector(_d, 1.5), W.color, 6, 0.08);
+    // daño: enemigos dentro del cono y con línea de vista
+    let hitAny = false;
+    for (const e of E.list) {
+      if (e.dead || !e.hittable) continue; const c = e.center(_c), vx = c.x - muz.x, vy = c.y - muz.y, vz = c.z - muz.z, dist = Math.hypot(vx, vy, vz), r = e.radius || 0.6;
+      if (dist > L + r || dist < 1e-3) continue; const along = (vx * _d.x + vy * _d.y + vz * _d.z);
+      if (along <= 0) continue; if (along / dist < cosC && Math.sqrt(Math.max(0, dist * dist - along * along)) > Math.tan(S.cone) * along + r) continue;
+      _n.set(vx / dist, vy / dist, vz / dist); const tw = G.world.raycast(muz, _n, dist, this._wo || (this._wo = {})); if (tw >= 0 && tw < dist - r) continue;
+      const k = 1 - 0.45 * clamp(dist / L, 0, 1);
+      E.damage(e, S.dmg * k, c.clone(), { kind: 'flame', dir: _d, hand: i, wid: 'flamer' }); hitAny = true;
+      if (!e.dead && !e.isOrb) { const napalm = 1 + 0.4 * S.sp; e.burn = Math.max(e.burn || 0, 2.2 * napalm); e.burnDps = Math.max(e.burnDps || 0, W.burnDps * napalm); }
+    }
+    if (hitAny && w.shots % 5 === 0) { G.player.stats.hits++; G.stats.hit('flamer'); G.ui.hitMarker(false); }
+    // los barriles y objetos dentro del cono se calientan
+    for (const p of G.physics.props) { if (p.dead || p.held) continue; const b = p.body.position, vx = b.x - muz.x, vy = b.y - muz.y, vz = b.z - muz.z, dist = Math.hypot(vx, vy, vz); if (dist > L || dist < 0.2) continue; if ((vx * _d.x + vy * _d.y + vz * _d.z) / dist < cosC) continue; G.physics.damageProp(p, S.dmg * 0.6, _t.set(b.x, b.y, b.z)); }
     return true;
   }
   // rayo: impacto instantáneo que salta a enemigos cercanos (arco eléctrico visible mientras se dispara)
