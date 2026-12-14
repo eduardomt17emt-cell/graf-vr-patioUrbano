@@ -103,23 +103,41 @@ export function buildings(B, specs, { baseY = 0, seed = 2026, w = [19, 34], d = 
   return lights;
 }
 
-/* ───────────── Autos estacionados (cada uno es su propia malla: se pueden destruir) ───────────── */
+/* ───────────── Autos estacionados (se pueden destruir; todos comparten una malla) ───────────── */
 export function cars(B, list) {
   const { group, world, palMat, mat4, glow, box, cyl } = B;
   world.cars = world.cars || [];
   const wheelG = cyl(0.34, 0.34, 0.24, 14).rotateZ(Math.PI / 2);
+  const geos = [], ranges = [];
   const glassI = new THREE.InstancedMesh(TX.paint(box(1.62, 0.3, 1.95), 'glass'), palMat, list.length); glassI.castShadow = true; group.add(glassI); world.carGlass = glassI;
   list.forEach((car, ci) => {
     const parts = [], put = (g, nm, lx, ly, lz) => { let q = g.clone(); q.applyMatrix4(mat4(lx, ly, lz)); TX.paint(q, nm); q = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(q.attributes)) if (!['position', 'normal', 'uv'].includes(k)) q.deleteAttribute(k); parts.push(q); };
     put(box(1.86, 0.55, 4.3), car.c, 0, 0.62, 0); put(box(1.58, 0.46, 2.2), car.c, 0, 1.14, 0.25); put(box(1.5, 0.05, 1.7), car.c, 0, 1.4, 0.25);
     put(box(1.9, 0.2, 0.14), 'metalDark', 0, 0.42, -2.18); put(box(1.9, 0.2, 0.14), 'metalDark', 0, 0.42, 2.18);
     for (const sx of [-1, 1]) { put(box(0.42, 0.14, 0.06), 'lamp', sx * 0.6, 0.72, -2.16); put(box(0.4, 0.12, 0.06), 'eyeRed', sx * 0.62, 0.76, 2.16); for (const sz of [-1.36, 1.36]) put(wheelG, 'rubber', sx * 0.93, 0.34, sz); }
-    const mesh = new THREE.Mesh(mergeGeometries(parts, false), palMat); mesh.position.set(car.x, 0, car.z); mesh.rotation.y = car.rot; mesh.castShadow = mesh.receiveShadow = true; mesh.name = 'auto_' + ci; group.add(mesh);
+    const cg = mergeGeometries(parts, false); cg.applyMatrix4(mat4(car.x, 0, car.z, car.rot)); geos.push(cg);
+    const mesh = carProxy(ci);
     const gm = mat4(car.x, 0, car.z, car.rot).multiply(mat4(0, 1.16, 0.25)); glassI.setMatrixAt(ci, gm);
     const col = { k: 'b', x: car.x, z: car.z, hx: 0.96, hz: 2.16, rot: car.rot, h: 1.45 }; world.colliders.push(col);
     const c = Math.cos(car.rot), s = Math.sin(car.rot), lights = [-0.6, 0.6].map((sx) => glow.add(car.x + sx * c - 2.3 * s, 0.75, car.z - sx * s - 2.3 * c, 1.1, 1.0, 0.9, 0.7, 0.6, 0));   // faros
     world.cars.push({ i: ci, x: car.x, z: car.z, rot: car.rot, mesh, glassM: gm, col, lights });
   });
+  // rendimiento: todos los autos son UNA sola malla (antes una por auto). Cada auto guarda su tramo de vértices;
+  // al "ocultarlo" (cuando explota) se colapsan sus vértices y al reiniciar se restauran.
+  if (!geos.length) return;
+  const all = mergeGeometries(geos, false), posA = all.attributes.position, orig = posA.array.slice(); let off = 0;
+  geos.forEach((g, ci) => { ranges[ci] = [off * 3, g.attributes.position.count * 3]; off += g.attributes.position.count; g.dispose(); });
+  posA.setUsage(THREE.DynamicDrawUsage);
+  const carsMesh = new THREE.Mesh(all, palMat); carsMesh.name = 'autos'; carsMesh.castShadow = carsMesh.receiveShadow = true; group.add(carsMesh);
+  world.carsMesh = carsMesh;
+  function carProxy(ci) {
+    let vis = true;
+    return { isCarProxy: true, get visible() { return vis; }, set visible(v) {
+      v = !!v; if (v === vis) return; vis = v; const r = ranges[ci]; if (!r) return; const a = posA.array, [s0, n] = r;
+      if (v) a.set(orig.subarray(s0, s0 + n), s0); else a.fill(0, s0, s0 + n);
+      posA.addUpdateRange ? posA.addUpdateRange(s0, n) : 0; posA.needsUpdate = true;
+    } };
+  }
 }
 
 /* ───────────── Barreras de concreto (tipo New Jersey) ───────────── */

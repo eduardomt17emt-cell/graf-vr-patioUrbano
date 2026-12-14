@@ -16,7 +16,7 @@ Docente: M.T.I. Luis Alejandro Santana Valadez.
 
 La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges una de **3 arenas** (Patio, Azotea o Estacionamiento) y con **un arma en cada mano** debes sobrevivir a **20 oleadas**: usa el entorno (agarra y lanza pelotas, cajas y barriles explosivos, revienta autos y vidrios), esquiva, ralentiza el tiempo, suelta el **PULSO** y derrota a **4 mini jefes** y **8 jefes distintos**. Las armas nuevas se desbloquean por oleada y se mejoran en el **taller**. Al ganar puedes seguir en **modo infinito**; también hay un modo **JEFES SEGUIDOS** contra el reloj.
 
-> **Versión 4.2.1.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
+> **Versión 4.3.0.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 4.3](#novedades-versión-43), [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
 
 - **12 tipos de enemigos** que van apareciendo conforme avanzan las oleadas:
 
@@ -186,6 +186,15 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 | Visión y 2 controles de mando | Visión estéreo WebXR (`immersive-vr`, piso local), locomoción por palanca, giro suave o por pasos, un arma por mano, agarre y lanzamiento, vibración distinta por arma |
 | Portada web | Título, instrucciones e integrantes en `index.html` |
 | Estructura `assets` y peso | Ver árbol anterior (≈ 10.2 MB) |
+
+## Novedades (versión 4.3)
+
+### Arreglos y robustez
+- **Pausa automática en VR:** si abres el menú del Quest o te quitas el visor, el juego se pausa solo.
+- **Aviso al soltar los controles:** si sueltas los controles y el visor cambia a tus manos, la partida se pausa con el aviso *TOMA LOS CONTROLES*. Con las manos puedes usar los menús (apunta y junta el índice con el pulgar); *Continuar* espera a que vuelvas a tomar los controles.
+- **Un fallo ya no congela la partida:** cada parte del juego (enemigos, balas, oleadas, efectos, sonidos, interfaz) está protegida; si una falla, se ignora solo esa parte (un enemigo con error se retira, un sonido con error no suena) y se avisa en la consola.
+- **Más rápido en el Quest 3:** los murales y carteles se juntan en una sola textura, los autos son una sola malla (siguen explotando uno por uno) y los arcos y anillos de las puertas se dibujan de una vez. El escenario vacío baja de 85 a 57 llamadas de dibujo en el patio, de 67 a 54 en la azotea y de 84 a 57 en el estacionamiento.
+- Si el navegador no tiene gráficos 3D (WebGL), la portada ahora lo dice en vez de quedarse en *Cargando… 2%*.
 
 ## Novedades (versión 4.2)
 

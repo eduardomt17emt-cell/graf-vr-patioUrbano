@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { CFG, ARENAS, ARENA, chooseArena } from './js/config.js';
 import { buildWorld } from './js/world.js';
 
-export const VERSION = '4.2.1';
+export const VERSION = '4.3.0';
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const canvas = $('scene');
@@ -20,7 +20,12 @@ const progress = (f, text) => { shown = Math.max(shown, Math.min(1, f)); bar.sty
 document.querySelector('.ld-bar').classList.add('det'); progress(0.02, 'Cargando…');
 const T0 = performance.now(), times = window.__loadTimes = {}; const mark = (k) => { times[k] = Math.round(performance.now() - T0); };
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: quality.aa, powerPreference: 'high-performance' });
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: quality.aa, powerPreference: 'high-performance' }); }
+catch (err) {                                                    // sin WebGL la carga se quedaba en 2% sin decir nada
+  msg.textContent = 'Este navegador o dispositivo no tiene gráficos 3D (WebGL) activados. Prueba con Chrome, Edge, Firefox o Safari actualizados.'; msg.style.color = '#ff7a7a';
+  window.__error = String(err && err.stack || err); throw err;
+}
 renderer.setPixelRatio(quality.pixelRatio); renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;

@@ -120,6 +120,7 @@ export async function buildWorld(ctx) {
   const glow = new Billboards(320); world.glow = glow; group.add(glow.mesh); world.lampGlow = [];
   const B = { THREE, TX, world, group, scene, renderer, quality, rnd, palMat, pal, concrete, concreteMat, mat4, addPart, box, cyl, glow, DECAL, FL, floorMat, progress };
   await mod.build(B);
+  atlasPlanes(group);
 
   /* ───────────── Portales de aparición (puertas de enemigos) ───────────── */
   {
@@ -134,19 +135,24 @@ export async function buildWorld(ctx) {
           float sw = 0.5 + 0.5 * sin(a * 6.0 + uT * 4.0 + r * 10.0 - uT * 6.0); float ring = smoothstep(0.55, 1.0, r);
           gl_FragColor = vec4(uC * (0.25 + 0.75 * sw) * (0.25 + ring) * uA, 1.0); }`,
     });
+    // rendimiento: los arcos y los anillos del piso de todas las puertas se dibujan de una vez (instancias) en vez de uno por puerta
+    const arches = new THREE.InstancedMesh(gateGeo, arcMat, GATES.length); arches.name = 'arcos_portales';
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false });
+    const rings = new THREE.InstancedMesh(new THREE.RingGeometry(1.1, 1.5, 48).rotateX(-Math.PI / 2), ringMat, GATES.length); rings.name = 'anillos_portales';
+    world.gateRings = rings; world.gateRingCol = new THREE.Color(0.25, 0.9, 1.0);
     GATES.forEach((g, i) => {
       const [x, z] = polar(g.a, g.r + 3.0), ar = deg(g.a), yaw = -ar;
-      const arch = new THREE.Mesh(gateGeo, arcMat); arch.position.set(x, 1.95, z); arch.rotation.y = yaw; group.add(arch);
+      arches.setMatrixAt(i, mat4(x, 1.95, z, yaw));
       const fill = new THREE.Mesh(new THREE.CircleGeometry(1.8, 40), fillMat(i)); fill.position.set(x, 1.95, z); fill.rotation.y = yaw; fill.visible = false; group.add(fill);
       addPart(box(0.5, 4.1, 0.6), 'metalDark', mat4(x + Math.cos(ar) * 2.05, 2.05, z + Math.sin(ar) * 2.05, yaw));
       addPart(box(0.5, 4.1, 0.6), 'metalDark', mat4(x - Math.cos(ar) * 2.05, 2.05, z - Math.sin(ar) * 2.05, yaw));
       addPart(box(4.6, 0.4, 0.6), 'metalDark', mat4(x, 4.1, z, yaw));
       const gi = glow.add(x, 1.95, z, 3.4, 0.2, 0.8, 1.0, 0.0, 0);
-      const fl = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.5, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 0.9, 1.0), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }));
-      const [fx2, fz2] = polar(g.a, g.r - 0.6); fl.position.set(fx2, 0.02, fz2); group.add(fl);
-      world.gates.push({ i, x: fx2, z: fz2, outX: x, outZ: z, ang: g.a, fill, glowIdx: gi, flash: 0, ring: fl });
+      const [fx2, fz2] = polar(g.a, g.r - 0.6); rings.setMatrixAt(i, mat4(fx2, 0.02, fz2, 0)); rings.setColorAt(i, world.gateRingCol.clone().multiplyScalar(0.55));   // (aditivo: el color hace de opacidad)
+      world.gates.push({ i, x: fx2, z: fz2, outX: x, outZ: z, ang: g.a, fill, glowIdx: gi, flash: 0, ringF: -1 });
       world.colliders.push({ k: 'c', x: x + Math.cos(ar) * 2.05, z: z + Math.sin(ar) * 2.05, r: 0.34, h: 4.1 }, { k: 'c', x: x - Math.cos(ar) * 2.05, z: z - Math.sin(ar) * 2.05, r: 0.34, h: 4.1 });
     });
+    arches.computeBoundingSphere(); rings.computeBoundingSphere(); group.add(arches, rings);
   }
 
   progress(0.82, 'Uniendo geometría…'); await new Promise((r) => setTimeout(r, 0));
@@ -278,6 +284,7 @@ export async function buildWorld(ctx) {
     }
     return [0, 6];
   };
+  const _rc = new THREE.Color();
   world.flashGate = (i, v = 1) => { const g = world.gates[i]; if (g) g.flash = Math.max(g.flash, v); };
   world.update = (t, dt, camPos, playerPos) => {
     world._cam = camPos; sky.mesh.position.copy(camPos); sky.uniforms.uTime.value = t;
@@ -289,8 +296,44 @@ export async function buildWorld(ctx) {
     for (const g of world.gates) {
       g.flash = Math.max(0, g.flash - dt * 0.9);
       const f = g.flash; g.fill.visible = f > 0.01; g.fill.material.uniforms.uT.value = t; g.fill.material.uniforms.uA.value = Math.min(1, f * 1.4);
-      glow.setAlpha(g.glowIdx, f * 0.9); g.ring.material.opacity = 0.35 + 0.65 * f;
+      glow.setAlpha(g.glowIdx, f * 0.9);
+      const rf = Math.round((0.35 + 0.65 * f) * 100) / 100; if (rf !== g.ringF) { g.ringF = rf; world.gateRings.setColorAt(g.i, _rc.copy(world.gateRingCol).multiplyScalar(rf)); world.gateRings.instanceColor.needsUpdate = true; }
     }
   };
   return world;
+}
+
+/* ───────────── Rendimiento: murales y carteles en un solo atlas ─────────────
+   Cada mural/cartel era una malla con su propia textura (una llamada de dibujo cada uno). Aquí se juntan
+   los que tienen el mismo material (misma intensidad de brillo) en una textura grande y una sola malla. */
+function atlasPlanes(group) {
+  const pick = group.children.filter((m) => m.isMesh && m.geometry && m.geometry.type === 'PlaneGeometry' && m.material && m.material.isMeshStandardMaterial && m.material.map && m.material.map === m.material.emissiveMap && m.material.map.image && m.material.map.image.width);
+  const byKey = new Map();
+  for (const m of pick) { const M = m.material, k = [M.emissiveIntensity, M.roughness, M.metalness].join('|'); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(m); }
+  const AW = 2048, MAXW = 1024, PAD = 8;
+  for (const list of byKey.values()) {
+    if (list.length < 2) continue;
+    // empaque por filas (cada imagen a lo más 1024 px de ancho, conservando su proporción)
+    const cells = []; let x = 0, y = 0, rowH = 0;
+    for (const m of list) {
+      const img = m.material.map.image, sc = Math.min(1, MAXW / img.width), w = Math.round(img.width * sc), h = Math.round(img.height * sc);
+      if (x + w + PAD > AW) { x = 0; y += rowH + PAD; rowH = 0; }
+      cells.push({ m, img, x: x + PAD / 2, y: y + PAD / 2, w, h }); x += w + PAD; rowH = Math.max(rowH, h);
+    }
+    let AH = 64; while (AH < y + rowH + PAD) AH *= 2; if (AH > 4096) continue;          // (si no cabe, se dejan como estaban)
+    const cv = document.createElement('canvas'); cv.width = AW; cv.height = AH; const cx = cv.getContext('2d'); cx.fillStyle = '#10141c'; cx.fillRect(0, 0, AW, AH);
+    for (const c of cells) { cx.drawImage(c.img, c.x - PAD / 2, c.y - PAD / 2, c.w + PAD, c.h + PAD); cx.drawImage(c.img, c.x, c.y, c.w, c.h); }   // (el borde repetido evita que se mezclen al alejarse)
+    const src = list[0].material.map, tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = src.colorSpace; tex.anisotropy = src.anisotropy; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.minFilter = src.minFilter; tex.magFilter = src.magFilter; tex.generateMipmaps = src.generateMipmaps;
+    const geos = [];
+    for (const c of cells) {
+      const g = c.m.geometry.clone(); c.m.updateMatrix(); g.applyMatrix4(c.m.matrix); const uv = g.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, (c.x + uv.getX(i) * c.w) / AW, 1 - (c.y + (1 - uv.getY(i)) * c.h) / AH);
+      geos.push(g);
+    }
+    const M0 = list[0].material, mat = new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: M0.emissiveIntensity, roughness: M0.roughness, metalness: M0.metalness });
+    const mesh = new THREE.Mesh(mergeGeometries(geos, false), mat); mesh.name = 'murales_y_carteles'; mesh.receiveShadow = list.some((m) => m.receiveShadow);
+    for (const c of cells) { group.remove(c.m); c.m.geometry.dispose(); c.m.material.map.dispose(); c.m.material.dispose(); }
+    geos.forEach((g) => g.dispose()); group.add(mesh);
+  }
 }
