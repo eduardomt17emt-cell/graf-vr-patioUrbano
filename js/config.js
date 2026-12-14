@@ -46,6 +46,8 @@ export const ARENAS = [
     gates: [[0, 37.6], [-62, 37.6], [62, 37.6], [-124, 37.6], [124, 37.6], [180, 37.6]] },
   { id: 'estacionamiento', name: 'ESTACIONAMIENTO', short: 'ESTAC.', desc: 'Último piso de un estacionamiento: columnas, rampas y luz de tubos.', R: 46, WALL_R: 47.4, START: [0, 3],
     gates: [[-90, 43.6], [90, 43.6], [-30, 43.6], [30, 43.6], [-150, 43.6], [150, 43.6]] },
+  { id: 'tianguis', name: 'TIANGUIS NOCTURNO', short: 'TIANGUIS', desc: 'Mercado de noche en una plaza: puestos con lonas, foquitos, papel picado y un kiosco.', R: 44, WALL_R: 45.4, START: [0, 6],
+    gates: [[0, 41.6], [-60, 41.6], [60, 41.6], [-120, 41.6], [120, 41.6], [180, 41.6]] },
 ];
 export const ARENA_KEY = 'patioUrbanoVR_arena';
 function pickArena() {

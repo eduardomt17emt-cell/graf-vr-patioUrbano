@@ -117,7 +117,7 @@ export async function buildWorld(ctx) {
   const cyl = (rt, rb, h, s = 12) => new THREE.CylinderGeometry(rt, rb, h, s);
 
   /* ───────────── Lo propio de la arena elegida (muros, edificios, obstáculos, lámparas…) ───────────── */
-  const glow = new Billboards(320); world.glow = glow; group.add(glow.mesh); world.lampGlow = [];
+  const glow = new Billboards(ST.glow || 320); world.glow = glow; world.skyGlow = ST.skyGlow || null; group.add(glow.mesh); world.lampGlow = [];
   const B = { THREE, TX, world, group, scene, renderer, quality, rnd, palMat, pal, concrete, concreteMat, mat4, addPart, box, cyl, glow, DECAL, FL, floorMat, progress };
   await mod.build(B);
   atlasPlanes(group);

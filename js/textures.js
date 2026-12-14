@@ -557,6 +557,42 @@ export function makeParkingDecal(size, px, AR, { gates = [], stalls = [], lanes 
   return tex(c, { wrap: false, aniso: 16 });
 }
 
+/* ───────────────────────── Tianguis: adoquín de plaza, huellas de los puestos con su número, rosetón bajo el kiosco y confeti ───────────────────────── */
+export function makeMarketDecal(size, px, AR, { gates = [], stalls = [], kiosk = [0, -6], carts = [] } = {}) {
+  const [c, x] = mk(px, px), S = px / size, r = seeded(77), K = (AR / 21) ** 2, F = floorKit(x, S, px, r, AR, K), { X, Z } = F;
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  // adoquín: juntas en cuadrícula girada 45° (se nota de cerca) y algunas piezas más oscuras
+  x.strokeStyle = 'rgba(8,8,10,0.28)'; x.lineWidth = 0.035 * S; const P = 0.9;
+  x.save(); x.translate(X(0), Z(0)); x.rotate(Math.PI / 4);
+  for (let i = -Math.ceil(AR * 1.5 / P); i <= Math.ceil(AR * 1.5 / P); i++) { x.beginPath(); x.moveTo(i * P * S, -AR * 1.5 * S); x.lineTo(i * P * S, AR * 1.5 * S); x.moveTo(-AR * 1.5 * S, i * P * S); x.lineTo(AR * 1.5 * S, i * P * S); x.stroke(); }
+  for (let i = 0; i < Math.round(1400 * K); i++) { const a = r.int(-60, 60), b = r.int(-60, 60); x.fillStyle = r() < 0.5 ? `rgba(10,8,8,${r.range(0.05, 0.16)})` : `rgba(230,214,190,${r.range(0.03, 0.08)})`; x.fillRect(a * P * S, b * P * S, P * S, P * S); }
+  x.restore();
+  F.stains(90, [20, 12, 8]);
+  // huellas de los puestos: rectángulo de gis con número
+  stalls.forEach((st, i) => {
+    x.save(); x.translate(X(st.x), Z(st.z)); x.rotate(-st.rot);
+    x.strokeStyle = 'rgba(245,240,225,0.42)'; x.lineWidth = 0.08 * S; x.setLineDash([0.5 * S, 0.3 * S]); x.strokeRect(-1.7 * S, -1.25 * S, 3.4 * S, 2.5 * S); x.setLineDash([]);
+    x.fillStyle = 'rgba(245,240,225,0.5)'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `800 ${0.42 * S}px "Segoe UI", Arial, sans-serif`; x.fillText(String(i + 1), 1.35 * S, 1.0 * S);
+    x.restore();
+  });
+  // rosetón de piedra bajo el kiosco
+  const [kx, kz] = kiosk;
+  x.fillStyle = 'rgba(120,60,40,0.4)'; x.beginPath(); x.arc(X(kx), Z(kz), 6.2 * S, 0, TAU); x.fill();
+  x.strokeStyle = 'rgba(240,225,200,0.6)'; x.lineWidth = 0.2 * S; for (const rr of [6.0, 4.8]) { x.beginPath(); x.arc(X(kx), Z(kz), rr * S, 0, TAU); x.stroke(); }
+  x.fillStyle = 'rgba(240,225,200,0.35)';
+  for (let k = 0; k < 16; k++) { const a = k / 16 * TAU, a2 = a + TAU / 32; x.beginPath(); x.moveTo(X(kx + Math.cos(a) * 4.8), Z(kz + Math.sin(a) * 4.8)); x.lineTo(X(kx + Math.cos(a2) * 6.0), Z(kz + Math.sin(a2) * 6.0)); x.lineTo(X(kx + Math.cos(a + TAU / 16) * 4.8), Z(kz + Math.sin(a + TAU / 16) * 4.8)); x.fill(); }
+  // manchas de comida y aceite junto a los carritos
+  for (const [cx, cz] of carts) for (let k = 0; k < 5; k++) { const rad = r.range(0.3, 0.9), ox = cx + r.range(-1.6, 1.6), oz = cz + r.range(-1.6, 1.6), g = x.createRadialGradient(X(ox), Z(oz), 0, X(ox), Z(oz), rad * S); g.addColorStop(0, 'rgba(30,18,6,0.35)'); g.addColorStop(1, 'rgba(30,18,6,0)'); x.fillStyle = g; x.beginPath(); x.arc(X(ox), Z(oz), rad * S, 0, TAU); x.fill(); }
+  // confeti y papel picado tirado
+  const CONF = ['255,60,140', '60,200,255', '255,210,40', '120,230,90', '255,120,40', '180,90,255'];
+  for (let i = 0; i < Math.round(2600 * K); i++) { const cx = r.range(-AR, AR), cz = r.range(-AR, AR); if (Math.hypot(cx, cz) > AR - 0.6) continue; x.fillStyle = `rgba(${r.pick(CONF)},${r.range(0.35, 0.75)})`; x.save(); x.translate(X(cx), Z(cz)); x.rotate(r.range(0, 3)); x.fillRect(0, 0, r.range(0.05, 0.16) * S, r.range(0.05, 0.12) * S); x.restore(); }
+  F.text('TIANGUIS NOCTURNO', 0, 13.6, 1.05, 'rgba(255,236,210,0.6)');
+  F.text('MARTES Y SÁBADOS · DE 7 A 12', 0, 14.9, 0.38, 'rgba(255,190,120,0.65)', 0, 700);
+  F.gateLanes(gates); F.edge('rgba(255,120,190,0.6)');
+  F.wear(8000);
+  return tex(c, { wrap: false, aniso: 16 });
+}
+
 /* ───────────────────────── Ciudad de noche vista desde arriba (calles con luces) ───────────────────────── */
 export function makeCityGround(px = 1024) {
   const [c, x] = mk(px, px), r = seeded(808), B = px / 8;

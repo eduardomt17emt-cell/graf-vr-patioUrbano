@@ -92,7 +92,8 @@ export class Atmos {
     for (let i = this.thunderQ.length - 1; i >= 0; i--) { const th = this.thunderQ[i]; th.t -= dt; if (th.t <= 0) { this.thunderQ.splice(i, 1); G.audio.play('thunder', { vol: th.v }); G.input.hapticBoth(0.25 * th.v, 160); } }
     const b = this.b, r = this.r, f = this.f, dark = lerp(1, 0.22, b) * lerp(1, 0.62, r);
     // cielo
-    S.uTint.value.setRGB(C.tint[0] * dark, C.tint[1] * dark, C.tint[2] * dark * lerp(1, 1.08, r)); S.uHorizon.value.setRGB(C.hor[0] * (1 - b) * (1 - r * 0.7), C.hor[1] * (1 - b) * (1 - r * 0.7), C.hor[2] * (1 - b) * (1 - r * 0.7));
+    S.uTint.value.setRGB(C.tint[0] * dark, C.tint[1] * dark, C.tint[2] * dark * lerp(1, 1.08, r)); const sg = W.skyGlow || [0, 0, 0], kh = (1 - b) * (1 - r * 0.7);   // (el tianguis tiñe el horizonte con sus luces; en el apagón se apaga)
+    S.uHorizon.value.setRGB((C.hor[0] + sg[0]) * kh, (C.hor[1] + sg[1]) * kh, (C.hor[2] + sg[2]) * kh);
     S.uStars.value = clamp(C.stars * lerp(1, 1.5, b) * (1 - r * 0.85) * (1 - f * 0.6), 0, 1.6); S.uFlash.value = fl * 0.9; S.uGray.value = clamp(r * 0.62 + f * 0.35, 0, 0.8);
     // luces
     L.moon.intensity = this.base.moon * C.moon * lerp(1, 0.2, b) * lerp(1, 0.55, r) + fl * 2.6; L.moon.color.setRGB(C.mc[0] + fl * 0.3, C.mc[1] + fl * 0.2, C.mc[2]);

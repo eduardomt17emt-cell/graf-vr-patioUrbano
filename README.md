@@ -14,7 +14,7 @@ Docente: M.T.I. Luis Alejandro Santana Valadez.
 
 ## ¿De qué trata?
 
-La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges una de **3 arenas** (Patio, Azotea o Estacionamiento) y con **un arma en cada mano** debes sobrevivir a **20 oleadas**: usa el entorno (agarra y lanza pelotas, cajas y barriles explosivos, revienta autos y vidrios), esquiva, ralentiza el tiempo, suelta el **PULSO** y derrota a **4 mini jefes** y **8 jefes distintos**. Las armas nuevas se desbloquean por oleada y se mejoran en el **taller**. Al ganar puedes seguir en **modo infinito**; también hay un modo **JEFES SEGUIDOS** contra el reloj.
+La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges una de **4 arenas** (Patio, Azotea, Estacionamiento o Tianguis nocturno) y con **un arma en cada mano** debes sobrevivir a **20 oleadas**: usa el entorno (agarra y lanza pelotas, cajas y barriles explosivos, revienta autos y vidrios), esquiva, ralentiza el tiempo, suelta el **PULSO** y derrota a **4 mini jefes** y **8 jefes distintos**. Las armas nuevas se desbloquean por oleada y se mejoran en el **taller**. Al ganar puedes seguir en **modo infinito**; también hay un modo **JEFES SEGUIDOS** contra el reloj.
 
 > **Versión 4.4.0.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 4.4](#novedades-versión-44), [Novedades 4.3](#novedades-versión-43), [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
 
@@ -49,7 +49,7 @@ La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges
 - **PULSO:** un medidor que se llena con tus bajas (más con combo, críticos, élites y mini jefes) y al recibir daño. Lleno, suelta una onda que daña, **aturde** a los enemigos cercanos, borra sus proyectiles y empuja los objetos.
 - **JEFES SEGUIDOS:** los 8 jefes uno tras otro, con mejoras y taller entre peleas; el reloj solo corre durante las peleas y hay tabla de mejores tiempos.
 - **Balas que se ven volar:** cada disparo es un proyectil de plasma real (95 m/s) con cabeza brillante y estela; con el *tiempo bala* se ven avanzar despacio. En VR cada pistola proyecta una mira láser tenue. Hay ayuda de puntería que adelanta el disparo hacia donde estará el enemigo.
-- **3 arenas** (ver [Arenas](#arenas)): el **Patio** (104 m de diámetro), la **Azotea** (80 m) y el **Estacionamiento** (92 m), cada una con seis compuertas. El radar de la muñeca y del HUD cubre 48 m.
+- **4 arenas** (ver [Arenas](#arenas)): el **Patio** (104 m de diámetro), la **Azotea** (80 m), el **Estacionamiento** (92 m) y el **Tianguis nocturno** (88 m), cada una con seis compuertas. El radar de la muñeca y del HUD cubre 48 m.
 - **39 mejoras con rareza** (común, rara, épica y legendaria): tras cada oleada eliges **1 de 4 cartas** y tienes relanzamientos (+1 tras cada jefe). Hay mejoras de armas (perforante, explosiva, incendiaria, arco voltaico, cañón múltiple…), defensa (escudo, regeneración, vampirismo, armadura reactiva, *Segundo aliento* que te revive una vez), movimiento (esquiva eléctrica), tiempo (concentración), física (granada improvisada) y habilidades automáticas (**dron de combate**, **campo de plasma**, **rayo orbital**).
 - **Continuar donde caíste:** si mueres en la oleada N puedes **retomar desde el inicio de la oleada N** (con tus mejoras y tu puntaje de ese momento) o **empezar desde cero**.
 - **Efectos:** explosiones con onda de choque en el piso y escombros, columnas de luz cuando aparece un enemigo, rayos de los jefes y cámara lenta cuando cae un jefe.
@@ -145,9 +145,9 @@ graf-vr-patioUrbano/
 ├── main.js           arranque: renderer WebXR, barra de carga real, mundo, juego, versión y aviso de versión nueva
 ├── sw.js · manifest.webmanifest   funcionamiento sin internet (PWA) e instalación
 ├── js/               módulos del juego
-│   ├── config.js     parámetros y las 3 arenas (radio, muro, inicio y compuertas de cada una)
+│   ├── config.js     parámetros y las 4 arenas (radio, muro, inicio y compuertas de cada una)
 │   ├── world.js      lo común a las arenas: cielo, luces, piso PBR, portales, límite invisible, choques y rayos
-│   ├── arena_patio.js · arena_azotea.js · arena_estacionamiento.js   cada arena (solo se descarga la elegida)
+│   ├── arena_patio.js · arena_azotea.js · arena_estacionamiento.js · arena_tianguis.js cada arena (solo se descarga la elegida)
 │   ├── arenakit.js   piezas compartidas: muro, edificios, autos, barreras, bancas, lámparas, vidrios, letreros
 │   ├── destruct.js   autos con vida (humo, explosión y casco) y vidrios que se rompen
 │   ├── atmos.js      hora del día, lluvia, niebla, relámpagos y apagón (con linterna)
@@ -156,6 +156,7 @@ graf-vr-patioUrbano/
 │   ├── player.js     jugador, movimiento, esquiva, tiempo bala
 │   ├── input.js      teclado/ratón y los 2 controles de mando de VR (hápticos incluidos)
 │   ├── arsenal.js    las armas, cuándo se desbloquean y el taller (costos y mejoras)
+│   ├── mr.js         modo realidad mixta (passthrough del Quest 3): oculta el escenario y pone portales en tu cuarto
 │   ├── weapons.js    un arma por mano con calor, munición y ventilación (mira láser en VR)
 │   ├── bolts.js      balas, perdigones, granadas y rayos en vuelo: choques y ayuda de puntería
 │   ├── streaks.js    estelas luminosas (balas, rayos, tentáculos): una sola llamada de dibujo
@@ -195,8 +196,8 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 
 | Regla | Implementación |
 |---|---|
-| Límites invisibles | Cilindro invisible (`limite_invisible_cilindro`, brilla al acercarse) de radio 52 m en el Patio, 40 m en la Azotea y 46 m en el Estacionamiento + colisión en `world.resolve()` |
-| Piso con textura | Asfalto PBR (color + normal + rugosidad) con pintura propia de cada arena (cancha, helipuerto, cajones) y charcos |
+| Límites invisibles | Cilindro invisible (`limite_invisible_cilindro`, brilla al acercarse) de radio 52 m en el Patio, 40 m en la Azotea, 46 m en el Estacionamiento y 44 m en el Tianguis + colisión en `world.resolve()` |
+| Piso con textura | Asfalto PBR (color + normal + rugosidad) con pintura propia de cada arena (cancha, helipuerto, cajones, adoquín del tianguis) y charcos |
 | Techo con textura | `techo_cielo`: cielo nocturno (foto 360° de hora azul), estrellas y luna |
 | Objetos fijos / aleatorios / en movimiento | Fijos: edificios, farolas, árboles, contenedores, tinacos, columnas. Aleatorios: enemigos, élites, premios, torretas, cápsulas, cartas de mejora. En movimiento: plataformas, ventiladores, plumas de las casetas, manga de viento, medusas, balas, escudos y proyectiles de los jefes, drones, compuertas |
 | Música de fondo | `musica_calma.mp3` (descansos entre oleadas). En combate, `musica_combate.mp3` o, por defecto, música generada en el juego que se intensifica por capas (se elige en Ajustes) |
@@ -206,6 +207,10 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 | Estructura `assets` y peso | Ver árbol anterior (≈ 10.2 MB) |
 
 ## Novedades (versión 4.4)
+
+### Contenido nuevo
+- **Cuarta arena: Tianguis nocturno** (radio 44 m): un mercado de noche en la plaza de la colonia, con su propio piso pintado (adoquín, huellas de los puestos, confeti), su cielo con resplandor rosado y su límite (barandal con malla). Se elige igual que las otras.
+
 
 ### Experiencia VR
 - **Espada de energía** (oleada 2): en VR corta con el movimiento real del brazo; la velocidad de la punta da el daño, deja una estela de luz, hace tambalear a los enemigos y **desvía las esferas enemigas** de regreso hacia quien las lanzó. En PC y teléfono cada clic es un tajo en abanico. Taller: rapidez, alcance de la hoja, daño del reflejo y *onda de corte*.
@@ -262,6 +267,7 @@ Se elige en la portada (también mientras carga), en el menú de VR o en Ajustes
 | **Patio** (radio 52 m) | La original: patio de contenedores con cancha de básquet, autos, paradas de autobús, jardineras, pilones de luz y el holograma central |
 | **Azotea** (40 m) | Techo de un rascacielos: pretil con barandal de vidrio y el vacío alrededor, helipuerto, cuartos de máquinas, tinacos, antenas con balizas, paneles solares, aires acondicionados con ventilador, terraza con vidrios rompibles y viento (rachas visibles, manga de viento y sonido) |
 | **Estacionamiento** (46 m) | Último piso a cielo abierto: cajones numerados, 15 autos destructibles, columnas con tubos fluorescentes, rampas, torres de elevadores, casetas con pluma y la calle 14 m abajo |
+| **Tianguis nocturno** (44 m) | Plaza de adoquín con un mercado de noche: tres anillos de puestos con lonas de colores, series de foquitos y papel picado, kiosco al centro, carritos de comida, bancas y las casas de la colonia alrededor. Su piso lleva adoquín, huellas numeradas de los puestos y confeti; su cielo, un resplandor rosado de las luces del mercado; su límite, un barandal con malla y riel rosa y cian |
 
 ### Combate
 - **Armas por oleada** (pistola, espada de energía en la 2, escopeta en la 3, rifle de ráfaga en la 6, arco de energía en la 8, lanzagranadas en la 10 y arma de rayos en la 14), cada una con sonido, fogonazo, retroceso y vibración propios. En VR cada mano lleva su arma.
