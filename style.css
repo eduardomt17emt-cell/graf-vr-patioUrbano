@@ -300,3 +300,6 @@ body.touchmode .mbtn { padding: 12px 14px; }
 
 /* modificador SIN HUD: se esconden vida, puntaje, oleada, radar y armas; quedan la mira y los avisos */
 body.nohud #hudTop, body.nohud #hudBL, body.nohud #hudBR, body.nohud #radar, body.nohud #evTag, body.nohud #bossBar { display: none !important; }
+
+/* bestiario: visor del modelo 3D */
+#menu canvas.beastView { display: block; width: min(240px, 34vh); height: auto; aspect-ratio: 1; margin: 0 auto 6px; border-radius: 18px; background: radial-gradient(circle at 50% 45%, rgba(56,212,255,.22), rgba(6,12,28,.0) 70%); }

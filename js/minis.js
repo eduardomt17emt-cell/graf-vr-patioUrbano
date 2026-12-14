@@ -190,6 +190,7 @@ const AI = {
 /* ───────────── convertir un enemigo en mini jefe ───────────── */
 export function makeMini(G, e, id) {
   const d = MINIS[id]; if (!d || !e) return e;
+  if (G.bestiary) G.bestiary.mark(id);                                                          // bestiario
   const M = e.M, f = d.f, P = e.group.position;
   Object.assign(e, { mini: id, title: d.name, subtitle: d.sub, label: cap(d.name), phaseLabel: 'MINI JEFE', accent: d.accent, accent2: d.accent2, mphase: 1, stunImmune: true, dm: 1 });
   e.group.scale.setScalar((e.S || 1) * f); if (d.base === 'medusa') e.S *= f;                 // la medusa usa S para el largo de sus tentáculos

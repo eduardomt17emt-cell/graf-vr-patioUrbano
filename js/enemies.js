@@ -362,13 +362,19 @@ export class Enemies {
     if (!this._bhGeo) { this._bhGeo = new THREE.SphereGeometry(1, 16, 12); this._bhMat = new THREE.MeshStandardMaterial({ color: 0xffd35a, emissive: 0xff9a20, emissiveIntensity: 0.55, roughness: 0.4, transparent: true, opacity: 0.55 }); }
     const m = new THREE.Mesh(this._bhGeo, this._bhMat); m.position.set(h.x, h.y, h.z); m.scale.setScalar(h.r * 0.95); m.name = 'bighead'; e.group.add(m);
   }
-  spawn(type, gate = 0, opts = {}) {
-    const G = this.G, w = G.wave; let e;
+  // arma un enemigo (sin meterlo a la escena ni a la lista)
+  make(type, gate = 0, opts = {}, w = 1) {
+    let e;
     if (type === 'medusa') e = new Medusa(this, gate, w); else if (type === 'mine') e = new Mine(this, gate, w); else if (type === 'brute') e = new Brute(this, gate, w);
-    else if (type === 'turret') e = new Turret(this, opts.x, opts.z, w);
+    else if (type === 'turret') e = new Turret(this, opts.x || 0, opts.z || 0, w);
     else if (type === 'boss') { if (!BOSSES) { loadBosses(); return null; } e = new BOSSES[opts.kind || 'titan'](this, w, opts); }
     else if (EXTRA[type]) e = new EXTRA[type](this, gate, w, opts);
     else throw new Error('enemigo desconocido: ' + type);
+    return e;
+  }
+  spawn(type, gate = 0, opts = {}) {
+    const G = this.G; const e = this.make(type, gate, opts, G.wave); if (!e) return null;
+    if (G.bestiary) G.bestiary.mark(type === 'boss' ? opts.kind || 'titan' : type);                       // bestiario: se desbloquea al encontrarlo
     if (opts.weak) { e.maxHp = e.hp = Math.max(8, Math.round(e.maxHp * 0.35)); e.weak = true; }                        // enjambre del evento RELÁMPAGO
     if (type !== 'boss' && G.hpMult && G.hpMult !== 1) e.maxHp = e.hp = Math.round(e.maxHp * G.hpMult);                // modo infinito: más vida con cada oleada
     if (opts.elite) makeElite(G, e, opts.elite);

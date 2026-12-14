@@ -30,6 +30,7 @@ import { Destruct } from './destruct.js';
 import { MixedReality } from './mr.js';
 import { WEAPONS, WBY, WORKSHOP, shopInfo } from './arsenal.js';
 import { fmt } from './hudutil.js';
+import { Bestiary, BEASTS } from './bestiary.js';
 import { MODS, MOD_BY, modMult, modNames, weekly as weeklyChallenge, weeklyBoard, weeklySubmit } from './mods.js';
 
 const SKEY = 'patioUrbanoVR_ajustes';
@@ -83,6 +84,7 @@ export function createGame(base) {
   G.mrMode = new MixedReality(G);
   G.events = new WaveEvents(G);
   G.defenses = new Defenses(G);
+  G.bestiary = new Bestiary(G);
   G.waves = new Waves(G);
   G.pickups = new Pickups(G);
   G.score = new Score(G);
@@ -334,12 +336,13 @@ export function createGame(base) {
   // MODIFICADORES: se eligen antes de jugar; cada uno cambia las reglas y multiplica los puntos
   function modsMenu() {
     const S = G.settings, has = (id) => (S.mods || []).includes(id);
-    const tog = (id) => { const a = new Set(S.mods || []); if (a.has(id)) a.delete(id); else a.add(id); S.mods = MODS.map((m) => m.id).filter((x) => a.has(x)); saveSettings(); G.ui.refresh(); };
+    let last = null; const tog = (id) => { last = id; const a = new Set(S.mods || []); if (a.has(id)) a.delete(id); else a.add(id); S.mods = MODS.map((m) => m.id).filter((x) => a.has(x)); saveSettings(); G.ui.refresh(); };
     const items = MODS.map((m) => ({ label: () => (has(m.id) ? '✓ ' : '· ') + m.name + '  ×' + m.x.toFixed(2), onClick: () => tog(m.id) }));
     items.push({ label: 'QUITAR TODOS', onClick: () => { S.mods = []; saveSettings(); G.ui.refresh(); } }, back);
     return { title: 'MODIFICADORES', grid: true, lines: [{ t: 'Cambian las reglas de tus partidas normales e infinitas (no del tutorial, la demostración ni los jefes seguidos). No son niveles de dificultad: cada uno multiplica tus puntos.', cls: 'small' },
       { t: () => { const a = S.mods || []; return a.length ? 'Activos: ' + modNames(a) + ' · puntos ×' + modMult(a).toFixed(2) : 'Ninguno activo · puntos ×1.00'; }, cls: 'big' },
-      ...MODS.map((m) => ({ t: m.name + ': ' + m.desc, cls: 'small' }))], items };
+      { t: () => (last ? MOD_BY[last].name + ': ' + MOD_BY[last].desc : 'Toca un modificador para activarlo o quitarlo.'), cls: 'small', pc: false },
+      ...MODS.map((m) => ({ t: m.name + ': ' + m.desc, cls: 'small', vr: false }))], items };
   }
   // RETO SEMANAL: mismas oleadas, jefes y modificadores para toda la semana; tabla solo en este dispositivo
   function weeklyMenu(play = () => G.newGame({ weekly: true })) {
@@ -350,6 +353,7 @@ export function createGame(base) {
     else lines.push({ t: 'Aún no hay puntajes esta semana en este dispositivo.', cls: 'small' });
     return { title: 'RETO SEMANAL', lines, items: [{ label: 'JUGAR EL RETO', primary: true, onClick: play }, back] };
   }
+  function bestiaryMenu() { return G.bestiary.menu(back); }
   function demoMenu() {
     return { title: 'DEMOSTRACIÓN', grid: true, lines: [{ t: 'Arranca directo en una oleada fuerte o contra un jefe, con mejoras ya puestas. No cuenta para récords ni logros.', cls: 'small' }],
       items: [{ label: 'JEFES (8)', primary: true, onClick: () => G.ui.push(bossDemoMenu()) }, { label: 'MINI JEFES (4)', onClick: () => G.ui.push(miniDemoMenu()) }, ...DEMOS.map((d) => ({ label: d.label, onClick: () => G.startDemo(d) })), back] };
@@ -366,7 +370,7 @@ export function createGame(base) {
       lines: [...ARENAS.map((a) => ({ t: a.name + ': ' + a.desc, cls: 'small' })), { t: 'Cambiar de arena recarga el juego' + (vrOn() ? ' y sale de VR: luego pulsa otra vez ENTRAR EN VR.' : '.'), cls: 'small warn' }],
       items: [...ARENAS.map((a) => ({ label: (a.id === ARENA.id ? '✓  ' : '') + a.name, primary: a.id === ARENA.id, onClick: () => { if (a.id === ARENA.id) G.ui.back(); else { G.ui.toast('CARGANDO ' + a.name, 3); chooseArena(a.id); } } })), back], foot: vrOn() ? 'Y para volver' : 'Esc para volver' };
   }
-  G.menus = { settingsMenu, achievementsMenu, topMenu, demoMenu, arenaMenu, missionsMenu, modsMenu, weeklyMenu };
+  G.menus = { settingsMenu, achievementsMenu, topMenu, demoMenu, arenaMenu, missionsMenu, modsMenu, weeklyMenu, bestiaryMenu, titleMenu };
   function pauseMenu() {
     const up = Object.entries(G.upgrades).filter(([, n]) => n > 0).map(([id, n]) => BY_ID[id].title + (n > 1 ? ' ×' + n : '')).join(' · ');
     const T = G.tutorial, where = T.on ? 'Tutorial · paso ' + clamp(T.i + 1, 1, T.STEPS.length) + ' de ' + T.STEPS.length : G.rush ? 'Jefes seguidos · jefe ' + Math.max(1, G.waves.rushI) + ' de ' + RUSH.length + ' · tiempo ' + fmtT(G.rushT) : 'Oleada ' + G.wave + ' · ' + fmt(G.score.value) + ' pts';
@@ -380,7 +384,7 @@ export function createGame(base) {
     const L = G.settings.lefty;
     return { title: 'PATIO URBANO VR', lines: [{ t: 'ASALTO NOCTURNO', cls: 'big' }, 'Gatillo: disparar · Grip: jalar, agarrar y lanzar objetos', L ? 'Palanca der.: moverte · Palanca izq.: girar' : 'Palanca izq.: moverte · Palanca der.: girar',
       (L ? 'X: esquivar · Y: tiempo bala · A: ventilar · B: pausa' : 'A: esquivar · B: tiempo bala · X: ventilar · Y: pausa') + ' · palanca de giro ↑: pulso', G.score.best ? 'Récord local: ' + fmt(G.score.best) + ' pts' : ''],
-      primary: () => G.newGame(), grid: true, items: [{ label: 'COMENZAR', primary: true, onClick: () => G.newGame() }, { label: 'TUTORIAL', onClick: () => G.newGame({ tutorial: true }) }, { label: 'RETO SEMANAL', onClick: () => G.ui.push(weeklyMenu()) }, { label: () => 'MODIFICADORES' + ((G.settings.mods || []).length ? ' ×' + modMult(G.settings.mods).toFixed(2) : ''), onClick: () => G.ui.push(modsMenu()) }, { label: 'JEFES SEGUIDOS', onClick: () => G.newGame({ rush: true }) }, { label: 'DEMOSTRACIÓN', onClick: () => G.ui.push(demoMenu()) }, { label: 'MISIONES ' + G.missions.count + '/3', onClick: () => G.ui.push(missionsMenu()) }, { label: 'ARENA: ' + ARENA.short, onClick: () => G.ui.push(arenaMenu()) },
+      primary: () => G.newGame(), grid: true, items: [{ label: 'COMENZAR', primary: true, onClick: () => G.newGame() }, { label: 'TUTORIAL', onClick: () => G.newGame({ tutorial: true }) }, { label: 'RETO SEMANAL', onClick: () => G.ui.push(weeklyMenu()) }, { label: () => 'BESTIARIO  ' + G.bestiary.count() + '/' + BEASTS.length, onClick: () => G.ui.push(bestiaryMenu()) }, { label: () => 'MODIFICADORES' + ((G.settings.mods || []).length ? ' ×' + modMult(G.settings.mods).toFixed(2) : ''), onClick: () => G.ui.push(modsMenu()) }, { label: 'JEFES SEGUIDOS', onClick: () => G.newGame({ rush: true }) }, { label: 'DEMOSTRACIÓN', onClick: () => G.ui.push(demoMenu()) }, { label: 'MISIONES ' + G.missions.count + '/3', onClick: () => G.ui.push(missionsMenu()) }, { label: 'ARENA: ' + ARENA.short, onClick: () => G.ui.push(arenaMenu()) },
         { label: () => 'LOGROS  ' + G.progress.count() + '/' + ACHIEVEMENTS.length, onClick: () => G.ui.push(achievementsMenu()) }, { label: 'PUNTUACIONES', onClick: () => G.ui.push(topMenu()) },
         { label: 'AJUSTES', onClick: () => G.ui.push(settingsMenu()) }, { label: 'SALIR DE VR', onClick: () => { const s = renderer.xr.getSession(); if (s) s.end(); } }] };
   }
@@ -447,6 +451,7 @@ export function createGame(base) {
     const start = (o) => (G.isPhone ? G.startPhone(o) : G.startPC(o));             // en un teléfono, el tutorial y los jefes seguidos arrancan en modo teléfono
     if ($('btnTut')) $('btnTut').onclick = () => { if (!$('btnPC').disabled) start({ tutorial: true }); };
     if ($('btnRush')) $('btnRush').onclick = () => { if (!$('btnPC').disabled) start({ rush: true }); };
+    if ($('btnBeast')) $('btnBeast').onclick = () => openFromCover(wrap(bestiaryMenu()));
     if ($('btnMods')) $('btnMods').onclick = () => openFromCover(wrap(modsMenu()));
     if ($('btnWeek')) $('btnWeek').onclick = () => openFromCover(wrap(weeklyMenu(() => { if ($('btnPC').disabled) return; G.ui.hideMenu(); start({ weekly: true }); })));
     const ini = $('iniIn'); if (ini) { ini.value = G.settings.initials; ini.oninput = () => { ini.value = cleanIni(ini.value); if (ini.value) { G.settings.initials = ini.value; saveSettings(); } }; }
@@ -620,6 +625,7 @@ export function createGame(base) {
   G.frame = (tms) => {
     const now = tms / 1000, raw = last ? now - last : 0.016; last = now;
     try { G.tick(clamp(raw, 0, 0.05)); } catch (e) { G.report('cuadro', e); }      // (si algo falla, el cuadro se dibuja igual y el bucle sigue)
+    try { G.bestiary.render(clamp(raw, 0, 0.1)); } catch (e) { G.report('bestiario', e); }
     try { renderer.render(scene, camera); } catch (e) { G.report('dibujo', e); }
     if (G.settings.autoGfx && G.state === 'playing' && raw > 0 && raw < 0.5) perfGovern(raw);
     if (G.settings.fps && raw < 1) {

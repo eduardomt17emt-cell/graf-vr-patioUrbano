@@ -177,6 +177,7 @@ graf-vr-patioUrbano/
 │   ├── score.js · pickups.js   puntaje con combos, premios y chatarra
 │   ├── stats.js · progress.js  estadísticas de la partida, logros y top 10
 │   ├── missions.js   misiones diarias (3 por día, iguales para todos ese día)
+│   ├── bestiary.js   bestiario: fichas de enemigos y jefes con el modelo 3D girando
 │   ├── mods.js       modificadores de partida y reto semanal (semilla de la semana, tabla del dispositivo)
 │   ├── tutorial.js   tutorial de 6 pasos con blancos de práctica
 │   ├── voice.js      avisos por voz en español (síntesis de voz del navegador)
@@ -220,6 +221,7 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 ### Rejugar y progresar
 - **Modificadores de partida** (botón *MODIFICADORES* en la portada o en el menú de VR): reglas que se pueden combinar y que multiplican los puntos. No son niveles de dificultad. *Cabezones* (×0.85: cabezas grandes y fáciles de acertar), *Solo escopeta* (×1.30: es tu única arma, con munición sin fin), *Enemigos rápidos* (×1.40), *Sin HUD* (×1.25: sin vida, puntaje, radar ni armas en pantalla), *Gravedad baja* (×1.10), *Cañón de cristal* (×1.35: haces 50 % más daño y recibes el doble), *Blindados* (×1.40: los enemigos tienen 60 % más vida) y *Sin botiquines* (×1.30: no hay botiquines; sale chatarra en su lugar). Se aplican a partidas normales e infinitas; en el top 10 la partida aparece con su ×multiplicador.
 - **Reto semanal** (botón *RETO SEMANAL*): toda la semana (de lunes a domingo) salen las mismas oleadas, jefes, eventos y clima, con 2 modificadores elegidos para esa semana. Tiene su propio top 10, guardado solo en ese dispositivo, que se vacía cuando cambia la semana.
+- **Bestiario** (botón *BESTIARIO*): una ficha por cada máquina (12 enemigos, 4 mini jefes y 8 jefes) con su modelo 3D girando, qué hace, su punto débil y un consejo. Cada ficha se desbloquea la primera vez que esa máquina aparece en una partida; antes solo se ve su silueta y la oleada desde la que aparece. Se guarda en ese navegador.
 
 ### Experiencia VR
 - **Espada de energía** (oleada 2): en VR corta con el movimiento real del brazo; la velocidad de la punta da el daño, deja una estela de luz, hace tambalear a los enemigos y **desvía las esferas enemigas** de regreso hacia quien las lanzó. En PC y teléfono cada clic es un tajo en abanico. Taller: rapidez, alcance de la hoja, daño del reflejo y *onda de corte*.

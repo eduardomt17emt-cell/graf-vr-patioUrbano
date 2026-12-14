@@ -1,0 +1,130 @@
+// bestiary.js — BESTIARIO: ficha de cada máquina (modelo 3D que gira, punto débil y consejo).
+// Cada ficha se desbloquea la primera vez que ese enemigo, mini jefe o jefe aparece en una partida (se guarda en este navegador).
+// El modelo se dibuja con el mismo renderer en una textura pequeña: en VR se ve en el panel; en PC/teléfono se copia a un <canvas> del menú.
+import * as THREE from 'three';
+import { MINIS, makeMini } from './minis.js';
+
+export const BEASTS = [
+  { id: 'medusa', k: 'enemy', w: 1, name: 'MEDUSA DE PLASMA', desc: 'Nada a impulsos alrededor de ti y lanza un abanico de 3 esferas verdes.', weak: 'El núcleo cian, en el centro de la campana.', tip: 'Sus esferas se pueden derribar a tiros antes de que te lleguen.' },
+  { id: 'mine', k: 'enemy', w: 2, name: 'MINA RODANTE', desc: 'Rueda directo hacia ti y explota al llegar.', weak: 'No tiene: cae con pocos tiros en cualquier parte.', tip: 'Derríbala de lejos o esquiva hacia un lado cuando esté por llegar.' },
+  { id: 'turret', k: 'enemy', w: 3, name: 'TORRETA', desc: 'Sale del suelo, te marca con un láser rojo y dispara ráfagas con sus cañones dobles.', weak: 'El lente rojo (frente) y el tambor de munición (atrás).', tip: 'Cuando veas su láser, cúbrete o muévete de lado.' },
+  { id: 'brute', k: 'enemy', w: 4, name: 'COLOSO', desc: 'Robot pesado: dispara 3 esferas desde el pecho, aplasta con los puños si te acercas y, herido, embiste.', weak: 'La cabeza, el reactor del pecho y la mochila.', tip: 'Tiene armadura: no gastes tiros en el cuerpo. Cuando se enfurece, esquiva su embestida de lado.' },
+  { id: 'leaper', k: 'enemy', w: 6, name: 'SALTARÍN', desc: 'Corre hacia ti, se agacha con un brillo rosa y salta para caer a tu lado con una onda de choque.', weak: 'La cabeza.', tip: 'Muévete en cuanto lo veas agacharse.' },
+  { id: 'medic', k: 'enemy', w: 7, name: 'SANADOR', desc: 'Dron que flota detrás de los demás y los repara con un rayo verde.', weak: 'La cruz roja.', tip: 'Derríbalo primero: si no, el resto de la oleada se cura.' },
+  { id: 'guardian', k: 'enemy', w: 8, name: 'GUARDIÁN', desc: 'Lleva un escudo-torre que para las balas de frente; lo abre para disparar y te empuja si te acercas.', weak: 'El reactor de la espalda.', tip: 'Dispárale cuando abra el escudo o rodéalo. Barriles, explosiones y objetos lanzados atraviesan el escudo.' },
+  { id: 'sniper', k: 'enemy', w: 9, name: 'FRANCOTIRADOR', desc: 'Se planta lejos y te apunta con un láser; cuando el láser se queda fijo, dispara una bala muy rápida.', weak: 'La mira (lente roja).', tip: 'Muévete en cuanto el láser se detenga.' },
+  { id: 'artillery', k: 'enemy', w: 11, name: 'MORTERO', desc: 'Se queda lejos y lanza granadas en arco; un círculo rojo marca dónde caerán.', weak: 'La munición de la espalda.', tip: 'Sal del círculo rojo y acércate para rodearlo.' },
+  { id: 'swarm', k: 'enemy', w: 12, name: 'ENJAMBRE DE DRONES', desc: 'Una nube de drones da vueltas, dispara chispas y, cada poco, un dron marcado en rojo se lanza en picada.', weak: 'Cada dron cae de un solo tiro.', tip: 'La escopeta, el lanzallamas y las granadas limpian el enjambre rápido.' },
+  { id: 'phantom', k: 'enemy', w: 16, name: 'FANTASMA', desc: 'Casi invisible y las balas lo atraviesan; aparece a tu lado con un destello y ataca con cuchillas.', weak: 'La cabeza, solo mientras es sólido.', tip: 'Espera el destello y el sonido de desgarro: en ese momento sí recibe daño.' },
+  { id: 'thief', k: 'enemy', w: 17, name: 'LADRÓN', desc: 'Corre en zigzag, te conecta un rayo, te roba escudo (o tiempo bala) y huye hacia una puerta.', weak: 'El tanque que se llena de luz azul.', tip: 'Esquiva (impulso) para cortar el rayo. Si lo derribas, recuperas lo robado.' },
+  { id: 'reina', k: 'mini', w: 3, name: 'MEDUSA REINA', desc: 'Mini jefe: la reina de las medusas, con anillos eléctricos y crías.', weak: 'El núcleo cian.', tip: 'Cruza sus anillos eléctricos por el hueco (columna verde) o con impulso.' },
+  { id: 'asedio', k: 'mini', w: 8, name: 'COLOSO DE ASEDIO', desc: 'Mini jefe: un coloso blindado con lanzamorteros en el hombro.', weak: 'La cabeza y el reactor.', tip: 'Huye de los círculos rojos y cruza su onda con impulso.' },
+  { id: 'alfa', k: 'mini', w: 14, name: 'CAZADOR ALFA', desc: 'Mini jefe: el líder de los saltarines; salta dos veces seguidas.', weak: 'La cabeza.', tip: 'Muévete cuando se agache, también después del primer salto.' },
+  { id: 'centinela', k: 'mini', w: 18, name: 'CENTINELA', desc: 'Mini jefe: un guardián con escudo y un láser giratorio.', weak: 'Por la espalda, o de frente cuando abre el escudo.', tip: 'Cruza el láser giratorio con impulso.' },
+  { id: 'titan', k: 'boss', w: 5, name: 'TITÁN', desc: 'Núcleo orbital acorazado: lanza ondas de energía, láseres en cruz, muros de rayos y pozos de gravedad.', weak: 'El ojo, en el hueco del frente.', tip: 'Busca el hueco de cada onda o anillo, o esquiva a tiempo.' },
+  { id: 'cerbero', k: 'boss', w: 5, name: 'CÉRBERO', desc: 'Sabueso de tres cabezas: embiste, salta, echa fuego y lanza cadenas de rayos por el piso.', weak: 'Las tres cabezas y el núcleo naranja del pecho.', tip: 'Cuando vaya a embestir, hazte a un lado de la línea roja.' },
+  { id: 'goliat', k: 'boss', w: 10, name: 'GOLIAT', desc: 'Mecha de asalto pesado con lanzallamas, misiles teledirigidos, láser giratorio y embestidas.', weak: 'La cabeza y el reactor de la espalda; al final, el núcleo del pecho.', tip: 'Rodéalo para dispararle por la espalda. Si queda aturdido, aprovecha.' },
+  { id: 'legion', k: 'boss', w: 10, name: 'LEGIÓN', desc: 'Un núcleo rodeado de mil drones que forman lanzas, muros, una mano gigante, remolinos y lluvia.', weak: 'El núcleo, cuando sus drones salen a atacar.', tip: 'Si el núcleo se sobrecarga, dispárale con todo.' },
+  { id: 'matriarca', k: 'boss', w: 15, name: 'MATRIARCA', desc: 'Reina de la colmena: salta sobre ti, se entierra, escupe ácido, lanza redes y suelta crías.', weak: 'La cabeza y los 4 sacos de huevos del abdomen.', tip: 'Rompe los sacos de huevos y elimina rápido a las crías.' },
+  { id: 'fenix', k: 'boss', w: 15, name: 'FÉNIX', desc: 'Ave de plasma: cae en picada, ataca con garras, tornados de fuego y ondas solares.', weak: 'El corazón (pecho) y la cabeza.', tip: 'Cuando cae deja un huevo: rómpelo a tiempo o renace.' },
+  { id: 'leviatan', k: 'boss', w: 20, name: 'LEVIATÁN', desc: 'Serpiente de asalto que vuela sobre el patio: rugido sónico, misiles buscadores, tormenta y pasadas rasantes.', weak: 'El ojo; rompe las placas del lomo.', tip: 'Derriba los misiles a tiros y no te quedes quieto en la tormenta.' },
+  { id: 'kraken', k: 'boss', w: 20, name: 'KRAKEN', desc: 'Coloso de las profundidades: sus tentáculos azotan y barren, escupe tinta, esferas buscadoras y rayos.', weak: 'Sus tres ojos verdes, cuando saca la cabeza.', tip: 'Rompe sus tentáculos para que saque la cabeza.' },
+];
+export const BEAST_BY = Object.fromEntries(BEASTS.map((b) => [b.id, b]));
+const KIND = { enemy: 'ENEMIGO', mini: 'MINI JEFE', boss: 'JEFE' };
+const KEY = 'patioUrbano.bestiary';
+const SIZE = 320;
+
+export class Bestiary {
+  constructor(G) {
+    this.G = G; this.seen = new Set(); this.building = false; this.i = 0; this.on = false; this.cache = {}; this.cur = null; this.ang = 0; this.readT = 0;
+    try { const a = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(a)) for (const id of a) if (BEAST_BY[id]) this.seen.add(id); } catch (e) { /* sin datos */ }
+    // escena del visor: luces propias, sin niebla
+    this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(32, 1, 0.05, 200);
+    this.scene.add(new THREE.HemisphereLight(0xbfd8ff, 0x2a2440, 1.6)); const d = new THREE.DirectionalLight(0xffffff, 2.2); d.position.set(3, 5, 4); this.scene.add(d);
+    const r = new THREE.DirectionalLight(0x6fc8ff, 1.2); r.position.set(-4, 2, -3); this.scene.add(r);
+    this.pivot = new THREE.Group(); this.scene.add(this.pivot);
+    this.dark = new THREE.MeshBasicMaterial({ color: 0x0b1222 });                                  // silueta de una ficha bloqueada
+    this.canvas = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+    if (this.canvas) { this.canvas.width = this.canvas.height = SIZE; this.canvas.className = 'beastView'; this.ctx = this.canvas.getContext('2d'); }
+  }
+  count() { return this.seen.size; }
+  mark(id) {
+    if (this.building || !BEAST_BY[id] || this.seen.has(id)) return false;
+    this.seen.add(id); try { localStorage.setItem(KEY, JSON.stringify([...this.seen])); } catch (e) { /* sin almacenamiento */ }
+    const G = this.G; if (G.state === 'playing' && G.ui && !G.tutorial?.on) G.ui.hint('Nuevo en el BESTIARIO: ' + BEAST_BY[id].name, 2.4);
+    return true;
+  }
+
+  // arma el modelo 3D sin meterlo al juego (sin sonidos, presentaciones ni brillos)
+  model(b) {
+    if (this.cache[b.id] !== undefined) return this.cache[b.id];
+    const G = this.G, E = G.enemies, stubs = [[G.ui, 'bossIntro'], [G.ui, 'bossBar'], [G.ui, 'hint'], [G.ui, 'toast'], [G.audio, 'play'], [G.voice, 'say'], [E, 'allocGlow']], saved = [];
+    for (const [o, k] of stubs) if (o) { saved.push([o, k, Object.prototype.hasOwnProperty.call(o, k), o[k]]); o[k] = k === 'allocGlow' ? () => -1 : () => {}; }
+    const n0 = G.scene.children.length; let g = null; this.building = true;
+    try {
+      const e = b.k === 'boss' ? E.make('boss', 0, { kind: b.id }) : E.make(b.k === 'mini' ? MINIS[b.id].base : b.id, 0, {});
+      if (e) { if (b.k === 'mini') makeMini(G, e, b.id); g = e.group; g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.updateMatrixWorld(true); }
+    } catch (err) { g = null; G.report && G.report('bestiario', err); }
+    finally {
+      this.building = false;
+      for (const [o, k, own, f] of saved) { if (own) o[k] = f; else delete o[k]; }
+      while (G.scene.children.length > n0) G.scene.remove(G.scene.children[G.scene.children.length - 1]);   // por si algo se agregó a la escena
+    }
+    if (g) {                                                                                         // centrar y escalar a ~1.6 m
+      const box = new THREE.Box3().setFromObject(g), sz = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3()), m = Math.max(sz.x, sz.y, sz.z) || 1;
+      const wrap = new THREE.Group(); g.position.sub(c); wrap.add(g); wrap.scale.setScalar(1.6 / m); g = wrap;
+    }
+    if (b.k !== 'boss' || g) this.cache[b.id] = g;                                                  // (un jefe que aún no se descarga se vuelve a intentar)
+    return g;
+  }
+
+  show(i) {
+    this.i = (i + BEASTS.length) % BEASTS.length; const b = BEASTS[this.i];
+    if (this.cur) this.pivot.remove(this.cur); this.cur = this.model(b); if (this.cur) this.pivot.add(this.cur);
+    this.scene.overrideMaterial = this.seen.has(b.id) ? null : this.dark; this.ang = -0.6; this.on = true;
+  }
+  // menú: ficha actual con flechas para pasar de una a otra
+  menu(back) {
+    if (!this.on || !this.cur) this.show(this.i);
+    const E = this.G.enemies; if (E.loadBosses) E.loadBosses().then(() => { if (this.on && !this.cur) { this.show(this.i); this.G.ui.refresh(); } }).catch(() => {});   // los jefes se descargan aparte
+    const B = () => BEASTS[this.i], got = () => this.seen.has(B().id);
+    const go = (d) => { this.show(this.i + d); this.G.ui.refresh(); };
+    return {
+      title: 'BESTIARIO', view: this.canvas, onClose: () => this.hide(),
+      lines: [{ t: () => KIND[B().k] + ' · ' + (this.i + 1) + ' de ' + BEASTS.length + ' · descubiertos ' + this.count() + '/' + BEASTS.length, cls: 'small' },
+        { t: () => (got() ? B().name : '???'), cls: 'big' },
+        { t: () => (got() ? B().desc : 'Aún no lo encuentras. Aparece desde la oleada ' + B().w + '.') },
+        { t: () => (got() ? 'Punto débil: ' + B().weak : ''), cls: 'small' }, { t: () => (got() ? 'Consejo: ' + B().tip : ''), cls: 'small' }],
+      grid: true,
+      items: [{ label: () => '◀  ' + (this.i + 1) + ' / ' + BEASTS.length + '  ▶', dec: () => go(-1), inc: () => go(1) }, { label: 'SIGUIENTE', primary: true, onClick: () => go(1) }, back],
+    };
+  }
+  hide() { this.on = false; if (this.plane) this.plane.visible = false; }
+
+  // se llama cada cuadro antes de dibujar la escena principal
+  render(dt) {
+    const G = this.G, R = G.renderer, def = G.ui && G.ui.menu, vr = R.xr.isPresenting;
+    const shown = this.on && def && def.view === this.canvas; if (!shown) { if (this.plane) this.plane.visible = false; return; }
+    this.ang += dt * 0.7; this.pivot.rotation.y = this.ang; this.pivot.position.y = Math.sin(this.ang * 1.3) * 0.03;
+    this.cam.position.set(0, 0.35, 3.3); this.cam.lookAt(0, 0, 0);
+    if (!this.rt) this.rt = new THREE.WebGLRenderTarget(SIZE, SIZE);
+    const xr = R.xr.enabled, prev = R.getRenderTarget(), cc = R.getClearColor(new THREE.Color()), ca = R.getClearAlpha();
+    R.xr.enabled = false; R.setRenderTarget(this.rt); R.setClearColor(0x000000, 0); R.clear(); R.render(this.scene, this.cam);
+    R.setRenderTarget(prev); R.setClearColor(cc, ca); R.xr.enabled = xr;
+    if (vr) this.placeVR(); else if (this.plane) this.plane.visible = false;
+    if (!vr && this.ctx && (this.readT -= dt) <= 0) {                                                 // PC / teléfono: copia al <canvas> del menú (~30 por segundo)
+      this.readT = 1 / 30; if (!this.px) { this.px = new Uint8Array(SIZE * SIZE * 4); this.img = this.ctx.createImageData(SIZE, SIZE); }
+      R.readRenderTargetPixels(this.rt, 0, 0, SIZE, SIZE, this.px);
+      const d = this.img.data, row = SIZE * 4; for (let y = 0; y < SIZE; y++) d.set(this.px.subarray((SIZE - 1 - y) * row, (SIZE - y) * row), y * row);   // (WebGL lee de abajo hacia arriba)
+      this.ctx.putImageData(this.img, 0, 0);
+    }
+  }
+  // VR: un cuadro con la textura sobre el panel del menú, en el hueco que deja la ficha
+  placeVR() {
+    const V = this.G.ui.vr, L = V && V.L; if (!V || !L || !L.view) return;
+    if (!this.plane) { this.plane = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), new THREE.MeshBasicMaterial({ map: this.rt.texture, transparent: true, depthTest: false })); this.plane.renderOrder = 1001; }
+    if (this.plane.parent !== V.panel) V.panel.add(this.plane);
+    const cy = L.view.y + L.view.h / 2; this.plane.position.set(0, (0.5 - cy / 960) * 1.5, 0.005); this.plane.visible = V.panel.visible;
+  }
+}

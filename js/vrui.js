@@ -102,8 +102,9 @@ export class VRUI {
 
   layout(def) {
     const c = this.mp.c, W = 1024, boxes = []; let y = 116;
-    const L = { lines: [], stats: null, badges: null, rows: null, items: [] };
-    for (const ln of def.lines || []) { const o = typeof ln === 'string' ? { t: ln } : ln, t = str(o.t), big = o.cls === 'big', rank = o.cls === 'rank', small = o.cls === 'small'; const fs = rank ? 120 : big ? 40 : small ? 22 : 28; c.font = `${rank || big ? 900 : 500} ${fs}px ${FONT}`; const h = rank ? 130 : (Math.ceil(c.measureText(t).width / 820) * (fs + 8)); L.lines.push({ t, y: y + fs, fs, big, rank, small }); y += h + 6; }
+    const L = { lines: [], stats: null, badges: null, rows: null, items: [], view: null };
+    if (def.view) { L.view = { y, h: 320 }; y += 332; }          // hueco para el visor 3D (bestiario)
+    for (const ln of def.lines || []) { if (ln && ln.vr === false) continue; const o = typeof ln === 'string' ? { t: ln } : ln, t = str(o.t), big = o.cls === 'big', rank = o.cls === 'rank', small = o.cls === 'small'; const fs = rank ? 120 : big ? 40 : small ? 22 : 28; c.font = `${rank || big ? 900 : 500} ${fs}px ${FONT}`; const h = rank ? 130 : (Math.ceil(c.measureText(t).width / 820) * (fs + 8)); L.lines.push({ t, y: y + fs, fs, big, rank, small }); y += h + 6; }
     if (def.stats) { L.stats = { y, items: def.stats }; y += Math.ceil(def.stats.length / 3) * 88 + 8; }
     if (def.badges) { const B = str(def.badges); L.badges = { y, items: B }; y += Math.ceil(B.length / 2) * 118 + 6; }
     if (def.rows) { const R = str(def.rows); L.rows = { y, R }; y += 42 * (Math.max(1, R.data.length) + 1) + 12; }
@@ -124,6 +125,7 @@ export class VRUI {
     const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(18,34,70,.96)'); g.addColorStop(1, 'rgba(6,10,24,.97)'); c.fillStyle = g; roundRect(c, 6, 6, W - 12, H - 12, 44); c.fill();
     c.strokeStyle = 'rgba(120,210,255,.7)'; c.lineWidth = 4; c.stroke(); c.strokeStyle = 'rgba(255,122,26,.7)'; c.lineWidth = 3; c.beginPath(); c.moveTo(70, 112); c.lineTo(W - 70, 112); c.stroke();
     const title = str(def.title); c.textBaseline = 'alphabetic'; c.textAlign = 'center'; c.font = `900 ${title.length > 14 ? 58 : 70}px ${FONT}`; c.shadowColor = '#38d4ff'; c.shadowBlur = 24; c.fillStyle = '#fff'; c.fillText(title, W / 2, 92, 960); c.shadowBlur = 0;
+    if (L.view) { c.fillStyle = 'rgba(56,212,255,.09)'; roundRect(c, W / 2 - 168, L.view.y - 6, 336, 332, 26); c.fill(); }
     for (const l of L.lines) { c.font = `${l.rank || l.big ? 900 : 500} ${l.fs}px ${FONT}`; c.fillStyle = l.rank ? '#ff7a1a' : l.big ? '#ffe36a' : l.small ? '#93a6c8' : '#cfe0ff'; if (l.rank) { c.shadowColor = '#ff7a1a'; c.shadowBlur = 30; } wrapText(c, l.t, W / 2, l.y, 880, l.fs + 8, 'center'); c.shadowBlur = 0; }
     if (L.stats) L.stats.items.forEach(([k, v], i) => { const x = 62 + (i % 3) * 318, y = L.stats.y + Math.floor(i / 3) * 88; c.fillStyle = 'rgba(255,255,255,.07)'; roundRect(c, x, y, 300, 78, 14); c.fill(); c.textAlign = 'left'; c.font = `600 21px ${FONT}`; c.fillStyle = '#93a6c8'; c.fillText(k, x + 16, y + 28, 270); c.font = `900 34px ${FONT}`; c.fillStyle = '#fff'; c.fillText(String(v), x + 16, y + 66, 270); });
     if (L.badges) L.badges.items.forEach((a, i) => {
