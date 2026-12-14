@@ -144,8 +144,9 @@ export class Weapons {
       else { w.group.rotation.x = CFG.VR_GUN_TILT + w.recoil * 0.1 * kick; w.group.position.z = CFG.VR_GUN_OFFSET[2] + w.recoil * 0.025 * kick; }
       // si la mano está agarrando un objeto, oculta el arma
       const h = G.physics.hands[w.i]; const grabbing = !!(h.prop || h.pulling);
-      w.group.visible = vr ? (G.input.hands[w.i].present && !grabbing) : (G.state !== 'menu' && !(w.i === 1 && grabbing));
-      w.glove.visible = vr && G.input.hands[w.i].present && grabbing;
+      const Hn = G.input.hands[w.i], held = Hn.present && !Hn.isHand;                             // con las manos (sin control) no se dibuja el arma
+      w.group.visible = vr ? (held && !grabbing) : (G.state !== 'menu' && !(w.i === 1 && grabbing));
+      w.glove.visible = vr && held && grabbing;
       // ráfaga del rifle en curso (sigue aunque se suelte el gatillo) y rayo visible
       if (w.burst > 0 && active) { w.burstT -= dt; if (w.burstT <= 0) this.rifleShot(w); }
     }

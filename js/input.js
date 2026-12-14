@@ -37,14 +37,17 @@ export class Input {
       if (hd === 'left' || hd === 'right') this.map[hd] = i; else if (this.map.right < 0) this.map.right = i; else if (this.map.left < 0) this.map.left = i;
       G.onControllerChange && G.onControllerChange();
     };
-    const onDisc = (i) => () => { this.src[i] = null; for (const k of ['left', 'right']) if (this.map[k] === i) this.map[k] = -1; };
+    const onDisc = (i) => () => { this.src[i] = null; this.pinch[i] = false; for (const k of ['left', 'right']) if (this.map[k] === i) this.map[k] = -1; G.onControllerChange && G.onControllerChange(); };
     this.ctrl.forEach((c, i) => { c.addEventListener('connected', onConn(i)); c.addEventListener('disconnected', onDisc(i)); });
+    // seguimiento de manos: el pellizco (select) sirve para usar los menús con las manos
+    this.pinch = [false, false]; this.noCtrlT = 0;
+    this.ctrl.forEach((c, i) => { c.addEventListener('selectstart', () => { this.pinch[i] = true; }); c.addEventListener('selectend', () => { this.pinch[i] = false; }); });
 
     this.hist = [[], []];               // muestras de posición de cada mano (para estimar la velocidad al lanzar)
     this.prev = { fire: [false, false], grab: [false, false], a: false, b: false, x: false, y: false, stick: [false, false] }; this.wheel = 0;
     this.snapLatch = false;
     this.s = this._blank();
-    this.hands = [0, 1].map(() => ({ pos: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1), quat: new THREE.Quaternion(), vel: new THREE.Vector3(), present: false }));
+    this.hands = [0, 1].map(() => ({ pos: new THREE.Vector3(), dir: new THREE.Vector3(0, 0, -1), quat: new THREE.Quaternion(), vel: new THREE.Vector3(), present: false, isHand: false }));
 
     /* PC */
     const cv = G.canvas;
@@ -115,6 +118,9 @@ export class Input {
   // explosión cercana: vibra según la distancia
   near(p, scale = 1) { const d = this.G.head.distanceTo(p), R = 9 + 5 * Math.min(scale, 2); if (d < R) this.hapticBoth(clamp((1 - d / R) * (0.35 + 0.35 * Math.min(scale, 1.5)), 0, 1), 60 + 50 * Math.min(scale, 2)); }
   releaseGrab() { /* (el sistema de agarre pide soltar; el estado lo manda el botón) */ }
+  // VR: ¿hay al menos un control (no mano) conectado? Si el jugador soltó los controles y el visor cambió a seguimiento de manos, no.
+  controllersHeld() { return this.src.some((s) => s && !s.hand && s.gamepad); }
+  usingHands() { return this.src.some((s) => s && s.hand); }
 
   /* ───── lectura por cuadro ───── */
   poll(dt) {
@@ -174,12 +180,15 @@ export class Input {
     const G = this.G, pv = this.prev, lefty = !!G.settings.lefty, moveHand = lefty ? 'right' : 'left';
     for (const name of ['left', 'right']) {
       const hi = name === 'left' ? 0 : 1, o = this.map[name], src = o >= 0 ? this.src[o] : null, H = this.hands[hi];
-      if (o < 0) { H.present = false; continue; }
-      H.present = true; const c = this.ctrl[o];
+      if (o < 0) { H.present = false; H.isHand = false; continue; }
+      H.present = true; H.isHand = !!(src && src.hand); const c = this.ctrl[o];
       c.updateWorldMatrix(true, false); c.getWorldPosition(H.pos); c.getWorldQuaternion(H.quat); H.dir.set(0, 0, -1).applyQuaternion(H.quat);
       // velocidad estimada con ventana de ~90 ms (para lanzamientos)
       const hs = this.hist[hi]; hs.push({ t: G.rtime, p: H.pos.clone() }); while (hs.length > 2 && G.rtime - hs[0].t > 0.1) hs.shift();
       if (hs.length > 1) { const a = hs[0], b = hs[hs.length - 1], dtt = Math.max(1e-3, b.t - a.t); H.vel.copy(b.p).sub(a.p).divideScalar(dtt); } else H.vel.set(0, 0, 0);
+      if (H.isHand) {                                                        // mano (sin control): solo apunta y pellizca en los menús
+        const gb = src.gamepad && src.gamepad.buttons && src.gamepad.buttons[0]; s.fire[hi] = !!(this.pinch[o] || (gb && gb.pressed)); continue;
+      }
       const gp = src && src.gamepad; if (!gp) continue; const b = gp.buttons, ax = gp.axes;
       s.fire[hi] = !!(b[0] && (b[0].pressed || b[0].value > 0.55)); s.grab[hi] = !!(b[1] && (b[1].pressed || b[1].value > 0.55));
       const sx = ax.length >= 4 ? ax[2] : ax[0] || 0, sy = ax.length >= 4 ? ax[3] : ax[1] || 0;

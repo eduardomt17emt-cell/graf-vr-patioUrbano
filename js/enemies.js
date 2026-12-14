@@ -590,7 +590,9 @@ export class Enemies {
   update(dt, gdt) {
     const G = this.G;
     for (const e of [...this.list]) {
-      if (e.dead) continue; const P = e.group.position, px = P.x, py = P.y, pz = P.z; G.srcE = e;
+      if (e.dead) continue;
+      try {                                                                                                // un enemigo con un error se retira; la partida sigue
+      const P = e.group.position, px = P.x, py = P.y, pz = P.z; G.srcE = e;
       if (e.burn > 0) { e.burn -= gdt; this.damageDot(e, e.burnDps * gdt); if (e.dead) continue; if (Math.random() < gdt * 14) { const c = e.center(_t); G.fx.add.emit(c.x + R.range(-0.4, 0.4) * e.radius, c.y + R.range(-0.2, 0.5) * e.radius, c.z + R.range(-0.4, 0.4) * e.radius, 0, 1.4, 0, 0.5, 0.14, 0.02, 1, 0.45, 0.1, 0.8, -0.4, 1, 1); } }
       const k = e.elite === 'swift' ? 1.4 : 1;                                                          // élite VELOZ: todo más rápido
       if (e.stun > 0 && e.type !== 'brute' && !e.stunImmune) { e.stun -= gdt; e.update(0); } else e.update(gdt * k);
@@ -598,25 +600,36 @@ export class Enemies {
       if (e.dead) continue;
       if (gdt > 1e-5 && e.type !== 'boss') { e.idleFx(gdt); this.wearFx(e, gdt); }
       if (gdt > 1e-5) { e.vw.x += ((P.x - px) / gdt - e.vw.x) * 0.35; e.vw.y += ((P.y - py) / gdt - e.vw.y) * 0.35; e.vw.z += ((P.z - pz) / gdt - e.vw.z) * 0.35; }   // velocidad real: sirve para que las balas "lleven ventaja"
+      } catch (err) { this.fail(e, err); }
     }
     // esferas de energía
     for (const o of this.orbs) {
-      if (o.dead) continue; const step = gdt;
+      if (o.dead) continue; try { this.orbStep(o, gdt); } catch (err) { if (G.report) G.report('proyectil', err); try { this.destroyOrb(o, false); } catch (e2) { o.dead = true; } }
+    }
+    G.srcE = null;
+    for (let i = this.delayed.length - 1; i >= 0; i--) { const d = this.delayed[i]; d.t -= gdt; if (d.t <= 0) { this.delayed.splice(i, 1); try { d.fn(); } catch (err) { if (G.report) G.report('ataque retrasado', err); } } }
+    this.eliteFx.update(this.list, G.time); this.glow.update(G.time); this.orbBB.update(G.time);
+  }
+  // un enemigo que lanzó un error: se avisa en la consola y se quita (sin puntos) para que no vuelva a fallar cada cuadro
+  fail(e, err) {
+    const G = this.G; if (G.report) G.report('enemigo ' + (e.type || '?'), err); else console.warn(err);
+    try { if (e.type === 'boss' || e.mini) { e.hp = 0; this.kill(e, {}, e.center(new THREE.Vector3())); } else this.vanish(e); } catch (e2) { try { e.dead = true; this.remove(e); } catch (e3) { e.dead = true; const k = this.list.indexOf(e); if (k >= 0) this.list.splice(k, 1); } }
+  }
+  orbStep(o, gdt) {
+    const G = this.G; {
+      const step = gdt;
       if (o.grav) o.vel.y -= o.grav * step;
       if (o.seek > 0 && G.player.alive) { const sp0 = o.vel.length() || 1; _t.copy(G.head); _t.y -= 0.45; _t.sub(o.pos).normalize(); o.vel.addScaledVector(_t, o.seek * sp0 * step).setLength(sp0); }     // teledirigida: gira hacia el jugador
       _v.copy(o.vel).multiplyScalar(step); const len = _v.length();
-      if (len > 1e-5) { _w.copy(_v).normalize(); const hit = G.world.raycast(o.pos, _w, len + o.r, this._ro || (this._ro = {})); if (hit >= 0) { o.pos.addScaledVector(_w, Math.max(0, hit - o.r)); this.destroyOrb(o); continue; } }
-      o.pos.add(_v); o.life -= gdt; if (o.life <= 0 || o.pos.y < 0.05) { this.destroyOrb(o, o.pos.y < 0.05 || !!o.boom); continue; }
+      if (len > 1e-5) { _w.copy(_v).normalize(); const hit = G.world.raycast(o.pos, _w, len + o.r, this._ro || (this._ro = {})); if (hit >= 0) { o.pos.addScaledVector(_w, Math.max(0, hit - o.r)); this.destroyOrb(o); return; } }
+      o.pos.add(_v); o.life -= gdt; if (o.life <= 0 || o.pos.y < 0.05) { this.destroyOrb(o, o.pos.y < 0.05 || !!o.boom); return; }
       // golpe al jugador
       if (G.state === 'playing' && G.player.alive) {                    // cápsula vertical: cabeza + torso
         G.srcE = o.srcE;
         const hy = clamp(o.pos.y, G.head.y - 0.75, G.head.y), dx = o.pos.x - G.head.x, dy = o.pos.y - hy, dz = o.pos.z - G.head.z, rr = 0.28 + o.r;
-        if (dx * dx + dy * dy + dz * dz < rr * rr) { if (o.boom) { this.destroyOrb(o); continue; } G.player.hurt(o.dmg, o.pos); this.destroyOrb(o); continue; }
+        if (dx * dx + dy * dy + dz * dz < rr * rr) { if (o.boom) { this.destroyOrb(o); return; } G.player.hurt(o.dmg, o.pos); this.destroyOrb(o); return; }
       }
       this.drawOrb(o, gdt);
     }
-    G.srcE = null;
-    for (let i = this.delayed.length - 1; i >= 0; i--) { const d = this.delayed[i]; d.t -= gdt; if (d.t <= 0) { this.delayed.splice(i, 1); d.fn(); } }
-    this.eliteFx.update(this.list, G.time); this.glow.update(G.time); this.orbBB.update(G.time);
   }
 }

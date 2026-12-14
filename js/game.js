@@ -86,6 +86,12 @@ export function createGame(base) {
   G.ui = new UI(G);
 
   const cover = document.getElementById('cover'), BLANK = G.input._blank(); BLANK.lookDX = BLANK.lookDY = 0;
+  /* ───── protección: un error en una parte (un sonido, un enemigo, un efecto) no congela la partida ───── */
+  const errSeen = new Map(); G.errors = 0;
+  G.report = (where, e) => {
+    G.errors++; const k = where + ':' + (e && e.message); const n = (errSeen.get(k) || 0) + 1; errSeen.set(k, n);
+    if (n === 1 || n % 600 === 0) console.warn('[Patio Urbano] se ignoró un error en ' + where + (n > 1 ? ' (×' + n + ')' : '') + ':', e);
+  };
   let pausedAt = 0, dyingT = 0, newRecord = false, startedAt = 0, playTime = 0, lastEntry = null, endCache = null;
 
   /* ───── enlaces que usan los demás módulos ───── */
@@ -127,8 +133,14 @@ export function createGame(base) {
   // reiniciar la partida en el mismo modo (jefes seguidos o la misma demostración)
   let lastDemo = null; G.restartRun = () => (G.demo && lastDemo ? G.startDemo(lastDemo) : G.newGame(G.rush ? { rush: true } : {}));
   G.startDemo = (d) => { lastDemo = d; G.audio.init(); cover.classList.add('gone'); document.body.classList.remove('covermenu'); beginRun({ wave: d.wave, endless: !!d.endless, demo: true, boss: d.boss || null, mini: d.mini || null, picks: DEMO_PICKS.slice(0, Math.min(DEMO_PICKS.length, Math.round(Math.min(d.wave, 24) * 0.7))) }); G.ui.toast('MODO DEMOSTRACIÓN', 2.0, 'No cuenta para récords ni logros'); };
-  G.pause = () => { if (G.state !== 'playing') return; G.state = 'paused'; pausedAt = G.rtime; dropHeld(); G.ui.showMenu(pauseMenu()); };
-  G.resume = () => { if (G.state !== 'paused') return; G.ui.hideMenu(); G.state = 'playing'; if (!renderer.xr.isPresenting) G.input.lock(); };
+  G.pause = (why = null) => { if (G.state !== 'playing') return; G.state = 'paused'; G.pauseWhy = why; pausedAt = G.rtime; dropHeld(); G.ui.showMenu(pauseMenu()); };
+  // en VR no se puede seguir sin controles (si los soltaste, el visor cambia a tus manos): se avisa y la pausa sigue
+  const needCtrl = () => renderer.xr.isPresenting && !G.input.controllersHeld();
+  G.resume = () => {
+    if (G.state !== 'paused') return;
+    if (needCtrl()) { G.ui.toast('TOMA LOS CONTROLES', 2.0, 'Con las manos solo puedes usar los menús'); G.audio.play('lock'); return; }
+    G.ui.hideMenu(); G.state = 'playing'; G.pauseWhy = null; if (!renderer.xr.isPresenting) G.input.lock();
+  };
   G.toMenu = () => {
     G.tutorial.stop(); G.voice.stop(); G.enemies.clearAll(); G.bolts.clear(); G.pickups.clear(); G.events.reset(); G.atmos.reset(); G.ui.bossBar(false); G.ui.hideMenu(); G.state = 'menu'; G.timeScale = 1; G.demo = false; G.audio.setMusic('off', 1.0); dropHeld();
     if (renderer.xr.isPresenting) { G.player.reset(); G.ui.showMenu(titleMenu()); } else { updateCover(); cover.classList.remove('gone'); }
@@ -311,7 +323,9 @@ export function createGame(base) {
   function pauseMenu() {
     const up = Object.entries(G.upgrades).filter(([, n]) => n > 0).map(([id, n]) => BY_ID[id].title + (n > 1 ? ' ×' + n : '')).join(' · ');
     const T = G.tutorial, where = T.on ? 'Tutorial · paso ' + clamp(T.i + 1, 1, T.STEPS.length) + ' de ' + T.STEPS.length : G.rush ? 'Jefes seguidos · jefe ' + Math.max(1, G.waves.rushI) + ' de ' + RUSH.length + ' · tiempo ' + fmtT(G.rushT) : 'Oleada ' + G.wave + ' · ' + fmt(G.score.value) + ' pts';
-    return { title: 'PAUSA', lines: [where + ' · ' + ARENA.name + (G.demo ? ' · DEMO' : ''), ...(up ? [{ t: 'Mejoras: ' + up, cls: 'small' }] : [])], primary: () => G.resume(), foot: vrOn() ? (G.settings.lefty ? 'Botón B para continuar' : 'Botón Y para continuar') : 'P o Esc para continuar',
+    const why = G.pauseWhy === 'hands' ? [{ t: () => needCtrl() ? 'Soltaste los controles: tómalos para seguir jugando. Con las manos puedes usar este menú (apunta y junta el índice con el pulgar).' : 'Controles listos: elige CONTINUAR.', cls: 'warn' }]
+      : G.pauseWhy === 'system' ? [{ t: 'Pausa automática: abriste el menú del visor o te lo quitaste.', cls: 'small' }] : [];
+    return { title: 'PAUSA', lines: [where + ' · ' + ARENA.name + (G.demo ? ' · DEMO' : ''), ...why, ...(up ? [{ t: 'Mejoras: ' + up, cls: 'small' }] : [])], primary: () => G.resume(), foot: vrOn() ? (G.settings.lefty ? 'Botón B para continuar' : 'Botón Y para continuar') : 'P o Esc para continuar',
       items: [{ label: 'CONTINUAR', primary: true, onClick: () => G.resume() }, ...(T.on ? [{ label: 'SALTAR TUTORIAL', onClick: () => { G.resume(); T.finish(true); } }] : []), { label: 'MISIONES ' + G.missions.count + '/3', onClick: () => G.ui.push(missionsMenu()) }, { label: 'AJUSTES', onClick: () => G.ui.push(settingsMenu()) }, { label: 'LOGROS', onClick: () => G.ui.push(achievementsMenu()) },
         { label: 'PUNTUACIONES', onClick: () => G.ui.push(topMenu(G.rush ? 'jefes' : G.endless ? 'infinito' : 'normal')) }, { label: 'REINICIAR PARTIDA', onClick: () => G.restartRun() }, { label: 'SALIR AL MENÚ', onClick: () => G.toMenu() }] };
   }
@@ -396,6 +410,13 @@ export function createGame(base) {
     } catch (e) { if (note) note.textContent = 'No se pudo iniciar VR: ' + (e && e.message ? e.message : e); console.warn(e); }
   };
   renderer.xr.addEventListener('sessionstart', () => {
+    const ses = renderer.xr.getSession && renderer.xr.getSession();
+    // pausa automática al abrir el menú del Quest o quitarte el visor (la sesión deja de estar "visible")
+    if (ses && ses.addEventListener) ses.addEventListener('visibilitychange', () => {
+      const vis = ses.visibilityState; G.xrVisible = vis === 'visible';
+      if (vis !== 'visible' && G.state === 'playing') G.pause('system');
+    });
+    G.xrVisible = true; G.noCtrlT = 0;
     const cur = G.ui.menu; cover.classList.add('gone'); document.body.classList.remove('covermenu'); G.weapons.mount(true); document.body.classList.add('invr');
     if (G.state === 'menu') { G.ui.hideMenu(); G.player.reset(); G.ui.showMenu(titleMenu()); }           // (antes también reiniciaba la vida y las mejoras si entrabas a VR con una partida en pausa)
     else if (G.state === 'paused') G.ui.showMenu(pauseMenu()); else if (cur) G.ui.showMenu(cur);
@@ -440,6 +461,9 @@ export function createGame(base) {
     }
     if (s.nav || s.navOk || s.navBack) G.ui.padNav(s);                                              // mando de consola en menús y portada
     if (G.ui.menuOpen) G.ui.handleInput(s);
+    // VR: si soltaste los controles (o el visor cambió a tus manos) durante la partida, pausa y avisa
+    if (vr && playing) { if (!G.input.controllersHeld()) { G.noCtrlT = (G.noCtrlT || 0) + rdt; if (G.noCtrlT > 0.5) { G.pause('hands'); G.ui.toast('TOMA LOS CONTROLES', 2.4, 'Pausa: el juego se maneja con los controles del Quest'); G.input.hapticBoth(0.5, 80); } } else G.noCtrlT = 0; }
+    else if (G.state === 'paused' && G.pauseWhy === 'hands' && G.ui.menu && G.input.controllersHeld() !== G._ctrlWas) { G._ctrlWas = G.input.controllersHeld(); G.ui.refresh(); }
     const sg = G.state === 'playing' ? s : BLANK;
 
     if (G.state === 'menu' && !vr && !G.freeCam) { menuCamera(G.rtime); rig.updateMatrixWorld(true); camera.getWorldPosition(G.head); }
@@ -447,20 +471,30 @@ export function createGame(base) {
     else if (!vr) rig.updateMatrixWorld(true);
     if (live) camera.getWorldPosition(G.head);
 
-    hands(s, playing, vr);
-    G.physics.update(rdt, gdt);
+    try { hands(s, playing, vr); } catch (e) { G.report('manos', e); }
+    try { G.physics.update(rdt, gdt); } catch (e) { G.report('física', e); }
     if (live) G.fx.streaks.clear();
-    G.weapons.update(rdt, rdt, sg);
+    try { G.weapons.update(rdt, rdt, sg); } catch (e) { G.report('armas', e); }
     if (playing && G.rush && G.waves.phase === 'fight') G.rushT += rdt;                         // reloj de JEFES SEGUIDOS (solo durante las peleas)
-    if (live) { G.tutorial.update(rdt); G.bolts.update(gdt); G.enemies.update(rdt, gdt); G.waves.update(gdt); G.events.update(gdt); G.destruct.update(gdt); G.abilities.update(gdt); G.pickups.update(gdt, G.time); G.score.update(gdt); }
-    G.atmos.update(rdt, G.rtime);
-    G.fx.update(gdt, G.time);
+    if (live) {                                                                                     // cada parte por separado: si una falla, las demás siguen
+      try { G.tutorial.update(rdt); } catch (e) { G.report('tutorial', e); }
+      try { G.bolts.update(gdt); } catch (e) { G.report('balas', e); }
+      try { G.enemies.update(rdt, gdt); } catch (e) { G.report('enemigos', e); }
+      try { G.waves.update(gdt); } catch (e) { G.report('oleadas', e); }
+      try { G.events.update(gdt); } catch (e) { G.report('eventos', e); }
+      try { G.destruct.update(gdt); } catch (e) { G.report('destrucción', e); }
+      try { G.abilities.update(gdt); } catch (e) { G.report('habilidades', e); }
+      try { G.pickups.update(gdt, G.time); } catch (e) { G.report('premios', e); }
+      try { G.score.update(gdt); } catch (e) { G.report('puntaje', e); }
+    }
+    try { G.atmos.update(rdt, G.rtime); } catch (e) { G.report('clima', e); }
+    try { G.fx.update(gdt, G.time); } catch (e) { G.report('efectos', e); }
     if (!vr) { const k = G.fx.shakeAmt; camera.rotation.z = (Math.random() - 0.5) * k * 0.06; camera.position.x += (Math.random() - 0.5) * k * 0.05; camera.position.y += (Math.random() - 0.5) * k * 0.05; }
     if (G.state === 'dying') { dyingT -= rdt; if (dyingT <= 0) { G.timeScale = 1; G.state = 'over'; playTime = G.rtime - startedAt; G.ui.showMenu(endMenu(false)); } }
-    G.world.update(G.rtime, rdt, G.head, G.head);
-    camera.getWorldDirection(_d); _u.set(0, 1, 0).applyQuaternion(camera.getWorldQuaternion(_q)); G.audio.listener(G.head, _d, _u);
-    G.ui.update(gdt, rdt, s);
-    musicTick(rdt);
+    try { G.world.update(G.rtime, rdt, G.head, G.head); } catch (e) { G.report('escenario', e); }
+    try { camera.getWorldDirection(_d); _u.set(0, 1, 0).applyQuaternion(camera.getWorldQuaternion(_q)); G.audio.listener(G.head, _d, _u); } catch (e) { G.report('sonido 3D', e); }
+    try { G.ui.update(gdt, rdt, s); } catch (e) { G.report('interfaz', e); }
+    try { musicTick(rdt); } catch (e) { G.report('música', e); }
     if (G.world.wind) G.audio.wind(G.state === 'menu' ? 0.35 : G.state === 'paused' ? 0.18 : 0.55);         // azotea: viento constante con ráfagas
   };
   // música dinámica: más capas con más enemigos, jefe, eventos o poca vida; las fases del jefe aceleran el tempo
@@ -518,7 +552,8 @@ export function createGame(base) {
   }
   G.frame = (tms) => {
     const now = tms / 1000, raw = last ? now - last : 0.016; last = now;
-    G.tick(clamp(raw, 0, 0.05)); renderer.render(scene, camera);
+    try { G.tick(clamp(raw, 0, 0.05)); } catch (e) { G.report('cuadro', e); }      // (si algo falla, el cuadro se dibuja igual y el bucle sigue)
+    try { renderer.render(scene, camera); } catch (e) { G.report('dibujo', e); }
     if (G.settings.autoGfx && G.state === 'playing' && raw > 0 && raw < 0.5) perfGovern(raw);
     if (G.settings.fps && raw < 1) {
       fT += raw; fN++;

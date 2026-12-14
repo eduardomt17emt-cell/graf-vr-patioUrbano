@@ -65,7 +65,8 @@ export class GameAudio {
   /* ───────── primitivas ───────── */
   _out(opt) {                                   // destino: panner posicional o bus directo
     const c = this.ctx; let dest = this.sfx;
-    if (opt && opt.pos) {
+    const q = opt && opt.pos;
+    if (q && Number.isFinite(q.x) && Number.isFinite(q.y) && Number.isFinite(q.z)) {   // una posición inválida (NaN) se toca sin 3D en vez de romper el audio
       const p = c.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 1.6; p.rolloffFactor = opt.roll || 1.15; p.maxDistance = 90;
       if (p.positionX) { p.positionX.value = opt.pos.x; p.positionY.value = opt.pos.y; p.positionZ.value = opt.pos.z; } else p.setPosition(opt.pos.x, opt.pos.y, opt.pos.z);
       p.connect(this.sfx); dest = p;
@@ -87,7 +88,11 @@ export class GameAudio {
   _send(dest, amount) { const g = this.ctx.createGain(); g.gain.value = amount; return g; }
 
   /* ───────── efectos ───────── */
+  // un sonido que falla se ignora (solo ese sonido): la partida sigue
   play(name, opt = {}) {
+    try { this._play(name, opt || {}); } catch (e) { this._bad = (this._bad || 0) + 1; if (this._bad < 4) console.warn('[Patio Urbano] se ignoró un sonido con error (' + name + '):', e); }
+  }
+  _play(name, opt) {
     if (!this.ok || this.ctx.state !== 'running') return;
     const c = this.ctx, now = c.currentTime, lim = LIMIT[name] || 0.02;
     if (now - (this.last[name] || -9) < lim) return; this.last[name] = now;
