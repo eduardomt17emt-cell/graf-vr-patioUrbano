@@ -139,7 +139,7 @@ export class Player {
   hurt(amount, from) {
     const G = this.G;
     if (!this.alive || this.iframes > 0 || G.state !== 'playing' || G.godMode) return false;
-    amount = G.abilities.modHurt(amount * (G.enemyDmg || 1)); this.stats.dmgTaken += amount; let d = amount;
+    amount = G.abilities.modHurt(amount * (G.enemyDmg || 1) * (G.modTaken || 1)); this.stats.dmgTaken += amount; let d = amount;
     if (G.stats) G.stats.takenDmg(Math.min(amount, Math.max(0, this.hp) + this.shield), G.srcE);
     if (G.srcE && G.srcE.onDealt) G.srcE.onDealt(amount);                                                // élite vampírico
     if (this.shield > 0) { const ab = Math.min(this.shield, d); this.shield -= ab; d -= ab; G.audio.play('shieldHit'); }

@@ -18,7 +18,7 @@ export class Score {
 
   // Suma puntos (con el multiplicador actual) y muestra el texto flotante en 3D
   add(n, pos, label = '', plain = false) {
-    const pts = Math.round((plain ? n : n * this.mult) * (this.G.scoreMultE || 1)); this.value += pts;          // en el modo infinito los puntos valen más cada oleada
+    const pts = Math.round((plain ? n : n * this.mult) * (this.G.scoreMultE || 1) * (this.G.modMult || 1)); this.value += pts;          // en el modo infinito los puntos valen más cada oleada
     if (pos) this.G.fx.popup((label ? label + ' ' : '') + '+' + pts, _p.copy(pos).add({ x: 0, y: 0.4, z: 0 }), '#ffe36a', 0.8);
     return pts;
   }

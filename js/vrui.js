@@ -170,6 +170,8 @@ export class VRUI {
   drawWrist() {
     const G = this.G, c = this.wr.c, P = G.player, S = G.score; c.clearRect(0, 0, 512, 400);
     c.fillStyle = 'rgba(6,12,28,.88)'; roundRect(c, 3, 3, 506, 394, 22); c.fill(); c.strokeStyle = 'rgba(120,210,255,.8)'; c.lineWidth = 3; c.stroke();
+    const Wp = G.weapons, noHud = G.mods && G.mods.has('nohud') && G.state !== 'menu';                              // modificador SIN HUD: solo quedan las armas
+    if (noHud) { c.textBaseline = 'alphabetic'; c.textAlign = 'center'; c.font = `900 40px ${FONT}`; c.fillStyle = '#93a6c8'; c.fillText('SIN HUD', 256, 150); c.font = `700 17px ${FONT}`; c.fillText('Modificador activo: puntos ×' + (G.modMult || 1).toFixed(2), 256, 190); } else {
     c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.font = `800 18px ${FONT}`; c.fillStyle = '#93a6c8'; c.fillText('OLEADA' + (G.demo ? '  · DEMO' : ''), 20, 34); c.font = `900 44px ${FONT}`; c.fillStyle = '#fff'; c.fillText(G.tutorial && G.tutorial.on ? '–' : String(G.wave), 20, 78);
     c.font = `700 17px ${FONT}`; c.fillStyle = '#38d4ff'; const left = G.tutorial && G.tutorial.on ? 'TUTORIAL ' + Math.min(G.tutorial.STEPS.length, Math.max(1, G.tutorial.i + 1)) + '/' + G.tutorial.STEPS.length : G.waves.phase === 'intro' ? 'PREPÁRATE' : G.waves.phase === 'fight' ? G.waves.remaining() + ' enemigos' : ''; c.fillText(left, 20, 102);
     c.font = `900 38px ${FONT}`; c.fillStyle = '#ffe36a'; c.fillText(fmt(S.value), 20, 150); c.font = `800 22px ${FONT}`; c.fillStyle = '#ff9a3a'; c.fillText(S.combo > 0 ? '×' + S.mult + '  COMBO ' + S.combo : '', 20, 178);
@@ -180,10 +182,11 @@ export class VRUI {
     c.font = `900 26px ${FONT}`; c.fillStyle = '#fff'; c.textAlign = 'right'; c.fillText(String(Math.ceil(P.hp)), 292, 208);
     drawRadar(c, 398, 112, 94, G, this.t);
     // calor y munición de cada mano
-    const Wp = G.weapons; c.textAlign = 'center';
+    c.textAlign = 'center';
     Wp.w.forEach((w, i) => { const W = WBY[w.wid], x = 318 + i * 90; c.font = `800 13px ${FONT}`; c.fillStyle = i ? '#7fe9ff' : '#ff8ae6'; c.fillText(W.short, x + 38, 230, 84); bar(x, 238, 76, 12, w.heat / 100, w.lock > 0 ? '#ff3d4a' : i ? '#38d4ff' : '#ff5ad9'); c.font = `700 13px ${FONT}`; c.fillStyle = '#dce8ff'; c.fillText(W.ammoMax ? String(Wp.ammo[w.wid]) : '∞', x + 38, 266); });
     c.font = `800 15px ${FONT}`; c.fillStyle = '#ffcf6a'; c.fillText('CHATARRA ' + fmt(G.scrap), 398, 288);
     c.font = `700 13px ${FONT}`; c.fillStyle = '#7e90b0'; const ev = G.events.cur; c.fillText(G.settings.fps && G.fpsText ? G.fpsText.split(' · ').slice(0, 3).join(' · ') : ev === 'blitz' ? 'RELÁMPAGO ' + Math.ceil(G.events.blitzT) + ' s' : ev ? G.events.name() : (G.settings.lefty ? 'B = pausa' : 'Y = pausa'), 398, 304, 186);
+    }
     // armas por mano (toca un icono con la otra mano para elegir)
     this.slots.length = 0; c.textAlign = 'center';
     for (let i = 0; i < 2; i++) {

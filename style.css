@@ -297,3 +297,6 @@ body.touchmode .mpanel { padding: 16px 16px 14px; max-height: 96vh; }
 body.touchmode .mbtn { padding: 12px 14px; }
 @media (max-height: 520px) { .mpanel h2 { font-size: 24px; } #mLines p { font-size: 14px; margin: 4px 0; } }
 @media (max-width: 860px) { .keys.cols2 { grid-template-columns: 1fr; } }
+
+/* modificador SIN HUD: se esconden vida, puntaje, oleada, radar y armas; quedan la mira y los avisos */
+body.nohud #hudTop, body.nohud #hudBL, body.nohud #hudBR, body.nohud #radar, body.nohud #evTag, body.nohud #bossBar { display: none !important; }

@@ -66,6 +66,7 @@ export class Pickups {
   }
 
   spawn(kind, p, value = 1) {
+    if (kind === 'health' && this.G.mods && this.G.mods.has('nomed')) { kind = 'scrap'; value = 6; }             // modificador SIN BOTIQUINES: chatarra en su lugar
     const slots = this.pool.filter((s) => s.k === kind && !s.on);
     if (!slots.length) { if (kind === 'scrap') this.G.scrap += value; return; }                       // sin espacio: la chatarra se suma directo
     const slot = slots[0]; slot.on = true;

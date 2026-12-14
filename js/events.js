@@ -80,7 +80,7 @@ export class WaveEvents {
   }
 
   /* ───── gravedad baja ───── */
-  setGravity(k) { GRAV.k = k; const w = this.G.physics && this.G.physics.w; if (w) w.gravity.set(0, -9.81 * k, 0); }
+  setGravity(k) { if (this.G.mods && this.G.mods.has('lowgrav')) k = Math.min(k, LOWG); GRAV.k = k; const w = this.G.physics && this.G.physics.w; if (w) w.gravity.set(0, -9.81 * k, 0); }
 
   /* ───── niebla tóxica: nubes que se arrastran hacia el jugador ───── */
   spawnClouds() {

@@ -354,6 +354,14 @@ export class Enemies {
   get count() { return this.list.length; }
   allocGlow() { return this.glowFree.length ? this.glowFree.pop() : -1; }
 
+  // modificador CABEZONES: el punto débil más alto (la cabeza) crece y se ve un casco grande y brillante
+  bigHead(e) {
+    if (!e.defs || !e.defs.length) return; e.defs = e.defs.map((d) => ({ ...d }));
+    let h = null; for (const d of e.defs) if (d.zone === 'head' && (!h || d.y > h.y)) h = d;
+    if (!h) return; h.r *= 1.8;
+    if (!this._bhGeo) { this._bhGeo = new THREE.SphereGeometry(1, 16, 12); this._bhMat = new THREE.MeshStandardMaterial({ color: 0xffd35a, emissive: 0xff9a20, emissiveIntensity: 0.55, roughness: 0.4, transparent: true, opacity: 0.55 }); }
+    const m = new THREE.Mesh(this._bhGeo, this._bhMat); m.position.set(h.x, h.y, h.z); m.scale.setScalar(h.r * 0.95); m.name = 'bighead'; e.group.add(m);
+  }
   spawn(type, gate = 0, opts = {}) {
     const G = this.G, w = G.wave; let e;
     if (type === 'medusa') e = new Medusa(this, gate, w); else if (type === 'mine') e = new Mine(this, gate, w); else if (type === 'brute') e = new Brute(this, gate, w);
@@ -364,6 +372,9 @@ export class Enemies {
     if (opts.weak) { e.maxHp = e.hp = Math.max(8, Math.round(e.maxHp * 0.35)); e.weak = true; }                        // enjambre del evento RELÁMPAGO
     if (type !== 'boss' && G.hpMult && G.hpMult !== 1) e.maxHp = e.hp = Math.round(e.maxHp * G.hpMult);                // modo infinito: más vida con cada oleada
     if (opts.elite) makeElite(G, e, opts.elite);
+    const md = G.mods;
+    if (md && md.has('armored')) e.maxHp = e.hp = Math.round(e.maxHp * (type === 'boss' ? 1.3 : 1.6));        // modificador BLINDADOS
+    if (md && md.has('bighead') && type !== 'boss') this.bigHead(e);                                         // modificador CABEZONES
     e.group.traverse((o) => { if (o.isMesh) o.userData.mat = o.material === this.mat ? this.mat : o.material; });
     G.scene.add(e.group); this.list.push(e);
     if (opts.at) {                                                                                    // aparece en un punto (cápsulas, crías de jefes): su recorrido de entrada también
@@ -599,7 +610,7 @@ export class Enemies {
       try {                                                                                                // un enemigo con un error se retira; la partida sigue
       const P = e.group.position, px = P.x, py = P.y, pz = P.z; G.srcE = e;
       if (e.burn > 0) { e.burn -= gdt; this.damageDot(e, e.burnDps * gdt); if (e.dead) continue; if (Math.random() < gdt * 14) { const c = e.center(_t); G.fx.add.emit(c.x + R.range(-0.4, 0.4) * e.radius, c.y + R.range(-0.2, 0.5) * e.radius, c.z + R.range(-0.4, 0.4) * e.radius, 0, 1.4, 0, 0.5, 0.14, 0.02, 1, 0.45, 0.1, 0.8, -0.4, 1, 1); } }
-      const k = e.elite === 'swift' ? 1.4 : 1;                                                          // élite VELOZ: todo más rápido
+      const k = (e.elite === 'swift' ? 1.4 : 1) * (G.mods && G.mods.has('fast') ? 1.35 : 1);                                                          // élite VELOZ: todo más rápido
       if (e.stun > 0 && e.type !== 'brute' && !e.stunImmune) { e.stun -= gdt; e.update(0); } else e.update(gdt * k);
       if (e.elite === 'regen' && !e.dead && e.hp < e.maxHp && e.age - (e.lastHit || -9) > (e.type === 'boss' ? 3 : 1.6)) { e.hp = Math.min(e.maxHp, e.hp + e.maxHp * (e.type === 'boss' ? 0.008 : 0.04) * gdt); /* un jefe élite regenera más lento: se esconde, vuela o se entierra */ if (Math.random() < gdt * 10) { const c = e.center(_t); G.fx.add.emit(c.x + R.range(-0.5, 0.5), c.y, c.z + R.range(-0.5, 0.5), 0, 1.2, 0, 0.6, 0.12, 0.02, 0.3, 1, 0.5, 0.9, -0.3, 1, 1); } }
       if (e.dead) continue;

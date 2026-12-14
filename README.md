@@ -177,6 +177,7 @@ graf-vr-patioUrbano/
 │   ├── score.js · pickups.js   puntaje con combos, premios y chatarra
 │   ├── stats.js · progress.js  estadísticas de la partida, logros y top 10
 │   ├── missions.js   misiones diarias (3 por día, iguales para todos ese día)
+│   ├── mods.js       modificadores de partida y reto semanal (semilla de la semana, tabla del dispositivo)
 │   ├── tutorial.js   tutorial de 6 pasos con blancos de práctica
 │   ├── voice.js      avisos por voz en español (síntesis de voz del navegador)
 │   ├── audio.js      efectos de sonido sintetizados, viento, lluvia + música (calma/combate)
@@ -215,6 +216,10 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 - **Lanzallamas** (oleada 12): chorro de fuego de corto alcance (unos 8 m) que daña a todo lo que esté dentro del cono y lo deja ardiendo; no atraviesa paredes y prende los barriles. Taller: daño, cadencia, alcance, *abanico* y *napalm* (quemadura más fuerte).
 - **Eventos nuevos:** *gravedad baja* (oleada 4: todo flota, las granadas y los objetos vuelan más lejos, el botín cae despacio), *niebla tóxica* (oleada 6: nubes verdes que se arrastran hacia ti y quitan vida mientras estés dentro) y *lluvia de meteoritos* (oleada 11: caen rocas encendidas con aviso naranja en el piso; también aplastan a las máquinas). Después de la oleada 20 salen al azar junto con los demás.
 - **Defensas del taller:** entre oleadas, en el taller (sección *Defensas*), compras con chatarra **torretas** que disparan solas al enemigo más cercano que vean y **barreras de chatarra** de 3 m que frenan a las máquinas y paran sus disparos. Se colocan solas cerca de ti, del lado de las compuertas, y duran 3 oleadas (*reforzar* les da 2 más). En realidad mixta las barreras se esconden para no estorbar en tu cuarto.
+
+### Rejugar y progresar
+- **Modificadores de partida** (botón *MODIFICADORES* en la portada o en el menú de VR): reglas que se pueden combinar y que multiplican los puntos. No son niveles de dificultad. *Cabezones* (×0.85: cabezas grandes y fáciles de acertar), *Solo escopeta* (×1.30: es tu única arma, con munición sin fin), *Enemigos rápidos* (×1.40), *Sin HUD* (×1.25: sin vida, puntaje, radar ni armas en pantalla), *Gravedad baja* (×1.10), *Cañón de cristal* (×1.35: haces 50 % más daño y recibes el doble), *Blindados* (×1.40: los enemigos tienen 60 % más vida) y *Sin botiquines* (×1.30: no hay botiquines; sale chatarra en su lugar). Se aplican a partidas normales e infinitas; en el top 10 la partida aparece con su ×multiplicador.
+- **Reto semanal** (botón *RETO SEMANAL*): toda la semana (de lunes a domingo) salen las mismas oleadas, jefes, eventos y clima, con 2 modificadores elegidos para esa semana. Tiene su propio top 10, guardado solo en ese dispositivo, que se vacía cuando cambia la semana.
 
 ### Experiencia VR
 - **Espada de energía** (oleada 2): en VR corta con el movimiento real del brazo; la velocidad de la punta da el daño, deja una estela de luz, hace tambalear a los enemigos y **desvía las esferas enemigas** de regreso hacia quien las lanzó. En PC y teléfono cada clic es un tajo en abanico. Taller: rapidez, alcance de la hoja, daño del reflejo y *onda de corte*.

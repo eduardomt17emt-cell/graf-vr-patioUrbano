@@ -8,6 +8,7 @@ import { rollElite, makeElite, ELITES } from './elites.js';
 import { EVENTS } from './events.js';
 import { todFor } from './atmos.js';
 import { MINIS, MINI_BY_WAVE, makeMini, warmMinis } from './minis.js';
+import { withSeed } from './mods.js';
 
 export const FINAL_WAVE = 20;
 // jefes: cada oleada de jefe (5, 10, 15, 20) tiene un clásico y uno nuevo del mismo nivel; se alternan de una partida a la siguiente.
@@ -81,6 +82,10 @@ export class Waves {
 
   next() {
     if (this.G.rush) return this.nextRush();
+    const wk = this.G.weekly;
+    return wk ? withSeed(wk.seed * 131 + this.G.wave + 1, () => this._next()) : this._next();     // reto semanal: la misma oleada para todos esta semana
+  }
+  _next() {
     const G = this.G, n = ++G.wave;
     const nw = WEAPONS.filter((W) => W.unlock === n && W.unlock > 1 && !G.weapons.unlocked.has(W.id));
     for (const W of nw) G.weapons.unlock(W.id, false, true);                                                    // armas nuevas por oleada (la voz las dice con la oleada)

@@ -119,6 +119,7 @@ export class Weapons {
   /* ───── armas: desbloqueo, selección, munición ───── */
   unlock(id, quiet = false, mute = false) {
     const G = this.G, W = WBY[id]; if (!W || this.unlocked.has(id)) return false;
+    if (G.mods && G.mods.has('shotgun') && id !== 'shotgun') return false;                                     // modificador SOLO ESCOPETA
     this.unlocked.add(id); this.ammo[id] = Math.min(W.ammoMax || 0, (this.ammo[id] || 0) + (W.ammoStart || 0)); this.autoHolster(id);
     if (!quiet) {
       G.ui.toast('NUEVA ARMA', 2.4, W.name); G.audio.play('equip', { vol: 1 }); if (G.voice && !mute) G.voice.say('Nueva arma: ' + W.name.toLowerCase()); G.input.pattern(-1, [[0.5, 60, 0], [0.8, 90, 140]]);
@@ -194,6 +195,7 @@ export class Weapons {
     const G = this.G, vr = G.renderer.xr.isPresenting;
     if (vr !== this.vr) this.mount(vr); else if (vr) this.attachVR_ifChanged();
     this.ventCd = Math.max(0, this.ventCd - dt);
+    if (G.mods && G.mods.has('shotgun')) this.ammo.shotgun = WBY.shotgun.ammoMax;                              // SOLO ESCOPETA: munición sin fin
     if (s.vent) this.vent();
     const active = G.state === 'playing' && G.player.alive;
     // cambio de arma: PC (teclas 1–9 / rueda: las dos manos) · VR (clic en la palanca de cada mano)
