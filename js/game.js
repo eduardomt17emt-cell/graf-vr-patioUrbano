@@ -251,7 +251,7 @@ export function createGame(base) {
     return { title: 'CONTROLES', grid: true, items: a, foot: 'Esc para volver',
       lines: [{ t: 'Mando de Xbox o PlayStation: palanca izq. moverte · palanca der. apuntar · RT/R2 disparar · LT/L2 agarrar · A/✕ esquivar · B/○ ventilar · X/□ tiempo bala · R3 pulso · Y/△ o RB/R1 arma siguiente · LB/L1 anterior · L3 correr · START pausa. En los menús: cruceta, A elige, B regresa.', cls: 'small' }] };
   }
-  const RESERVED = new Set(['Escape', 'Tab', 'MetaLeft', 'MetaRight', 'F1', 'F5', 'F11', 'F12', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ...[1, 2, 3, 4, 5].flatMap((n) => ['Digit' + n, 'Numpad' + n])]);
+  const RESERVED = new Set(['Escape', 'Tab', 'MetaLeft', 'MetaRight', 'F1', 'F5', 'F11', 'F12', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ...[1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap((n) => ['Digit' + n, 'Numpad' + n])]);
   function keysMenu() {
     const S = G.settings, K = S.keys; let waiting = null, msg = '';
     const capture = (act, name) => {
@@ -259,7 +259,7 @@ export function createGame(base) {
       G.input.captureKey((code) => {
         waiting = null;
         if (code === 'Escape') msg = 'Sin cambios';
-        else if (RESERVED.has(code)) { msg = keyName(code) + ' está reservada (Esc, Tab, flechas, 1–5 y F1/F5/F11/F12)'; G.audio.play('lock'); }
+        else if (RESERVED.has(code)) { msg = keyName(code) + ' está reservada (Esc, Tab, flechas, 1–9 y F1/F5/F11/F12)'; G.audio.play('lock'); }
         else {
           const other = ACTIONS.find(([k]) => k !== act && K[k] === code);
           if (other) { K[other[0]] = K[act]; msg = '¡Conflicto! ' + keyName(code) + ' ya era «' + other[1] + '»: ahora «' + other[1] + '» usa ' + keyName(K[other[0]]); G.audio.play('lock'); }
@@ -271,7 +271,7 @@ export function createGame(base) {
     };
     const a = ACTIONS.map(([k, name]) => ({ label: () => name + '  ' + (waiting === k ? '… pulsa una tecla' : keyName(K[k])), onClick: () => capture(k, name) }));
     a.push({ label: 'RESTAURAR TECLAS', onClick: () => { S.keys = { ...DEFAULT_KEYS }; saveSettings(); G.ui.pop(); G.ui.push(keysMenu()); G.ui.toast('TECLAS DE FÁBRICA', 1.2); } }, back);
-    return { title: 'TECLAS', grid: true, items: a, foot: 'Las flechas también mueven · 1–5 o la rueda eligen arma · Esc cancela',
+    return { title: 'TECLAS', grid: true, items: a, foot: 'Las flechas también mueven · 1–7 o la rueda eligen arma · Esc cancela',
       lines: [{ t: 'Elige una acción y pulsa la tecla nueva. Si otra acción ya la usaba, se intercambian.', cls: 'small' }, { t: () => msg, cls: 'small warn' }] };
   }
   const eyeH = () => camera.position.y + (G.settings.heightOff || 0);

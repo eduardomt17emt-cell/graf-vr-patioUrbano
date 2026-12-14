@@ -1,19 +1,24 @@
-// arsenal.js — las 5 armas (se desbloquean por oleada), sus modelos 3D y el TALLER: mejoras por arma pagadas con chatarra.
-//   Pistola de plasma (base, sin munición) · Escopeta (oleada 3) · Rifle de ráfaga (6) · Lanzagranadas (10) · Arma de rayos (14)
+// arsenal.js — las armas (se desbloquean por oleada), sus modelos 3D y el TALLER: mejoras por arma pagadas con chatarra.
+//   Pistola de plasma (base, sin munición) · Espada de energía (2) · Escopeta (3) · Rifle de ráfaga (6) · Arco de energía (8)
+//   · Lanzagranadas (10) · Arma de rayos (14)
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as TX from './textures.js';
 
 export const WEAPONS = [
-  { id: 'pistol', name: 'PISTOLA DE PLASMA', short: 'PISTOLA', unlock: 1, rate: 0.13, heat: 7.5, dmg: 18, speed: 95, range: 90, spread: 0.0025, muzzle: [0, 0.034, -0.26],
+  { id: 'pistol', name: 'PISTOLA DE PLASMA', short: 'PISTOLA', tag: 'PIS', unlock: 1, rate: 0.13, heat: 7.5, dmg: 18, speed: 95, range: 90, spread: 0.0025, muzzle: [0, 0.034, -0.26],
     desc: 'Disparos de plasma rápidos y precisos. Munición infinita: solo se calienta.' },
-  { id: 'shotgun', name: 'ESCOPETA', short: 'ESCOPETA', unlock: 3, rate: 0.62, heat: 20, dmg: 11, pellets: 8, spread: 0.065, speed: 115, range: 32, falloff: [8, 30, 0.3], ammoMax: 40, ammoStart: 24, ammoBox: 16, color: [1, 0.62, 0.22], muzzle: [0, 0.036, -0.4],
+  { id: 'sword', name: 'ESPADA DE ENERGÍA', short: 'ESPADA', tag: 'ESP', melee: true, unlock: 2, rate: 0.45, heat: 0, dmg: 42, range: 2.7, color: [1, 0.3, 0.42], muzzle: [0, 0.03, -0.12],
+    desc: 'Corta moviendo el brazo de verdad: más rápido, más daño. Desvía las esferas enemigas de regreso. Sin munición.' },
+  { id: 'shotgun', name: 'ESCOPETA', short: 'ESCOPETA', tag: 'ESC', unlock: 3, rate: 0.62, heat: 20, dmg: 11, pellets: 8, spread: 0.065, speed: 115, range: 32, falloff: [8, 30, 0.3], ammoMax: 40, ammoStart: 24, ammoBox: 16, color: [1, 0.62, 0.22], muzzle: [0, 0.036, -0.4],
     desc: '8 perdigones en abanico: devastadora de cerca, débil de lejos.' },
-  { id: 'rifle', name: 'RIFLE DE RÁFAGA', short: 'RIFLE', unlock: 6, rate: 0.42, burst: 3, burstGap: 0.065, heat: 3.6, dmg: 15, speed: 150, range: 110, spread: 0.0012, ammoMax: 180, ammoStart: 90, ammoBox: 60, color: [0.45, 1, 0.55], muzzle: [0, 0.036, -0.44],
+  { id: 'rifle', name: 'RIFLE DE RÁFAGA', short: 'RIFLE', tag: 'RIF', unlock: 6, rate: 0.42, burst: 3, burstGap: 0.065, heat: 3.6, dmg: 15, speed: 150, range: 110, spread: 0.0012, ammoMax: 180, ammoStart: 90, ammoBox: 60, color: [0.45, 1, 0.55], muzzle: [0, 0.036, -0.44],
     desc: '3 balas seguidas por disparo, muy precisas y veloces.' },
-  { id: 'launcher', name: 'LANZAGRANADAS', short: 'GRANADAS', unlock: 10, rate: 0.85, heat: 26, dmg: 95, radius: 3.8, speed: 26, grav: 11, range: 80, spread: 0.004, ammoMax: 16, ammoStart: 8, ammoBox: 6, color: [1, 0.45, 0.15], muzzle: [0, 0.03, -0.36],
+  { id: 'bow', name: 'ARCO DE ENERGÍA', short: 'ARCO', tag: 'ARC', unlock: 8, rate: 0.3, heat: 0, dmg: 70, speed: 105, grav: 7, range: 140, color: [0.75, 0.5, 1], muzzle: [0, 0, 0],
+    desc: 'Tensa la cuerda con la otra mano (VR) o mantén el gatillo (PC) y suelta: más tensión, más daño. Sin munición.' },
+  { id: 'launcher', name: 'LANZAGRANADAS', short: 'GRANADAS', tag: 'GRA', unlock: 10, rate: 0.85, heat: 26, dmg: 95, radius: 3.8, speed: 26, grav: 11, range: 80, spread: 0.004, ammoMax: 16, ammoStart: 8, ammoBox: 6, color: [1, 0.45, 0.15], muzzle: [0, 0.03, -0.36],
     desc: 'Granadas con arco que explotan al tocar algo: daño en área.' },
-  { id: 'ray', name: 'ARMA DE RAYOS', short: 'RAYOS', unlock: 14, rate: 0.09, heat: 4.2, dmg: 10, chain: 3, chainR: 7, chainK: 0.6, range: 40, ammoMax: 300, ammoStart: 150, ammoBox: 100, color: [0.55, 0.85, 1], muzzle: [0, 0.034, -0.32],
+  { id: 'ray', name: 'ARMA DE RAYOS', short: 'RAYOS', tag: 'RAY', unlock: 14, rate: 0.09, heat: 4.2, dmg: 10, chain: 3, chainR: 7, chainK: 0.6, range: 40, ammoMax: 300, ammoStart: 150, ammoBox: 100, color: [0.55, 0.85, 1], muzzle: [0, 0.034, -0.32],
     desc: 'Rayo instantáneo continuo que salta a 3 enemigos cercanos.' },
 ];
 export const WBY = Object.fromEntries(WEAPONS.map((w) => [w.id, w]));
@@ -31,7 +36,14 @@ export function shopInfo(id, k) {
   if (id === 'launcher' && k === 'speed') return ['Velocidad', '+15% de velocidad de la granada (arco más plano).'];
   if (id === 'ray' && k === 'speed') return ['Alcance', '+15% de alcance del rayo por nivel.'];
   if (id === 'ray' && k === 'pierce') return ['Cadena', 'El rayo salta a un enemigo más por nivel.'];
+  if (id === 'sword' && k === 'rate') return ['Rapidez', '+10% de rapidez entre cortes por nivel.'];
+  if (id === 'sword' && k === 'speed') return ['Alcance', '+10% de largo de la hoja por nivel.'];
+  if (id === 'sword' && k === 'pierce') return ['Reflejo', '+40% de daño de las esferas que desvías por nivel.'];
+  if (id === 'bow' && k === 'rate') return ['Tensado', 'Tensa la cuerda un 10% más rápido por nivel (PC y teléfono).'];
+  if (id === 'bow' && k === 'speed') return ['Fuerza', '+15% de velocidad de la flecha (vuela más recta).'];
   if (k === 'special') return {
+    sword: ['Onda de corte', 'Los cortes muy rápidos lanzan una onda de energía (más fuerte por nivel).'],
+    bow: ['Flecha triple', 'Con la cuerda al máximo salen flechas extra en abanico (1 más en los niveles 1, 3 y 5).'],
     pistol: ['Disparo cargado', 'Cada pocos tiros, uno cargado (×2.5 y explosión). Más seguido por nivel.'],
     shotgun: ['Perdigones incendiarios', 'Cada perdigón puede prender fuego (20% por nivel).'],
     rifle: ['Ráfaga extendida', '+1 bala por ráfaga en los niveles 1, 3 y 5.'],
@@ -52,6 +64,11 @@ export function weaponGeometries() {
   return {
     pistol: build([[B(0.046, 0.066, 0.21), 'metalMid', 0, 0.03, -0.05], [B(0.05, 0.02, 0.2), 'metalDark', 0, 0.066, -0.05], [B(0.02, 0.014, 0.13), 'metalLight', 0, 0.081, -0.05], [C(0.0175, 0.0175, 0.1), 'metalDark', 0, 0.034, -0.2, HP],
       [Tz(0.021, 0.0045), 'neon', 0, 0.034, -0.215], ...GRIP, [B(0.005, 0.045, 0.11), 'orange', 0.0255, 0.03, -0.05], [B(0.005, 0.045, 0.11), 'orange', -0.0255, 0.03, -0.05], [B(0.012, 0.012, 0.012), 'metalLight', 0, 0.093, -0.14]]),
+    sword: build([[C(0.019, 0.021, 0.16), 'rubber', 0, -0.012, 0.03, HP - 0.35], [C(0.024, 0.024, 0.05), 'metalDark', 0, 0.022, -0.06, HP], [C(0.02, 0.026, 0.06), 'metalLight', 0, 0.026, -0.1, HP],
+      [B(0.11, 0.022, 0.03), 'metalMid', 0, 0.026, -0.045], [Tz(0.024, 0.005), 'hot', 0, 0.026, -0.128], [B(0.012, 0.03, 0.03), 'orange', 0.056, 0.026, -0.045], [B(0.012, 0.03, 0.03), 'orange', -0.056, 0.026, -0.045]]),
+    bow: build([[B(0.032, 0.13, 0.04), 'rubber', 0, 0, 0], [B(0.04, 0.05, 0.05), 'metalDark', 0, 0.09, -0.005], [B(0.04, 0.05, 0.05), 'metalDark', 0, -0.09, -0.005],
+      ...[1, -1].flatMap((sg) => [[B(0.026, 0.16, 0.022), 'metalMid', 0, sg * 0.19, 0.0, sg * 0.12], [B(0.024, 0.15, 0.02), 'metalLight', 0, sg * 0.335, 0.035, sg * 0.42], [B(0.022, 0.12, 0.018), 'metalMid', 0, sg * 0.45, 0.095, sg * 0.75],
+        [new THREE.SphereGeometry(0.018, 8, 6), 'eyeCyan', 0, sg * 0.515, 0.14], [B(0.008, 0.2, 0.006), 'neon', 0.016, sg * 0.25, 0.012, sg * 0.2]])]),
     shotgun: build([[B(0.056, 0.07, 0.2), 'metalDark', 0, 0.03, -0.04], [C(0.0165, 0.0165, 0.34), 'metalMid', 0.0175, 0.036, -0.23, HP], [C(0.0165, 0.0165, 0.34), 'metalMid', -0.0175, 0.036, -0.23, HP],
       [B(0.05, 0.034, 0.14), 'wood', 0, 0.002, -0.24], [B(0.066, 0.012, 0.03), 'orange', 0, 0.06, -0.38], [B(0.06, 0.02, 0.06), 'orange', 0, 0.072, -0.02], ...GRIP, [Tz(0.019, 0.004), 'hot', 0.0175, 0.036, -0.4], [Tz(0.019, 0.004), 'hot', -0.0175, 0.036, -0.4]]),
     rifle: build([[B(0.042, 0.062, 0.32), 'metalMid', 0, 0.03, -0.1], [C(0.012, 0.012, 0.18), 'metalDark', 0, 0.036, -0.34, HP], [C(0.017, 0.017, 0.04), 'metalLight', 0, 0.036, -0.43, HP],

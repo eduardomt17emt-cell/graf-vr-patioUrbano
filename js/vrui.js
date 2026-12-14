@@ -188,8 +188,9 @@ export class VRUI {
     this.slots.length = 0; c.textAlign = 'center';
     for (let i = 0; i < 2; i++) {
       const y = 316 + i * 40, sel = Wp.w[i].wid; c.font = `900 13px ${FONT}`; c.fillStyle = i ? '#7fe9ff' : '#ff8ae6'; c.fillText(i ? 'DER' : 'IZQ', 26, y + 23);
-      WEAPONS.forEach((W, k) => { const x = 50 + k * 91, un = Wp.unlocked.has(W.id), on = sel === W.id, ok = Wp.usable(W.id); c.globalAlpha = un ? (ok ? 1 : 0.5) : 0.28; c.fillStyle = on ? (i ? 'rgba(56,212,255,.55)' : 'rgba(255,90,217,.5)') : 'rgba(255,255,255,.1)'; roundRect(c, x, y, 85, 34, 9); c.fill(); if (on) { c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); }
-        c.font = `800 13px ${FONT}`; c.fillStyle = '#fff'; c.fillText(un ? W.short : 'OL. ' + W.unlock, x + 42, y + 22, 80); c.globalAlpha = 1; if (un) this.slots.push({ x, y, w: 85, h: 34, hand: i, id: W.id }); });
+      const nW = WEAPONS.length, sw = Math.min(85, (456 - (nW - 1) * 4) / nW);                      // con más armas, iconos más angostos
+      WEAPONS.forEach((W, k) => { const x = 50 + k * (sw + 4), un = Wp.unlocked.has(W.id), on = sel === W.id, ok = Wp.usable(W.id); c.globalAlpha = un ? (ok ? 1 : 0.5) : 0.28; c.fillStyle = on ? (i ? 'rgba(56,212,255,.55)' : 'rgba(255,90,217,.5)') : 'rgba(255,255,255,.1)'; roundRect(c, x, y, sw, 34, 9); c.fill(); if (on) { c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); }
+        c.font = `800 ${sw < 70 ? 12 : 13}px ${FONT}`; c.fillStyle = '#fff'; c.fillText(un ? (sw < 70 ? W.tag || W.short : W.short) : (sw < 70 ? '' : 'OL. ') + W.unlock, x + sw / 2, y + 22, sw - 5); c.globalAlpha = 1; if (un) this.slots.push({ x, y, w: sw, h: 34, hand: i, id: W.id }); });
     }
     this.wr.tx.needsUpdate = true;
   }

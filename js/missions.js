@@ -6,7 +6,7 @@ import { seeded } from './util.js';
 
 const KEY = 'patioUrbanoVR_misiones';
 const TYPES = [['medusa', 'medusas', 25], ['brute', 'colosos', 10], ['mine', 'minas rodantes', 14], ['turret', 'torretas', 8], ['leaper', 'saltarines', 8], ['guardian', 'guardianes', 6]];
-const WEAP = [['shotgun', 'la escopeta', 30], ['rifle', 'el rifle de ráfaga', 30], ['launcher', 'el lanzagranadas', 20]];
+const WEAP = [['shotgun', 'la escopeta', 30], ['rifle', 'el rifle de ráfaga', 30], ['launcher', 'el lanzagranadas', 20], ['sword', 'la espada de energía', 20], ['bow', 'el arco de energía', 15]];
 // plantillas: make(rng) -> { n, k?, text } · on[evento](datos, misión) -> cuánto suma (o el valor, si mode es 'max')
 const POOL = [
   { id: 'kills', make: (r) => { const n = [60, 90, 130][Math.floor(r() * 3)]; return { n, text: 'Derrota a ' + n + ' enemigos' }; }, on: { kill: () => 1 } },

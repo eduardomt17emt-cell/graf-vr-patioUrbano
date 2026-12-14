@@ -52,7 +52,7 @@ export class Bolts {
     b.live = true; b.dying = 0; b.fresh = true; b.pos.copy(muz); b.dir.copy(_d); b.ignore.clear(); b.color = color; b.speed = speed; b.range = range; b.travel = 0; b.dust = 0; b.age = 0;
     b.pierce = op.pierce !== undefined ? op.pierce : W.pierce; b.dmg = (op.dmg || CFG.DMG * W.dmgMult) * dmgScale; b.hand = hand; b.wid = op.wid || 'pistol';
     b.big = !!op.big || b.pierce > 0 || W.explosive > 0; b.small = !!op.small; b.falloff = op.falloff || null; b.burn = op.burn || 0; b.boom = op.boom || 0; b.boomDmg = op.boomDmg || 0; b.cluster = op.cluster || 0;
-    b.grav = op.grav || 0; if (b.grav) b.vel.copy(_d).multiplyScalar(speed).add(_t.set(G.player.vel.x * 0.5, 0, G.player.vel.z * 0.5));
+    b.grav = op.grav || 0; b.arrow = !!op.arrow; if (b.grav) b.vel.copy(_d).multiplyScalar(speed).add(_t.set(G.player.vel.x * 0.5, 0, G.player.vel.z * 0.5));
     b.grace = (tw < 0 || tw > GRACE + 0.6) ? GRACE : 0;                                 // el primer tramo no choca con lo que esté pegado al jugador
     this.flying++;
     return true;
@@ -77,17 +77,17 @@ export class Bolts {
       if (b.dying > 0) {                                                               // la estela se acorta contra el punto de impacto
         b.dying -= gdt; const k = Math.max(0, b.dying / FADE);
         if (b.dying <= 0) { b.live = false; this.hide(b); this.flying--; continue; }
-        if (!b.grav) this.draw(b, TRAIL * k * 0.55, k, true); n++; continue;
+        if (!b.grav || b.arrow) this.draw(b, TRAIL * k * 0.55, k, true); n++; continue;
       }
       b.age += gdt;
       if (b.fresh) b.fresh = false;                                                    // primer cuadro: se dibuja en la boca del arma
       else if (gdt > 0) {
         let alive;
-        if (b.grav) { b.vel.y -= b.grav * gdt; const sp = b.vel.length(); b.dir.copy(b.vel).divideScalar(sp || 1); alive = this.step(b, sp * gdt); if (alive && b.age > 3) { this.explodeAt(b, b.pos); alive = false; } }
+        if (b.grav) { b.vel.y -= b.grav * gdt; const sp = b.vel.length(); b.dir.copy(b.vel).divideScalar(sp || 1); alive = this.step(b, sp * gdt); if (alive && b.age > 3) { if (b.arrow) b.dying = 0.001; else this.explodeAt(b, b.pos); alive = false; } }
         else alive = this.step(b, b.speed * gdt);
         if (!alive && b.dying <= 0) { b.live = false; this.hide(b); this.flying--; continue; }
       }
-      if (b.grav) { if (b.dying <= 0 && ng < NGREN) this.drawGrenade(b, ng++); }
+      if (b.grav && !b.arrow) { if (b.dying <= 0 && ng < NGREN) this.drawGrenade(b, ng++); }
       else this.draw(b, Math.min(b.small ? 3.2 : TRAIL, b.travel + 0.4), 1, false);
       n++;
     }
@@ -120,12 +120,12 @@ export class Bolts {
     const G = this.G, W = G.weapons;
     for (let k = 0; k < 6 && L > 1e-4; k++) {
       const tw = b.travel < b.grace ? -1 : G.world.raycast(b.pos, b.dir, L + 0.001, this._wo), lim = tw >= 0 ? tw : L;
-      const he = G.enemies.raycast(b.pos, b.dir, lim, b.ignore, b.grav ? 0.06 : undefined), hp = G.physics.rayProps(b.pos, b.dir, Math.min(lim, he ? he.t : 1e9));
+      const he = G.enemies.raycast(b.pos, b.dir, lim, b.ignore, b.grav && !b.arrow ? 0.06 : undefined), hp = G.physics.rayProps(b.pos, b.dir, Math.min(lim, he ? he.t : 1e9));
       let kind = 0, t = L;
       if (he && (!hp || he.t <= hp.dist)) { kind = 1; t = he.t; } else if (hp) { kind = 2; t = hp.dist; } else if (tw >= 0) { kind = 3; t = tw; }
       if (kind === 0) { b.pos.addScaledVector(b.dir, L); b.travel += L; b.dust += L; if (b.travel > b.range || b.pos.y > 80 || b.pos.y < -1) { b.dying = 0.001; return false; } return true; }
       b.pos.addScaledVector(b.dir, t); b.travel += t; b.dust += t; L -= t;
-      if (b.grav) { this.explodeAt(b, b.pos, kind === 3 ? _n.set(this._wo.nx, this._wo.ny, this._wo.nz) : null, kind === 3 ? this._wo.c : null); return false; }   // granada: explota con lo primero que toque
+      if (b.grav && !b.arrow) { this.explodeAt(b, b.pos, kind === 3 ? _n.set(this._wo.nx, this._wo.ny, this._wo.nz) : null, kind === 3 ? this._wo.c : null); return false; }   // granada: explota con lo primero que toque
       if (kind === 1) {
         let dmg = b.dmg; if (b.falloff) { const [f0, f1, f2] = b.falloff; if (b.travel > f0) dmg *= 1 - (1 - f2) * clamp((b.travel - f0) / (f1 - f0), 0, 1); }
         if (!he.e.isOrb) { G.player.stats.hits++; G.stats.hit(b.wid); }

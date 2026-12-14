@@ -107,6 +107,11 @@ export class GameAudio {
       case 'rifle': { const j = rnd(0.95, 1.05); o('square', 1100 * j, 160, 0.07, 0.18); n('bandpass', 5200, 1500, 1.1, 0.05, 0.28); o('sine', 120, 50, 0.08, 0.25); break; }
       case 'launcher': { o('sine', 160, 60, 0.25, 0.7); n('lowpass', 900, 200, 0.8, 0.22, 0.5); n('highpass', 3000, 1200, 0.7, 0.12, 0.15); break; }
       case 'zap': { const j = rnd(0.9, 1.1); o('sawtooth', 2200 * j, 700, 0.07, 0.09); n('bandpass', 6000 * j, 2500, 2.5, 0.08, 0.18); o('square', 90, 70, 0.08, 0.06); break; }
+      case 'slash': { const j = rnd(0.9, 1.12); n('bandpass', 900 * j, 4200 * j, 1.6, 0.16, 0.42); o('sawtooth', 220 * j, 140, 0.14, 0.07); o('sine', 640 * j, 1300 * j, 0.1, 0.06); break; }
+      case 'saberHit': { const j = rnd(0.92, 1.08); o('sawtooth', 380 * j, 90, 0.16, 0.22); n('bandpass', 2600, 900, 1.2, 0.14, 0.4); o('square', 1500 * j, 600, 0.06, 0.08); break; }
+      case 'reflect': { o('sine', 1800, 2900, 0.16, 0.22); o('triangle', 900, 1400, 0.2, 0.14); n('highpass', 6000, 6000, 0.8, 0.06, 0.2); break; }
+      case 'bowDraw': { n('bandpass', 500, 1300, 4, 0.22, 0.14); o('triangle', 140, 230, 0.22, 0.05); break; }
+      case 'bowShot': { const j = rnd(0.95, 1.05); o('triangle', 210 * j, 120, 0.22, 0.35); n('bandpass', 1800 * j, 600, 1.4, 0.12, 0.3); o('sine', 900 * j, 400, 0.08, 0.08); break; }
       case 'equip': o('square', 330, 330, 0.04, 0.1); this._osc(d, 'square', 520, 520, t + 0.06, 0.05, 0.1 * vol); n('highpass', 3500, 3500, 1, 0.04, 0.15); break;
       case 'scrap': { const f = rnd(1800, 2600); o('triangle', f, f * 0.9, 0.08, 0.12); this._osc(d, 'sine', f * 1.5, f * 1.5, t + 0.03, 0.06, 0.06 * vol); break; }
       case 'thunder': { o('sine', 55, 28, 2.4, 0.9); n('lowpass', 420, 60, 0.6, 2.6, 0.9, { a: 0.08 }); n('lowpass', 1600, 200, 0.6, 0.9, 0.35); this._tail(d, vol); break; }
@@ -187,4 +192,4 @@ export class GameAudio {
   }
 }
 
-const LIMIT = { swarm: 0.35, drain: 0.4, blink: 0.15, howl: 0.8, screech: 0.6, rumble: 1.0, zap: 0.06, rifle: 0.04, scrap: 0.05, thunder: 0.5, shoot: 0.045, hit: 0.03, headshot: 0.05, kill: 0.04, bounce: 0.06, crate: 0.08, step: 0.2, heart: 0.5, armor: 0.06, orb: 0.06, turret: 0.05, ui: 0.04, cone: 0.1 };
+const LIMIT = { slash: 0.09, saberHit: 0.05, bowDraw: 0.12, swarm: 0.35, drain: 0.4, blink: 0.15, howl: 0.8, screech: 0.6, rumble: 1.0, zap: 0.06, rifle: 0.04, scrap: 0.05, thunder: 0.5, shoot: 0.045, hit: 0.03, headshot: 0.05, kill: 0.04, bounce: 0.06, crate: 0.08, step: 0.2, heart: 0.5, armor: 0.06, orb: 0.06, turret: 0.05, ui: 0.04, cone: 0.1 };

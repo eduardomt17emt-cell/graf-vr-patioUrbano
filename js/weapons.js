@@ -1,7 +1,10 @@
-// weapons.js — un arma en cada mano (VR) o las dos alternando (PC). Cinco armas que se desbloquean por oleada (arsenal.js),
+// weapons.js — un arma en cada mano (VR) o las dos alternando (PC). Armas que se desbloquean por oleada (arsenal.js),
 // con calor (sobrecalentamiento), munición para las especiales, mejoras del taller y vibración distinta para cada una.
 // En VR: clic en la palanca de cada control cambia el arma de esa mano (también tocando los iconos de la muñeca).
-// En PC: teclas 1–5 o la rueda del ratón.
+// En PC: teclas 1–7 o la rueda del ratón.
+// ESPADA: en VR corta con el movimiento real del brazo (la velocidad de la punta da el daño) y desvía esferas enemigas;
+// en PC y teléfono cada clic es un tajo en abanico frente a la cámara. ARCO: en VR se sostiene con una mano y la otra
+// jala la cuerda (más tensión = más daño); en PC y teléfono se mantiene el gatillo para tensar y se suelta para disparar.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CFG } from './config.js';
@@ -11,6 +14,41 @@ import { WEAPONS, WBY, WIDS, weaponGeometries, COSTS, WORKSHOP } from './arsenal
 
 const COLORS = [[1.0, 0.36, 0.85], [0.3, 0.92, 1.0]];      // izquierda magenta, derecha cian
 const _o = new THREE.Vector3(), _d = new THREE.Vector3(), _m = new THREE.Vector3(), _n = new THREE.Vector3(), _e = new THREE.Vector3(), _t = new THREE.Vector3(), _c = new THREE.Vector3();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _pa = new THREE.Vector3(), _pb = new THREE.Vector3(), _q = new THREE.Quaternion(), _z = new THREE.Vector3(0, 0, -1);
+const BLADE_Y = 0.026, BLADE_Z = -0.13, BLADE_L = 0.95, NOCK_Z = 0.14, TIP_Y = 0.515;
+// distancia de un punto p al segmento a–b
+function segDist(a, b, p) {
+  const abx = b.x - a.x, aby = b.y - a.y, abz = b.z - a.z, l2 = abx * abx + aby * aby + abz * abz;
+  let t = l2 > 1e-9 ? ((p.x - a.x) * abx + (p.y - a.y) * aby + (p.z - a.z) * abz) / l2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
+  const x = a.x + abx * t - p.x, y = a.y + aby * t - p.y, z = a.z + abz * t - p.z; return Math.sqrt(x * x + y * y + z * z);
+}
+
+// Estela del corte: cinta de luz que sigue a la hoja de la espada y se desvanece en ~0.15 s
+class Trail {
+  constructor(scene, color) {
+    this.N = 14; this.life = 0.15; this.pts = []; this.color = color;
+    const g = new THREE.BufferGeometry(), N = this.N;
+    this.pos = new Float32Array(N * 2 * 3); this.col = new Float32Array(N * 2 * 3);
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('color', new THREE.BufferAttribute(this.col, 3).setUsage(THREE.DynamicDrawUsage));
+    const idx = []; for (let i = 0; i < N - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(idx); g.setDrawRange(0, 0);
+    this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }));
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = 17; this.mesh.name = 'estela_espada'; scene.add(this.mesh);
+  }
+  push(a, b, k, t) { this.pts.unshift({ a: a.clone(), b: b.clone(), k, t }); if (this.pts.length > this.N) this.pts.length = this.N; }
+  clear() { this.pts.length = 0; this.mesh.geometry.setDrawRange(0, 0); this.mesh.visible = false; }
+  update(t) {
+    while (this.pts.length && t - this.pts[this.pts.length - 1].t > this.life) this.pts.pop();
+    const n = this.pts.length, g = this.mesh.geometry; this.mesh.visible = n >= 2; if (n < 2) { g.setDrawRange(0, 0); return; }
+    const c = this.color;
+    for (let i = 0; i < n; i++) {
+      const P = this.pts[i], f = P.k * Math.max(0, 1 - (t - P.t) / this.life) * (1 - i / this.N), j = i * 6;
+      this.pos[j] = P.a.x; this.pos[j + 1] = P.a.y; this.pos[j + 2] = P.a.z; this.pos[j + 3] = P.b.x; this.pos[j + 4] = P.b.y; this.pos[j + 5] = P.b.z;
+      this.col[j] = c[0] * f * 0.35; this.col[j + 1] = c[1] * f * 0.35; this.col[j + 2] = c[2] * f * 0.35; this.col[j + 3] = (c[0] * 0.5 + 0.5) * f; this.col[j + 4] = (c[1] * 0.5 + 0.5) * f; this.col[j + 5] = (c[2] * 0.5 + 0.5) * f;
+    }
+    g.attributes.position.addUpdateRange(0, n * 6); g.attributes.position.needsUpdate = true; g.attributes.color.addUpdateRange(0, n * 6); g.attributes.color.needsUpdate = true;
+    g.setDrawRange(0, (n - 1) * 6);
+  }
+}
 
 // Guante simple: aparece en lugar del arma cuando la mano agarra un objeto (VR)
 function gloveGeometry() {
@@ -34,7 +72,19 @@ export class Weapons {
       const heatMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0], c[1], c[2]), toneMapped: false, fog: false });
       const gauge = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.13), heatMat); gauge.position.set(0, 0.096, -0.05); group.add(gauge);
       const muzzle = new THREE.Object3D(); muzzle.position.set(0, 0.034, -0.26); group.add(muzzle);
-      return { i, group, meshes, glove, gauge, heatMat, muzzle, heat: 0, lock: 0, cd: 0, venting: 0, recoil: 0, glow: 0, color: c, wid: 'pistol', burst: 0, burstT: 0, ray: 0, rayHits: [], rayEnd: new THREE.Vector3(), shots: 0 };
+      // hoja de la espada: núcleo blanco y halo del color del arma (crecen con la mejora de alcance)
+      const sc = WBY.sword.color, bladeGeo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0, -0.5);
+      const core = new THREE.Mesh(bladeGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.86, 0.9), toneMapped: false, fog: false }));
+      const halo = new THREE.Mesh(bladeGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(sc[0], sc[1], sc[2]), transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
+      core.scale.set(0.012, 0.026, BLADE_L); halo.scale.set(0.042, 0.07, BLADE_L + 0.02); for (const b of [core, halo]) { b.position.set(0, BLADE_Y, BLADE_Z); b.castShadow = false; meshes.sword.add(b); }
+      // cuerda y flecha del arco
+      const bc = WBY.bow.color, sGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, TIP_Y, NOCK_Z), new THREE.Vector3(0, 0, NOCK_Z), new THREE.Vector3(0, -TIP_Y, NOCK_Z)]);
+      const string = new THREE.Line(sGeo, new THREE.LineBasicMaterial({ color: new THREE.Color(0.85, 0.75, 1), toneMapped: false, fog: false })); string.frustumCulled = false; meshes.bow.add(string);
+      const arrow = new THREE.Group(), shaft = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.78).translate(0, 0, -0.39), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.95, 1), toneMapped: false, fog: false }));
+      const aglow = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.036, 0.8).translate(0, 0, -0.4), new THREE.MeshBasicMaterial({ color: new THREE.Color(bc[0], bc[1], bc[2]), transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
+      arrow.add(shaft, aglow); arrow.visible = false; meshes.bow.add(arrow);
+      return { i, group, meshes, glove, gauge, heatMat, muzzle, heat: 0, lock: 0, cd: 0, venting: 0, recoil: 0, glow: 0, color: c, wid: 'pistol', burst: 0, burstT: 0, ray: 0, rayHits: [], rayEnd: new THREE.Vector3(), shots: 0,
+        blade: [core, halo], tipPrev: new THREE.Vector3(), basePrev: new THREE.Vector3(), tipSp: 0, swingOn: false, swingHit: false, swHit: new Map(), waveCd: 0, swing: 0, swingDir: 1, string, arrow, draw: null, drawing: false, trail: new Trail(G.scene, sc) };
     });
     this.alt = 1; this.ventCd = 0;
     G.camera.add(this.w[0].group, this.w[1].group);
@@ -46,7 +96,7 @@ export class Weapons {
   resetUpgrades() {
     this.dmgMult = 1; this.coolMult = 1; this.rateMult = 1; this.pierce = 0; this.explosive = 0; this.ventCd = 0;
     this.unlocked = new Set(['pistol']); this.ammo = {}; this.lv = {}; for (const W of WEAPONS) { this.ammo[W.id] = 0; this.lv[W.id] = { dmg: 0, rate: 0, speed: 0, pierce: 0, special: 0 }; }
-    for (const w of this.w) { w.heat = 0; w.lock = 0; w.venting = 0; w.burst = 0; w.ray = 0; w.shots = 0; this.setWeapon(w, 'pistol'); }
+    for (const w of this.w) { w.heat = 0; w.lock = 0; w.venting = 0; w.burst = 0; w.ray = 0; w.shots = 0; this.endDraw(w); w.swing = 0; w.swHit.clear(); w.trail.clear(); this.setWeapon(w, 'pistol'); }
   }
   // copia para "continuar desde la oleada"
   snapshot() { return { unlocked: [...this.unlocked], ammo: { ...this.ammo }, lv: JSON.parse(JSON.stringify(this.lv)), sel: this.w.map((w) => w.wid) }; }
@@ -67,8 +117,11 @@ export class Weapons {
     return true;
   }
   unlockUpTo(n) { for (const W of WEAPONS) if (W.unlock <= n) { this.unlock(W.id, true); this.ammo[W.id] = W.ammoMax || 0; } }
-  usable(id) { return this.unlocked.has(id) && (id === 'pistol' || this.ammo[id] > 0); }
-  setWeapon(w, id) { w.wid = id; for (const k in w.meshes) w.meshes[k].visible = k === id; const W = WBY[id]; w.muzzle.position.set(...W.muzzle); w.burst = 0; w.ray = 0; w.cd = Math.max(w.cd, 0.12); }
+  usable(id) { return this.unlocked.has(id) && (!(WBY[id] && WBY[id].ammoMax) || this.ammo[id] > 0); }
+  setWeapon(w, id) {
+    if (w.wid === 'bow' && id !== 'bow') this.endDraw(w); if (id !== 'sword') w.trail.clear();
+    w.wid = id; for (const k in w.meshes) w.meshes[k].visible = k === id; const W = WBY[id]; w.muzzle.position.set(...W.muzzle); w.burst = 0; w.ray = 0; w.cd = Math.max(w.cd, 0.12); w.gauge.visible = !!W.heat; w.swingOn = false; w.tipSp = 0; w.fresh = true;
+  }
   select(i, id) {
     const G = this.G; if (!this.usable(id)) { if (this.unlocked.has(id)) { G.audio.play('lock'); G.ui.toast('SIN MUNICIÓN', 0.8, WBY[id].name); } return false; }
     const ws = i < 0 ? this.w : [this.w[i]]; let ch = false; for (const w of ws) if (w.wid !== id) { this.setWeapon(w, id); ch = true; }
@@ -81,6 +134,7 @@ export class Weapons {
   }
   addAmmo(id, n) { const W = WBY[id]; if (!W || !W.ammoMax) return 0; const a = this.ammo[id]; this.ammo[id] = Math.min(W.ammoMax, a + n); return this.ammo[id] - a; }
   // caja de munición: rellena las armas especiales desbloqueadas
+  hasAmmoWeapons() { for (const id of this.unlocked) if (WBY[id] && WBY[id].ammoMax) return true; return false; }
   ammoBox() { let got = 0; for (const W of WEAPONS) if (W.ammoMax && this.unlocked.has(W.id)) got += this.addAmmo(W.id, W.ammoBox); return got; }
 
   /* ───── mejoras del taller ───── */
@@ -92,7 +146,7 @@ export class Weapons {
   stat(id) {
     const W = WBY[id], L = this.lv[id];
     return { dmg: W.dmg * this.dmgMult * (1 + 0.15 * L.dmg), rate: W.rate / this.rateMult / (1 + 0.1 * L.rate), speed: (W.speed || 0) * (1 + 0.15 * L.speed), range: (W.range || CFG.RANGE) * (id === 'ray' ? 1 + 0.15 * L.speed : 1),
-      pierce: this.pierce + (id === 'launcher' || id === 'ray' ? 0 : L.pierce), radius: (W.radius || 0) * (1 + 0.1 * L.pierce), chain: (W.chain || 0) + (id === 'ray' ? L.pierce : 0), sp: L.special };
+      pierce: this.pierce + (id === 'launcher' || id === 'ray' || id === 'sword' ? 0 : L.pierce), reach: id === 'sword' ? 1 + 0.1 * L.speed : 1, reflect: id === 'sword' ? 1 + 0.4 * L.pierce : 1, radius: (W.radius || 0) * (1 + 0.1 * L.pierce), chain: (W.chain || 0) + (id === 'ray' ? L.pierce : 0), sp: L.special };
   }
 
   /* En VR las armas cuelgan de los controles; en PC, de la cámara */
@@ -124,7 +178,7 @@ export class Weapons {
     this.ventCd = Math.max(0, this.ventCd - dt);
     if (s.vent) this.vent();
     const active = G.state === 'playing' && G.player.alive;
-    // cambio de arma: PC (teclas 1–5 / rueda: las dos manos) · VR (clic en la palanca de cada mano)
+    // cambio de arma: PC (teclas 1–7 / rueda: las dos manos) · VR (clic en la palanca de cada mano)
     if (active) {
       if (!vr) { if (s.weapon >= 0) this.select(-1, WIDS[s.weapon]); if (s.cycle[1]) this.cycle(-1, s.cycle[1]); }
       else for (let i = 0; i < 2; i++) if (s.cycle[i]) this.cycle(i, 1);
@@ -133,29 +187,38 @@ export class Weapons {
       w.cd -= dt; w.lock -= dt; w.recoil = Math.max(0, w.recoil - dt * 7); w.glow = Math.max(0, w.glow - dt * 6); w.ray = Math.max(0, w.ray - dt);
       if (w.venting > 0) { w.venting -= dt; w.heat = Math.max(0, w.heat - dt * 160); }
       else { w.heat = Math.max(0, w.heat - CFG.HEAT_COOL * this.coolMult * dt * (w.lock > 0 ? 0.7 : 1)); }
-      if (w.wid !== 'pistol' && this.ammo[w.wid] <= 0 && w.burst <= 0) { this.setWeapon(w, 'pistol'); if (active) { G.ui.toast('SIN MUNICIÓN', 0.9, 'Busca cajas de munición'); G.audio.play('lock'); } }
+      if (WBY[w.wid].ammoMax && this.ammo[w.wid] <= 0 && w.burst <= 0) { this.setWeapon(w, 'pistol'); if (active) { G.ui.toast('SIN MUNICIÓN', 0.9, 'Busca cajas de munición'); G.audio.play('lock'); } }
       // medidor de calor: color y longitud
       const k = clamp(w.heat / 100, 0, 1); w.gauge.scale.z = 0.08 + 0.92 * k; w.gauge.position.z = 0.015 - 0.065 * w.gauge.scale.z;
       w.heatMat.color.setRGB(w.color[0] * (1 - k) + k * 1.0, w.color[1] * (1 - k) + k * 0.25, w.color[2] * (1 - k) + k * 0.12);
       if (w.lock > 0) w.heatMat.color.setRGB(1, 0.1 + 0.6 * (Math.sin(G.rtime * 30) > 0), 0.05);
       // retroceso (más fuerte en escopeta y granadas)
       const kick = w.wid === 'shotgun' || w.wid === 'launcher' ? 1.8 : 1;
-      if (!vr) { w.group.position.copy(this.base[w.i]); w.group.position.z += w.recoil * 0.05 * kick; w.group.position.y += w.recoil * 0.012 * kick + Math.sin(G.player.bob * 2.0 + w.i) * 0.003 * (Math.hypot(G.player.vel.x, G.player.vel.z) / CFG.WALK); w.group.rotation.x = 0.02 + w.recoil * 0.12 * kick; }
-      else { w.group.rotation.x = CFG.VR_GUN_TILT + w.recoil * 0.1 * kick; w.group.position.z = CFG.VR_GUN_OFFSET[2] + w.recoil * 0.025 * kick; }
+      if (!vr) { w.group.position.copy(this.base[w.i]); w.group.position.z += w.recoil * 0.05 * kick; w.group.position.y += w.recoil * 0.012 * kick + Math.sin(G.player.bob * 2.0 + w.i) * 0.003 * (Math.hypot(G.player.vel.x, G.player.vel.z) / CFG.WALK); w.group.rotation.set(0.02 + w.recoil * 0.12 * kick, w.i ? 0.03 : -0.03, 0); this.posePC(w, dt); }
+      else { w.group.rotation.x = CFG.VR_GUN_TILT + w.recoil * 0.1 * kick; w.group.position.z = CFG.VR_GUN_OFFSET[2] + w.recoil * 0.025 * kick; w.meshes.bow.scale.setScalar(1); w.meshes.sword.rotation.set(0, 0, 0); }
       // si la mano está agarrando un objeto, oculta el arma
       const h = G.physics.hands[w.i]; const grabbing = !!(h.prop || h.pulling);
       const Hn = G.input.hands[w.i], held = Hn.present && !Hn.isHand;                             // con las manos (sin control) no se dibuja el arma
-      w.group.visible = vr ? (held && !grabbing) : (G.state !== 'menu' && !(w.i === 1 && grabbing));
-      w.glove.visible = vr && held && grabbing;
+      w.group.visible = vr ? (held && !grabbing && !w.drawing) : (G.state !== 'menu' && !(w.i === 1 && grabbing) && !(w.i === 0 && this.w[1].wid === 'bow'));
+      w.glove.visible = vr && held && (grabbing || w.drawing);
+      if (w.wid === 'sword') { const L = BLADE_L * this.stat('sword').reach, on = w.group.visible && w.lock <= 0; w.blade[0].scale.z = L; w.blade[1].scale.z = L + 0.02; w.blade[1].material.opacity = 0.32 + 0.1 * Math.sin(G.rtime * 40 + w.i) + Math.min(0.3, w.tipSp * 0.03); for (const b of w.blade) b.visible = on; }
       // ráfaga del rifle en curso (sigue aunque se suelte el gatillo) y rayo visible
       if (w.burst > 0 && active) { w.burstT -= dt; if (w.burstT <= 0) this.rifleShot(w); }
     }
     // mira láser (solo en VR)
-    for (const w of this.w) { if (vr && active && w.group.visible) { this.aim(w.i, _o, _d); G.bolts.sight(w.i, _o, _d, w.lock > 0 ? [1, 0.2, 0.15] : (WBY[w.wid].color || w.color), w.venting > 0 ? 0.2 : 1); } else G.bolts.hideSight(w.i); }
-    if (!active) return;
+    for (const w of this.w) {
+      if (vr && active && w.group.visible && w.wid === 'bow' && w.draw) { this.bowRay(w, _o, _d); G.bolts.sight(w.i, _o, _d, WBY.bow.color, 0.35 + 0.65 * w.draw.p); }
+      else if (vr && active && w.group.visible && w.wid !== 'sword' && w.wid !== 'bow') { this.aim(w.i, _o, _d); G.bolts.sight(w.i, _o, _d, w.lock > 0 ? [1, 0.2, 0.15] : (WBY[w.wid].color || w.color), w.venting > 0 ? 0.2 : 1); } else G.bolts.hideSight(w.i);
+    }
+    // espada: la hoja se revisa cada cuadro (corta y desvía aunque no se apriete nada)
+    for (const w of this.w) { if (w.wid === 'sword' && w.group.visible && active) this.swordTick(w, rdt, vr); else { w.swingOn = false; w.tipSp = 0; w.fresh = true; } w.trail.update(G.rtime); w.waveCd -= rdt; }
+    if (!active) { for (const w of this.w) this.endDraw(w); return; }
+    // arco: tensar con la otra mano (VR) o manteniendo el gatillo (PC / teléfono)
+    if (vr) for (const w of this.w) { if (w.wid === 'bow' && w.group.visible) this.bowVR(w, s); else this.endDraw(w); }
+    else { this.endDraw(this.w[0]); if (this.w[1].wid === 'bow') this.bowPC(this.w[1], s, dt); else this.endDraw(this.w[1]); }
     // disparo
-    if (vr) { for (let i = 0; i < 2; i++) if (s.fire[i]) this.tryFire(i, s.firePressed[i]); }
-    else if (s.fire[1]) { const first = s.firePressed[1]; const i = this.alt; if (this.tryFire(i, first)) this.alt = 1 - i; else if (this.w[1 - i].cd <= 0 && this.w[1 - i].lock <= 0 && this.w[1 - i].burst <= 0) { if (this.tryFire(1 - i, first)) this.alt = i; } }
+    if (vr) { for (let i = 0; i < 2; i++) if (s.fire[i] && !this.w[i].drawing && !this.w[i].justDrew) this.tryFire(i, s.firePressed[i]); for (const w of this.w) if (!s.fire[w.i]) w.justDrew = false; }
+    else if (s.fire[1] && this.w[1].wid !== 'bow') { const first = s.firePressed[1]; const i = this.alt; if (this.tryFire(i, first)) this.alt = 1 - i; else if (this.w[1 - i].cd <= 0 && this.w[1 - i].lock <= 0 && this.w[1 - i].burst <= 0) { if (this.tryFire(1 - i, first)) this.alt = i; } }
     for (const w of this.w) if (w.ray > 0) this.drawRay(w);                                          // arco eléctrico mientras dura el disparo del rayo
   }
   attachVR_ifChanged() { const G = this.G, inp = G.input; const key = inp.map.left + ',' + inp.map.right; if (key !== this._key) { this._key = key; this.attachVR(); } }
@@ -184,8 +247,155 @@ export class Weapons {
     if (id === 'rifle') { if (this.ammo.rifle <= 0) return false; w.burst = 3 + (S.sp >= 1) + (S.sp >= 3) + (S.sp >= 5); w.burstT = 0; this.rifleShot(w); return true; }
     if (id === 'launcher') return this.launcher(w, S);
     if (id === 'ray') return this.rayShot(w, S);
+    if (id === 'sword') { if (G.renderer.xr.isPresenting) { w.cd = 0; return false; } return this.swordSwing(w, S); }
+    if (id === 'bow') { w.cd = 0; if (pressed && G.renderer.xr.isPresenting && !this._bowHint) { this._bowHint = 1; G.ui.hint('ARCO: acerca la otra mano a la cuerda, aprieta su gatillo y jala hacia atrás. Suelta para disparar.', 6); } return false; }
     return this.pistol(w, S);
   }
+  /* ───── ESPADA DE ENERGÍA ───── */
+  // posición de la hoja en el mundo: base (a) y punta (b)
+  blade(w, a, b) { const m = w.meshes.sword, L = BLADE_L * this.stat('sword').reach; m.updateWorldMatrix(true, false); a.set(0, BLADE_Y, BLADE_Z); b.set(0, BLADE_Y, BLADE_Z - L); m.localToWorld(a); m.localToWorld(b); }
+  // cada cuadro: velocidad de la punta, estela, golpes por movimiento (VR) y desvío de esferas (VR y PC)
+  swordTick(w, rdt, vr) {
+    const G = this.G, E = G.enemies, S = this.stat('sword'); this.blade(w, _a, _b);
+    if (w.fresh || rdt <= 1e-4) { w.fresh = false; w.tipPrev.copy(_b); w.basePrev.copy(_a); w.tipSp = 0; return; }
+    const sp = Math.min(40, _b.distanceTo(w.tipPrev) / rdt); w.tipSp += (sp - w.tipSp) * 0.5;
+    const swinging = vr ? sp > 2.2 : w.swing > 0.05;
+    if (swinging || (vr && sp > 1.3)) w.trail.push(_a, _b, vr ? clamp((sp - 1.3) / 4, 0.2, 1) : 1, G.rtime);
+    if (vr && w.lock <= 0) {
+      // inicio de un corte: cuenta como "disparo" para la precisión
+      if (sp > 2.6 && !w.swingOn) { w.swingOn = true; w.swingHit = false; G.stats.shot('sword'); G.player.stats.shots++; G.audio.play('slash', { pos: _b, vol: clamp(sp / 7, 0.35, 1), pitch: clamp(0.8 + sp / 14, 0.85, 1.4) }); G.input.haptic(w.i, 0.18, 20); }
+      else if (sp < 1.4) w.swingOn = false;
+      if (sp > 2.2) {
+        const mult = clamp(sp / 5, 0.6, 2.2);
+        _t.copy(_b).sub(w.tipPrev).normalize();                                           // dirección del tajo
+        for (const e of [...E.list]) {
+          if (e.dead || !e.hittable || (e.spawnT && e.state === 'spawn') || (w.swHit.get(e) || 0) > G.rtime) continue;
+          let best = null;
+          for (let k = 0; k <= 2 && !best; k++) {                                         // barrido entre la hoja anterior y la actual
+            _pa.lerpVectors(w.basePrev, _a, k / 2); _pb.lerpVectors(w.tipPrev, _b, k / 2);
+            for (const sph of e.spheres()) if (sph.r > 0 && segDist(_pa, _pb, sph.c) < sph.r + 0.05 && (!best || sph.weak || sph.zone === 'head')) best = sph;
+          }
+          if (best) this.swordHit(w, e, best, S.dmg * mult, _t, sp);
+        }
+        // onda de corte (taller): un tajo muy rápido lanza energía hacia donde apunta la hoja
+        if (S.sp > 0 && sp > 6 && w.waveCd <= 0) { w.waveCd = 0.7; _d.copy(_b).sub(_a).normalize(); this.slashWave(w, S, _a, _d, _b); }
+      }
+    }
+    // esferas enemigas que tocan la hoja: se desvían (también con la hoja quieta)
+    for (const o of E.orbs) {
+      if (o.dead || o.reflected) continue;
+      if (Math.min(segDist(_a, _b, o.pos), segDist(w.basePrev, w.tipPrev, o.pos)) < o.r + 0.12) { _d.copy(_b).sub(w.tipPrev); if (_d.lengthSq() < 1e-6) _d.copy(_b).sub(_a); this.deflect(w, o, S, null); }
+    }
+    w.tipPrev.copy(_b); w.basePrev.copy(_a);
+  }
+  swordHit(w, e, sph, dmg, dir, sp) {
+    const G = this.G, E = G.enemies, p = sph.c.clone();
+    w.swHit.set(e, G.rtime + 0.3 / Math.max(0.5, this.rateMult * (1 + 0.1 * this.lv.sword.rate)));
+    if (!w.swingHit) { w.swingHit = true; G.stats.hit('sword'); G.player.stats.hits++; }
+    E.damage(e, dmg, p, { kind: 'bullet', zone: sph.zone, mult: sph.mult, weak: sph.weak, part: sph.part, dir, hand: w.i, wid: 'sword', melee: true });
+    if (!e.dead && e.type !== 'boss' && !e.stunImmune) e.stun = Math.max(e.stun || 0, 0.12 + Math.min(0.25, sp * 0.02));            // tambaleo
+    const c = WBY.sword.color; G.fx.sparks(p, 12, { speed: 5, color: [1, 0.85, 0.9], dir: dir, spread: 0.9, life: 0.35, size: 0.05, grav: 6 }); G.fx.flare(p, 0.7, c, 0.1, 3);
+    G.audio.play('saberHit', { pos: p, vol: 0.9 }); G.input.haptic(w.i, clamp(0.45 + sp * 0.06, 0.5, 1), 55);
+  }
+  // PC / teléfono: un tajo en abanico frente a la cámara
+  swordSwing(w, S) {
+    const G = this.G, E = G.enemies, i = w.i; w.swing = 1; w.swingDir = -w.swingDir; w.swingHit = false; w.recoil = 0; G.stats.shot('sword'); G.player.stats.shots++;
+    G.camera.getWorldPosition(_o); G.camera.getWorldDirection(_d);
+    const reach = S.range * S.reach + 0.35, cosA = Math.cos(1.1);
+    G.audio.play('slash', { pos: _o, vol: 0.9, pitch: 0.95 + Math.random() * 0.15 }); G.input.haptic(i, 0.3, 30);
+    const hits = [];
+    for (const e of E.list) {
+      if (e.dead || !e.hittable || (e.spawnT && e.state === 'spawn')) continue;
+      let best = null, bd = -2;
+      for (const sph of e.spheres()) {
+        if (sph.r <= 0) continue; _t.copy(sph.c).sub(_o); const dist = _t.length() - sph.r; if (dist > reach) continue;
+        _t.normalize(); const dt = _t.dot(_d) + (sph.weak || sph.zone === 'head' ? 0.08 : 0); if ((dt < cosA && dist > 0.9) || dt < 0) continue;
+        if (dt > bd) { bd = dt; best = sph; }
+      }
+      if (best) hits.push([e, best]);
+    }
+    for (const [e, sph] of hits) this.swordHit(w, e, sph, S.dmg * 1.3, _d, 6);
+    for (const o of E.orbs) { if (o.dead || o.reflected) continue; _t.copy(o.pos).sub(_o); const dist = _t.length(); if (dist < reach + 0.9 && _t.normalize().dot(_d) > 0.35) this.deflect(w, o, S, _d); }
+    if (S.sp > 0) { this.blade(w, _a, _b); this.slashWave(w, S, _o, _d, _b); }
+    return true;
+  }
+  slashWave(w, S, o, d, muz) {
+    const G = this.G, lv = S.sp, c = WBY.sword.color;
+    G.bolts.fire(o, d, muz, c, w.i, 1, { wid: 'sword', speed: 42, range: 10 + 3 * lv, pierce: 1 + (lv >= 3) + (lv >= 5), dmg: S.dmg * (0.25 + 0.1 * lv), big: true, noAssist: true });
+    G.fx.flare(muz, 0.5, c, 0.08, 3);
+  }
+  // desvía una esfera enemiga: vuelve hacia quien la lanzó (o al enemigo más cercano al frente) y le hace daño
+  deflect(w, o, S, aimDir) {
+    const G = this.G, E = G.enemies; G.camera.getWorldPosition(_c);
+    let tgt = o.srcE && !o.srcE.dead && o.srcE.hittable ? o.srcE : null;
+    if (!tgt) { const fwd = aimDir ? aimDir : _e.copy(o.pos).sub(_c).normalize(); tgt = E.nearest(o.pos, 45, (e) => e.hittable && !e.dead && e.center(_n).sub(o.pos).normalize().dot(fwd) > 0.3); }
+    if (tgt) tgt.center(_n).sub(o.pos).normalize(); else if (aimDir) _n.copy(aimDir); else _n.copy(o.vel).negate().normalize();
+    E.reflect(o, _n, Math.max(16, o.vel.length() * 1.35), Math.max(25, (o.dmg || 10) * 3) * S.reflect, w.i);
+    G.audio.play('reflect', { pos: o.pos, vol: 0.9 }); G.input.haptic(w.i, 0.8, 45); G.fx.flare(o.pos, 1.0, WBY.sword.color, 0.12, 3); G.fx.ring(o.pos, 0.1, 0.9, WBY.sword.color, 0.2);
+    G.score.add(15, o.pos, 'DESVÍO'); G.progress.onDeflect && G.progress.onDeflect();
+  }
+  // pose en PC: la espada en guardia y el tajo animado; el arco ladeado y tensado
+  posePC(w, dt) {
+    const sw = w.meshes.sword, bw = w.meshes.bow; w.swing = Math.max(0, w.swing - dt / 0.24);
+    if (w.wid === 'sword') {
+      const sd = w.i ? 1 : -1; let rx = 0.55, ry = 0.1 * sd, rz = -0.35 * sd;
+      if (w.swing > 0) { const t = 1 - w.swing, e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2, a = (1.3 - 2.6 * e) * w.swingDir; rx = 0.55 - 1.25 * Math.sin(Math.PI * Math.min(1, t * 1.3)); ry = a * 0.9; rz = -a * 0.55; w.group.position.x -= a * 0.07; }
+      sw.rotation.set(rx, ry, rz);
+    } else sw.rotation.set(0, 0, 0);
+    if (w.wid === 'bow') {
+      const p = w.draw ? w.draw.p : 0; bw.scale.setScalar(0.62); bw.rotation.set(0, -0.08, -0.32); w.group.position.set(0.1 - 0.02 * p, -0.13, -0.58 + 0.05 * p);
+      this.setString(w, _t.set(0, 0, NOCK_Z + 0.5 * p), p > 0.01);
+    } else bw.scale.setScalar(1);
+  }
+
+  /* ───── ARCO DE ENERGÍA ───── */
+  setString(w, mid, nocked) {
+    const a = w.string.geometry.attributes.position; a.setXYZ(1, mid.x, mid.y, mid.z); a.needsUpdate = true;
+    w.arrow.visible = nocked; if (!nocked) return;
+    _e.set(0, 0, 0).sub(mid); const L = _e.length(); if (L < 1e-4) return; _e.divideScalar(L);
+    w.arrow.position.copy(mid); w.arrow.quaternion.setFromUnitVectors(_z, _e);
+  }
+  // dirección de la flecha en VR: de la mano que jala hacia el puño del arco
+  bowRay(w, o, d) { const H = this.G.input.hands[w.draw.by]; w.meshes.bow.updateWorldMatrix(true, false); w.meshes.bow.getWorldPosition(o); d.copy(o).sub(H.pos); if (d.lengthSq() < 1e-6) w.meshes.bow.getWorldDirection(d).negate(); d.normalize(); return o; }
+  endDraw(w) {
+    if (w.draw) { const o = this.w[w.draw.by]; if (o && o !== w) { o.drawing = false; o.justDrew = true; } w.draw = null; }
+    if (w.string) this.setString(w, _t.set(0, 0, NOCK_Z), false);
+  }
+  bowVR(w, s) {
+    const G = this.G, j = 1 - w.i, other = this.w[j], H = G.input.hands[j], bow = w.meshes.bow;
+    bow.updateWorldMatrix(true, false);
+    if (!w.draw) {
+      if (!s.firePressed[j] || !H.present || other.drawing || (other.wid === 'bow' && other.draw) || w.cd > 0 || w.venting > 0) { this.setString(w, _t.set(0, 0, NOCK_Z), false); return; }
+      _t.set(0, 0, NOCK_Z); bow.localToWorld(_t); if (H.pos.distanceTo(_t) > 0.32) return;
+      w.draw = { by: j, p: 0, tick: 0 }; other.drawing = true; G.audio.play('bowDraw', { pos: _t, vol: 0.6 }); G.input.haptic(j, 0.25, 30);
+    }
+    if (!H.present || !s.fire[j]) { const p = w.draw.p; if (p > 0.12) { this.bowRay(w, _o, _d); this.fireArrow(w, p, _o, _d, _o.clone()); } this.endDraw(w); return; }
+    // cuánto se jaló: distancia de la mano a la cuerda en reposo, hacia atrás
+    _t.copy(H.pos); bow.worldToLocal(_t); const pull = Math.max(0, _t.z - NOCK_Z), p = clamp((pull - 0.04) / 0.5, 0, 1);
+    const lim = Math.min(0.62, Math.hypot(_t.x, _t.y, _t.z - NOCK_Z)); if (lim > 0) { _e.set(_t.x, _t.y, _t.z - NOCK_Z).setLength(Math.min(lim, 0.62)); _t.set(_e.x * 0.5, _e.y * 0.5, NOCK_Z + Math.max(0, _e.z)); }
+    this.setString(w, _t, true);
+    const step = Math.floor(p * 6); if (step > w.draw.tick) { w.draw.tick = step; G.input.haptic(j, 0.12 + 0.1 * step, 18); G.input.haptic(w.i, 0.06 + 0.05 * step, 14); if (step % 2 === 0) G.audio.play('bowDraw', { vol: 0.35, pitch: 0.9 + 0.08 * step }); } else if (step < w.draw.tick) w.draw.tick = step;
+    w.draw.p = p; if (p >= 1) G.input.haptic(j, 0.08, 10);
+  }
+  bowPC(w, s, dt) {
+    const G = this.G;
+    if (!w.draw) { if (!s.fire[1] || w.cd > 0 || w.venting > 0) return; w.draw = { by: w.i, p: 0, tick: 0 }; G.audio.play('bowDraw', { vol: 0.5 }); }
+    if (s.fire[1]) { const T = 0.85 / (1 + 0.1 * this.lv.bow.rate) / this.rateMult; w.draw.p = Math.min(1, w.draw.p + dt / T); const step = Math.floor(w.draw.p * 4); if (step > w.draw.tick) { w.draw.tick = step; G.input.haptic(1, 0.15 + 0.1 * step, 20); } return; }
+    const p = w.draw.p; w.draw = null;
+    if (p > 0.12) { const muz = w.meshes.bow.getWorldPosition(new THREE.Vector3()); this.aim(1, _o, _d); this.fireArrow(w, p, _o, _d, muz); }
+  }
+  fireArrow(w, p, o, d, muz) {
+    const G = this.G, W = WBY.bow, S = this.stat('bow'), full = p >= 0.95, n = 1 + (full ? (S.sp >= 1) + (S.sp >= 3) + (S.sp >= 5) : 0);
+    w.cd = W.rate / this.rateMult; w.recoil = 0.6; G.player.stats.shots++; G.stats.shot('bow', n);
+    G.audio.play('bowShot', { pos: muz, vol: 0.6 + 0.4 * p, pitch: 0.9 + 0.2 * p }); G.input.pattern(w.i, [[0.5 + 0.4 * p, 60, 0]]); if (G.renderer.xr.isPresenting) G.input.haptic(1 - w.i, 0.6 * p + 0.2, 50);
+    G.fx.flare(muz, 0.3 + 0.4 * p, W.color, 0.08, 3);
+    const hz = Math.hypot(d.x, d.z) || 1;
+    for (let k = 0; k < n; k++) {
+      const off = k === 0 ? 0 : (k % 2 ? 1 : -1) * 0.045 * Math.ceil(k / 2); _n.set(d.x - (d.z / hz) * off, d.y, d.z + (d.x / hz) * off).normalize();
+      G.bolts.fire(o, _n, muz, W.color, w.i, 1, { wid: 'bow', arrow: true, speed: S.speed * (0.35 + 0.65 * p), range: S.range, grav: W.grav * (1.3 - 0.8 * p), pierce: S.pierce + (full ? 1 : 0), dmg: S.dmg * (0.2 + 0.8 * p) * (k ? 0.6 : 1), big: full, noAssist: k > 0 });
+    }
+  }
+
   muzzleFx(muz, c, size = 0.34) { const G = this.G; G.fx.flare(muz, size, c, 0.07, 3); G.fx.lightFlash(muz, c, 7, 0.07); }
 
   pistol(w, S) {

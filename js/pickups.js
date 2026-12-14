@@ -57,9 +57,9 @@ export class Pickups {
     let sc = (SCRAP[e.type] || 2) * (e.elite ? 2 : 1) * (e.weak ? 0.34 : 1) * (e.mini ? 8 : 1); sc = Math.max(1, Math.round(sc)); const pieces = Math.min(6, Math.max(1, Math.round(sc / 4)));
     for (let k = 0; k < pieces; k++) this.spawn('scrap', p, Math.round(sc / pieces) || 1);
     if (e.type === 'boss') { for (const k of ['health', 'health', 'shield', 'coolant', 'energy', 'ammo']) this.spawn(k, p); return; }
-    if (e.mini) { for (const k of ['health', 'shield', 'energy', 'coolant']) this.spawn(k, p); if (G.weapons.unlocked.size > 1) this.spawn('ammo', p); return; }          // MINI JEFE: premio asegurado
+    if (e.mini) { for (const k of ['health', 'shield', 'energy', 'coolant']) this.spawn(k, p); if (G.weapons.hasAmmoWeapons()) this.spawn('ammo', p); return; }          // MINI JEFE: premio asegurado
     if (e.weak) return;
-    if (G.weapons.unlocked.size > 1 && Math.random() < 0.05 * ({ brute: 3, guardian: 3, artillery: 3, turret: 2, sniper: 2 }[e.type] || 1) * G.perks.luck) this.spawn('ammo', p);
+    if (G.weapons.hasAmmoWeapons() && Math.random() < 0.05 * ({ brute: 3, guardian: 3, artillery: 3, turret: 2, sniper: 2 }[e.type] || 1) * G.perks.luck) this.spawn('ammo', p);
     let pr = { health: 0.07 + hpLow * 0.2, coolant: 0.08, shield: 0.05 + (G.player.shield < 20 ? 0.03 : 0), energy: 0.08 };
     const mul = { brute: 3.2, guardian: 3.4, artillery: 3.2, turret: 2.2, sniper: 2.4, medic: 2.2, leaper: 1.3, mine: 0.8, swarm: 1.8, phantom: 2.2, thief: 2.6 }[e.type] || 1;
     for (const k of Object.keys(pr)) if (R.f() < pr[k] * mul * G.perks.luck) this.spawn(k, p);

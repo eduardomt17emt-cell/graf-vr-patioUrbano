@@ -66,6 +66,8 @@ La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges
 | Palanca izquierda | Moverse (empujada a fondo: correr) |
 | Palanca derecha | Girar (suave por defecto; por pasos en Ajustes) |
 | Clic en la palanca | Cambiar el arma de esa mano (también se elige tocándola en el panel de la muñeca) |
+| Mover el brazo con la espada | Cortar: más rápido el movimiento, más daño; la hoja desvía las esferas enemigas |
+| Arco en una mano · gatillo de la otra junto a la cuerda | Jalar hacia atrás para tensar y soltar el gatillo para disparar |
 | A | Esquivar (impulso) |
 | B | Tiempo bala |
 | Palanca derecha hacia arriba (sostenida) | PULSO (cuando el medidor está lleno) |
@@ -83,7 +85,8 @@ En **Ajustes** hay modo zurdo (se invierten las manos), viñeta para reducir el 
 | Clic derecho o `E` | Agarrar / lanzar objetos |
 | `Espacio` · `Q` · `R` | Esquivar · tiempo bala · ventilar |
 | `F` | PULSO (onda que aturde; se carga con tus bajas) |
-| `1` a `5`, rueda, `Z` / `X` | Elegir o cambiar de arma (entre oleadas, `1`–`4` eligen una carta de mejora) |
+| `1` a `7`, rueda, `Z` / `X` | Elegir o cambiar de arma (entre oleadas, `1`–`4` eligen una carta de mejora) |
+| Clic con espada · mantener y soltar con arco | Tajo en abanico (desvía esferas) · tensar y disparar la flecha |
 | `P` o `Esc` · `M` · `F3` | Pausa · silenciar · medidor de FPS |
 
 Las teclas se pueden **reasignar** en *Ajustes › Controles y mando › Cambiar teclas*; si la tecla ya la usaba otra acción, avisa y las intercambia. También hay sensibilidad horizontal y vertical por separado, invertir el eje Y y restaurar valores.
@@ -151,7 +154,7 @@ graf-vr-patioUrbano/
 │   ├── physics.js    física con cannon-es: objetos, plataformas móviles, agarrar/lanzar, explosiones
 │   ├── player.js     jugador, movimiento, esquiva, tiempo bala
 │   ├── input.js      teclado/ratón y los 2 controles de mando de VR (hápticos incluidos)
-│   ├── arsenal.js    las 5 armas, cuándo se desbloquean y el taller (costos y mejoras)
+│   ├── arsenal.js    las armas, cuándo se desbloquean y el taller (costos y mejoras)
 │   ├── weapons.js    un arma por mano con calor, munición y ventilación (mira láser en VR)
 │   ├── bolts.js      balas, perdigones, granadas y rayos en vuelo: choques y ayuda de puntería
 │   ├── streaks.js    estelas luminosas (balas, rayos, tentáculos): una sola llamada de dibujo
@@ -200,6 +203,12 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 | Visión y 2 controles de mando | Visión estéreo WebXR (`immersive-vr`, piso local), locomoción por palanca, giro suave o por pasos, un arma por mano, agarre y lanzamiento, vibración distinta por arma |
 | Portada web | Título, instrucciones e integrantes en `index.html` |
 | Estructura `assets` y peso | Ver árbol anterior (≈ 10.2 MB) |
+
+## Novedades (versión 4.4)
+
+### Experiencia VR
+- **Espada de energía** (oleada 2): en VR corta con el movimiento real del brazo; la velocidad de la punta da el daño, deja una estela de luz, hace tambalear a los enemigos y **desvía las esferas enemigas** de regreso hacia quien las lanzó. En PC y teléfono cada clic es un tajo en abanico. Taller: rapidez, alcance de la hoja, daño del reflejo y *onda de corte*.
+- **Arco de energía a dos manos** (oleada 8): se sostiene con una mano y con la otra se jala la cuerda (gatillo junto a la cuerda, jalar y soltar). Más tensión = más daño y una flecha más recta; con la cuerda al máximo atraviesa a un enemigo más. En PC y teléfono se mantiene el disparo para tensar. Taller: tensado, fuerza y *flecha triple*.
 
 ## Novedades (versión 4.3)
 
@@ -251,7 +260,7 @@ Se elige en la portada (también mientras carga), en el menú de VR o en Ajustes
 | **Estacionamiento** (46 m) | Último piso a cielo abierto: cajones numerados, 15 autos destructibles, columnas con tubos fluorescentes, rampas, torres de elevadores, casetas con pluma y la calle 14 m abajo |
 
 ### Combate
-- **Armas por oleada** (pistola, escopeta en la 3, rifle de ráfaga en la 6, lanzagranadas en la 10 y arma de rayos en la 14), cada una con sonido, fogonazo, retroceso y vibración propios. En VR cada mano lleva su arma.
+- **Armas por oleada** (pistola, espada de energía en la 2, escopeta en la 3, rifle de ráfaga en la 6, arco de energía en la 8, lanzagranadas en la 10 y arma de rayos en la 14), cada una con sonido, fogonazo, retroceso y vibración propios. En VR cada mano lleva su arma.
 - **Taller:** la chatarra que sueltan los enemigos se gasta entre oleadas en 5 mejoras por arma (daño, cadencia, velocidad, penetración y efecto especial) hasta nivel 5.
 - **Élites** desde la oleada 8 (blindado, veloz, explosivo, regenerador y vampírico; máximo 2 a la vez).
 - **Eventos de oleada:** apagón con linterna en el arma, tormenta con rayos que caen en zonas marcadas, cápsulas que caen del cielo y oleada relámpago de 30 s.

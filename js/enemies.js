@@ -381,7 +381,7 @@ export class Enemies {
   // esfera enemiga: dir normalizada, speed m/s; opts = { grav, boom, life, onEnd }
   orb(origin, dir, speed, dmg, color, r = 0.2, opts = null) {
     const o = this.orbs.find((x) => x.dead); if (!o) return null;
-    o.dead = false; o.pos.copy(origin); o.vel.copy(dir).multiplyScalar(speed); o.dmg = dmg; o.r = r; o.color = color; o.life = (opts && opts.life) || 7; o.hp = 1;
+    o.dead = false; o.reflected = false; o.pos.copy(origin); o.vel.copy(dir).multiplyScalar(speed); o.dmg = dmg; o.r = r; o.color = color; o.life = (opts && opts.life) || 7; o.hp = 1;
     o.style = (opts && opts.style) || 'plasma'; o.ph = Math.random() * 6.28; o.srcE = this.G.srcE || null; if (!(opts && opts.nofx)) this.muzzle(o, origin, dir); o.seek = (opts && opts.seek) || 0; o.grav = (opts && opts.grav) || 0; o.boom = (opts && opts.boom) || 0; o.onEnd = (opts && opts.onEnd) || null; return o;
   }
   // fogonazo de salida según el tipo de proyectil (cada arma se ve y se siente distinta)
@@ -400,13 +400,18 @@ export class Enemies {
     const g = 15, vx = (tx - origin.x) / T, vz = (tz - origin.z) / T, vy = (0.2 - origin.y + 0.5 * g * T * T) / T; _s.set(vx, vy, vz); const sp = _s.length();
     const o = this.orb(origin, _s.normalize(), sp, dmg, color, opts.r || 0.3, { grav: g, boom, life: T + 1.5, onEnd: opts.onEnd, style: opts.style || 'grenade' }); if (o) this.G.fx.mark(tx, tz, boom, T, opts.markColor || [1, 0.3, 0.15]); return o;
   }
+  // la espada desvía una esfera: cambia de bando, vuela recta hacia dir y daña a los enemigos (no al jugador)
+  reflect(o, dir, speed, dmg, hand) {
+    if (o.dead || o.reflected) return; o.reflected = true; o.seek = 0; o.grav = 0; o.life = 4; o.dmgE = dmg; o.rHand = hand; o.vel.copy(dir).multiplyScalar(speed);
+    o.color = [Math.min(1, o.color[0] * 0.5 + 0.6), Math.min(1, o.color[1] * 0.5 + 0.5), Math.min(1, o.color[2] * 0.5 + 0.6)];
+  }
   destroyOrb(o, fx = true) {
     if (o.dead) return; o.dead = true; this.orbBB.set(o.hi, 0, -200, 0, 0, 0, 0, 0, 0, 0); this.orbBB.set(o.ci, 0, -200, 0, 0, 0, 0, 0, 0, 1);
     if (!fx) return; const G = this.G;
     if (o.boom) {                                                                // explota: daño por distancia al jugador
       G.fx.explosion(o.pos, o.boom / 3.6, { color: o.color, shake: 0.3 }); G.audio.play('boom', { pos: o.pos, vol: 0.9 }); G.fx.shockwave(o.pos.x, o.pos.z, o.boom, o.color, 0.45);
-      const d = G.head.distanceTo(o.pos), ps = G.srcE; G.srcE = o.srcE; if (G.player.alive && d < o.boom + 0.3) G.player.hurt(o.dmg * clamp(1.2 - d / o.boom, 0.35, 1), o.pos); G.srcE = ps;
-      G.physics.explode(o.pos, o.boom, 0, { big: false, playerScale: 0 });
+      const d = G.head.distanceTo(o.pos), ps = G.srcE; G.srcE = o.srcE; if (G.player.alive && d < o.boom + 0.3 && !o.reflected) G.player.hurt(o.dmg * clamp(1.2 - d / o.boom, 0.35, 1), o.pos); G.srcE = ps;
+      G.physics.explode(o.pos, o.boom, o.reflected ? o.dmgE : 0, { big: false, playerScale: 0, wid: o.reflected ? 'sword' : undefined });
     } else if (o.style === 'bullet') { G.fx.sparks(o.pos, 6, { speed: 6, color: [1, 0.85, 0.4], size: 0.035, life: 0.3, grav: 9 }); G.fx.flare(o.pos, 0.45, [1, 0.8, 0.4], 0.07, 3); G.audio.play('orbHit', { pos: o.pos, vol: 0.5, pitch: 1.5 });
     } else if (o.style === 'slug') { G.fx.sparks(o.pos, 14, { speed: 8, color: o.color, size: 0.05, life: 0.45, grav: 3 }); G.fx.flare(o.pos, 1.5, o.color, 0.16, 3); G.fx.ring(o.pos, 0.2, 1.8, o.color, 0.3); G.audio.play('orbHit', { pos: o.pos, vol: 0.9, pitch: 0.7 });
     } else if (o.style === 'shard') { G.fx.sparks(o.pos, 12, { speed: 5, color: [0.9, 1, 1], size: 0.04, life: 0.5, grav: 6 }); G.fx.sparks(o.pos, 6, { speed: 4, color: o.color, size: 0.07, life: 0.5, grav: 5 }); G.audio.play('orbHit', { pos: o.pos, vol: 0.7, pitch: 1.3 });
@@ -457,7 +462,7 @@ export class Enemies {
   raycast(o, d, maxD, ignore, pad) {
     let best = null; const assist = pad !== undefined ? pad : this.G.renderer.xr.isPresenting ? 0.10 : 0.05;
     const test = (e, isOrb) => {
-      if (e.dead || !e.hittable || (ignore && ignore.has(e))) return;
+      if (e.dead || !e.hittable || (ignore && ignore.has(e)) || (isOrb && e.reflected)) return;
       for (const s of e.spheres()) {
         if (s.r <= 0) continue; const rx = s.c.x - o.x, ry = s.c.y - o.y, rz = s.c.z - o.z, t = rx * d.x + ry * d.y + rz * d.z; if (t < 0 || t > (best ? best.t : maxD)) continue;
         const cx = rx - d.x * t, cy = ry - d.y * t, cz = rz - d.z * t, rr = s.r + (isOrb ? 0.1 : assist);
@@ -615,6 +620,19 @@ export class Enemies {
     const G = this.G; if (G.report) G.report('enemigo ' + (e.type || '?'), err); else console.warn(err);
     try { if (e.type === 'boss' || e.mini) { e.hp = 0; this.kill(e, {}, e.center(new THREE.Vector3())); } else this.vanish(e); } catch (e2) { try { e.dead = true; this.remove(e); } catch (e3) { e.dead = true; const k = this.list.indexOf(e); if (k >= 0) this.list.splice(k, 1); } }
   }
+  reflectHit(o) {
+    for (const e of this.list) {
+      if (e.dead || !e.hittable) continue;
+      for (const sph of e.spheres()) {
+        if (sph.r <= 0) continue; const rr = sph.r + o.r + 0.08; if (sph.c.distanceToSquared(o.pos) > rr * rr) continue;
+        const G = this.G, p = o.pos.clone();
+        if (o.boom) { this.destroyOrb(o); return true; }
+        G.stats.hit('sword'); this.damage(e, o.dmgE, p, { kind: 'bullet', zone: sph.zone, mult: sph.mult, weak: sph.weak, part: sph.part, dir: o.vel.clone().normalize(), hand: o.rHand, wid: 'sword' });
+        G.fx.sparks(p, 10, { speed: 5, color: o.color, size: 0.06, life: 0.4, grav: 4 }); G.fx.flare(p, 1.1, o.color, 0.12, 3); this.destroyOrb(o, false); return true;
+      }
+    }
+    return false;
+  }
   orbStep(o, gdt) {
     const G = this.G; {
       const step = gdt;
@@ -623,6 +641,8 @@ export class Enemies {
       _v.copy(o.vel).multiplyScalar(step); const len = _v.length();
       if (len > 1e-5) { _w.copy(_v).normalize(); const hit = G.world.raycast(o.pos, _w, len + o.r, this._ro || (this._ro = {})); if (hit >= 0) { o.pos.addScaledVector(_w, Math.max(0, hit - o.r)); this.destroyOrb(o); return; } }
       o.pos.add(_v); o.life -= gdt; if (o.life <= 0 || o.pos.y < 0.05) { this.destroyOrb(o, o.pos.y < 0.05 || !!o.boom); return; }
+      // esfera desviada por la espada: ahora golpea enemigos
+      if (o.reflected) { if (this.reflectHit(o)) return; this.drawOrb(o, gdt); return; }
       // golpe al jugador
       if (G.state === 'playing' && G.player.alive) {                    // cápsula vertical: cabeza + torso
         G.srcE = o.srcE;

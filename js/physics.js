@@ -228,7 +228,7 @@ export class Physics {
   // usar un objeto interactivo al agarrarlo
   use(p, i) {
     const G = this.G, K = KINDS[p.kind], P = G.player, at = new THREE.Vector3(p.body.position.x, p.body.position.y + 0.3, p.body.position.z); let label = K.label;
-    if (p.kind === 'ammo') { const got = G.weapons.ammoBox(); if (!got) { G.weapons.coolDown(); P.energy = Math.min(100, P.energy + 30); label = G.weapons.unlocked.size > 1 ? 'MUNICIÓN LLENA' : 'REFRIGERANTE'; } G.audio.play('equip', { vol: 0.9 }); }
+    if (p.kind === 'ammo') { const got = G.weapons.ammoBox(); if (!got) { G.weapons.coolDown(); P.energy = Math.min(100, P.energy + 30); label = G.weapons.hasAmmoWeapons() ? 'MUNICIÓN LLENA' : 'REFRIGERANTE'; } G.audio.play('equip', { vol: 0.9 }); }
     else if (p.kind === 'medkit') { P.heal(P.hpMax * 0.25); G.audio.play('heal', { vol: 1 }); }
     else { P.addShield(40); G.audio.play('pickup', { vol: 1, pitch: 0.8 }); }
     G.fx.popup(label, at, K.col, 0.9); G.fx.ring(at, 0.2, 1.8, K.glow, 0.45); G.fx.sparks(at, 14, { speed: 3, color: K.glow, size: 0.05, life: 0.5, grav: 0 }); G.input.haptic(i, 0.6, 90);

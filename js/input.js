@@ -7,7 +7,7 @@ import { clamp } from './util.js';
 import { Touch } from './touch.js';
 
 const DEAD = 0.16;
-// acciones que se pueden reasignar en PC (las flechas, Esc, el ratón, 1–5 y la rueda son fijos)
+// acciones que se pueden reasignar en PC (las flechas, Esc, el ratón, 1–9 y la rueda son fijos)
 export const ACTIONS = [
   ['up', 'Avanzar', 'KeyW'], ['down', 'Retroceder', 'KeyS'], ['left', 'Izquierda', 'KeyA'], ['right', 'Derecha', 'KeyD'], ['sprint', 'Correr', 'ShiftLeft'], ['dash', 'Esquivar', 'Space'],
   ['grab', 'Agarrar / lanzar', 'KeyE'], ['slowmo', 'Tiempo bala', 'KeyQ'], ['pulse', 'Pulso', 'KeyF'], ['vent', 'Ventilar armas', 'KeyR'], ['next', 'Arma siguiente', 'KeyX'], ['prev', 'Arma anterior', 'KeyZ'], ['pause', 'Pausa', 'KeyP'], ['mute', 'Silenciar', 'KeyM'], ['fps', 'Medidor de FPS', 'F3'],
@@ -154,7 +154,7 @@ export class Input {
     s.grab[1] = ((this.mouse.right || this.mouse.rclickQ || has('grab')) && locked) || s.padGrab; s.grab[0] = false; this.mouse.rclickQ = false;
     if (this.pressed(B.dash)) s.dash = true; if (this.pressed(B.vent)) s.vent = true; if (this.pressed(B.slowmo)) s.slowmo = true; if (this.pressed(B.pulse)) s.pulse = true;
     const esc = this.pressed('Escape'), p = this.pressed(B.pause); if (esc || p) s.pause = true;
-    for (let i = 0; i < 5; i++) if (this.pressed('Digit' + (i + 1)) || this.pressed('Numpad' + (i + 1))) { s.pick = i; s.weapon = i; }
+    for (let i = 0; i < 9; i++) if (this.pressed('Digit' + (i + 1)) || this.pressed('Numpad' + (i + 1))) { s.pick = i; s.weapon = i; }
     if (this.wheel) { s.cycle[1] = this.wheel > 0 ? 1 : -1; this.wheel = 0; }
     if (this.pressed(B.next)) s.cycle[1] = 1; if (this.pressed(B.prev)) s.cycle[1] = -1;
     if (this.pressed(B.mute) && G.audio.toggleMute() && G.voice) G.voice.stop();            // al silenciar también calla la voz
