@@ -16,7 +16,7 @@ Docente: M.T.I. Luis Alejandro Santana Valadez.
 
 La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges una de **3 arenas** (Patio, Azotea o Estacionamiento) y con **un arma en cada mano** debes sobrevivir a **20 oleadas**: usa el entorno (agarra y lanza pelotas, cajas y barriles explosivos, revienta autos y vidrios), esquiva, ralentiza el tiempo, suelta el **PULSO** y derrota a **4 mini jefes** y **8 jefes distintos**. Las armas nuevas se desbloquean por oleada y se mejoran en el **taller**. Al ganar puedes seguir en **modo infinito**; también hay un modo **JEFES SEGUIDOS** contra el reloj.
 
-> **Versión 4.3.0.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 4.3](#novedades-versión-43), [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
+> **Versión 4.4.0.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 4.4](#novedades-versión-44), [Novedades 4.3](#novedades-versión-43), [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
 
 - **12 tipos de enemigos** que van apareciendo conforme avanzan las oleadas:
 
@@ -63,9 +63,10 @@ La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges
 |---|---|
 | Gatillo (cada mano) | Disparar el arma de esa mano |
 | Botón de agarre (grip) | Jalar, agarrar y lanzar objetos; tomar munición, botiquines y baterías |
-| Palanca izquierda | Moverse (empujada a fondo: correr) |
+| Palanca izquierda | Moverse (empujada a fondo: correr). Con *Teletransporte* en Ajustes → Comodidad: empújala hacia adelante, apunta con el arco que aparece y suelta |
 | Palanca derecha | Girar (suave por defecto; por pasos en Ajustes) |
 | Clic en la palanca | Cambiar el arma de esa mano (también se elige tocándola en el panel de la muñeca) |
+| Grip con la mano en la cadera o sobre el hombro | Sacar o guardar el arma de esa funda (espada en una cadera, escopeta en la otra, arco en la espalda) |
 | Mover el brazo con la espada | Cortar: más rápido el movimiento, más daño; la hoja desvía las esferas enemigas |
 | Arco en una mano · gatillo de la otra junto a la cuerda | Jalar hacia atrás para tensar y soltar el gatillo para disparar |
 | A | Esquivar (impulso) |
@@ -209,6 +210,9 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 ### Experiencia VR
 - **Espada de energía** (oleada 2): en VR corta con el movimiento real del brazo; la velocidad de la punta da el daño, deja una estela de luz, hace tambalear a los enemigos y **desvía las esferas enemigas** de regreso hacia quien las lanzó. En PC y teléfono cada clic es un tajo en abanico. Taller: rapidez, alcance de la hoja, daño del reflejo y *onda de corte*.
 - **Arco de energía a dos manos** (oleada 8): se sostiene con una mano y con la otra se jala la cuerda (gatillo junto a la cuerda, jalar y soltar). Más tensión = más daño y una flecha más recta; con la cuerda al máximo atraviesa a un enemigo más. En PC y teléfono se mantiene el disparo para tensar. Taller: tensado, fuerza y *flecha triple*.
+- **Fundas en el cuerpo**: al desbloquear un arma se guarda sola en una funda (la espada en una cadera, la escopeta o el rifle en la otra, el arco en la espalda). Lleva la mano a la cadera o por encima del hombro y aprieta el grip para sacarla; repite para guardarla. Al acercar la mano se ve el arma fantasma. Se apagan en Ajustes → Comodidad.
+- **Teletransporte** (opcional, Ajustes → Comodidad → *Moverte*): la palanca hacia adelante dibuja un arco; al soltarla llegas ahí con un parpadeo corto. Verde = se puede, rojo = no (pared, fuera del límite o más de 9 m). Palanca hacia atrás cancela.
+- **Realidad mixta (Quest 3)**: un botón aparte en la portada, que solo sale si el visor la soporta. Ves tu cuarto real y los enemigos salen de 6 portales flotantes a 6 m a tu alrededor; te mueves caminando de verdad. Es un modo extra: **las 3 arenas y sus requisitos de la práctica (piso, cielo, límite, música) no cambian** y siguen siendo el modo VR normal.
 
 ## Novedades (versión 4.3)
 

@@ -4,7 +4,8 @@ import { CFG } from './config.js';
 import { clamp, damp, deg } from './util.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _p = new THREE.Vector3(), _q = new THREE.Vector3();
+const TP_N = 40, TP_DT = 0.045, TP_V = 9, TP_G = 9.8, TP_MAX = 9;
 
 export class Player {
   constructor(G) {
@@ -15,7 +16,7 @@ export class Player {
     this.hpMax = CFG.HP_MAX; this.hp = this.hpMax; this.shield = 0; this.shieldMax = 100; this.alive = true;
     this.yaw = CFG.START_YAW; this.pitch = 0; this.iframes = 0; this.dashT = 0; this.dashCd = 0; this.dashVel = new THREE.Vector3();
     this.energy = 100; this.pulse = 0; this.slow = false; this.stepDist = 0; this.heartT = 0; this.bob = 0; this.vel.set(0, 0, 0); this.turnRate = 0; this.mire = 0;
-    this.regenMult = 1; this.drainMult = 1; this.dashCdMult = 1;
+    this.regenMult = 1; this.drainMult = 1; this.dashCdMult = 1; this.tp = { aim: false, ok: false, n: 0, x: 0, z: 0, cd: 0, pts: this.tp ? this.tp.pts : Array.from({ length: TP_N }, () => new THREE.Vector3()) };
     this.stats = { dmgTaken: 0, shots: 0, hits: 0, headshots: 0, thrownKills: 0, dashes: 0 };
     G.rig.position.set(CFG.START[0], 0, CFG.START[1]); G.rig.rotation.set(0, this.yaw, 0); G.camera.rotation.set(0, 0, 0); G.camera.position.set(0, CFG.EYE_H, 0);
     G.timeScale = 1;
@@ -37,23 +38,27 @@ export class Player {
       if (s.padLook) { const k = G.settings.padSens || 1; this.yaw -= s.padLook[0] * 3.0 * k * rdt; this.pitch = clamp(this.pitch - s.padLook[1] * 2.1 * k * rdt * (G.settings.invertY ? -1 : 1), -1.45, 1.45); }   // mando: palanca derecha
       rig.rotation.y = this.yaw; cam.rotation.x = this.pitch;
     } else {
-      rig.position.y = G.settings.heightOff || 0;                                                        // modo sentado / ajuste de altura
-      if (s.turnSnap) { this.rotateAroundHead(deg(G.settings.snapDeg || CFG.SNAP_DEG) * s.turnSnap); this.turnRate = 160; }
-      if (s.turnSmooth) { const v = s.turnSmooth * (G.settings.turnSpeed || CFG.SMOOTH_TURN_DEG); this.rotateAroundHead(-deg(v) * rdt); this.turnRate = v; }
+      rig.position.y = G.mr ? 0 : G.settings.heightOff || 0;                                             // modo sentado / ajuste de altura (en realidad mixta manda tu piso real)
+      if (G.mr) { /* realidad mixta: tu cuarto no gira; te volteas con el cuerpo */ }
+      else if (s.turnSnap) { this.rotateAroundHead(deg(G.settings.snapDeg || CFG.SNAP_DEG) * s.turnSnap); this.turnRate = 160; }
+      if (s.turnSmooth && !G.mr) { const v = s.turnSmooth * (G.settings.turnSpeed || CFG.SMOOTH_TURN_DEG); this.rotateAroundHead(-deg(v) * rdt); this.turnRate = v; }
       this.yaw = rig.rotation.y;
     }
 
     /* ── dirección de movimiento relativa a la mirada ── */
     cam.getWorldDirection(_a); _a.y = 0; if (_a.lengthSq() < 1e-6) _a.set(0, 0, -1); _a.normalize();
     const fwd = _a, right = _b.set(-fwd.z, 0, fwd.x);                                                    // derecha = (−fz, 0, fx)
-    const mx = s.move.x, mz = s.move.z, mag = Math.min(1, Math.hypot(mx, mz));
+    let mx = s.move.x, mz = s.move.z;
+    if (vr && G.mr) { mx = 0; mz = 0; this.tp.aim = false; }                                                 // realidad mixta: caminas de verdad (si no, los hologramas se despegan del cuarto)
+    else if (vr && G.settings.teleport) { this.teleport(mx, mz, rdt); mx = 0; mz = 0; } else this.tp.aim = false;          // modo teletransporte: la palanca apunta en vez de caminar
+    const mag = Math.min(1, Math.hypot(mx, mz));
     this.mire = Math.max(0, (this.mire || 0) - rdt); const speed = (s.sprint ? CFG.SPRINT : CFG.WALK) * G.perks.speed * (this.mire > 0 ? 0.5 : 1);     // 'mire' = pegado en una telaraña
     _c.set(0, 0, 0).addScaledVector(fwd, -mz).addScaledVector(right, mx);
     if (_c.lengthSq() > 1e-6) _c.normalize().multiplyScalar(speed * mag);
     this.vel.x = damp(this.vel.x, _c.x, 14, rdt); this.vel.z = damp(this.vel.z, _c.z, 14, rdt);
 
     /* ── esquiva (dash) ── */
-    if (s.dash && this.dashCd <= 0) {
+    if (s.dash && this.dashCd <= 0 && !(vr && G.mr)) {
       const dir = _c.lengthSq() > 0.01 ? _c.clone().normalize() : fwd.clone();
       this.dashVel.copy(dir).multiplyScalar(CFG.DASH_DIST / 0.14); this.dashT = 0.14; this.dashCd = CFG.DASH_CD * this.dashCdMult; this.iframes = 0.45 + G.perks.ghost; this.stats.dashes++; G.abilities.onDash();
       G.audio.play('dash'); G.input.hapticBoth(0.4, 60); G.fx.sparks(G.head, 8, { speed: 3, color: [0.4, 0.8, 1], size: 0.05, life: 0.4, grav: 0, spread: 1 });
@@ -84,6 +89,44 @@ export class Player {
 
     /* ── latido con poca vida ── */
     if (this.hp < 30) { this.heartT -= rdt; if (this.heartT <= 0) { this.heartT = 0.95; G.audio.play('heart', { vol: 0.9 }); G.input.hapticBoth(0.18, 60); } }
+  }
+
+  /* ── TELETRANSPORTE (opción de comodidad en VR) ──
+     Palanca de moverte hacia adelante: aparece un arco desde esa mano; se suelta la palanca para saltar al punto marcado
+     (solo al piso libre, dentro de la arena y a 9 m como máximo). La pantalla parpadea en negro un instante. */
+  teleport(mx, mz, rdt) {
+    const G = this.G, T = this.tp, mag = Math.hypot(mx, mz); T.cd = Math.max(0, T.cd - rdt);
+    if (!T.aim) { if (mz < -0.6 && T.cd <= 0) T.aim = true; else return; }
+    if (mz > 0.5) { T.aim = false; return; }                                                              // palanca hacia atrás: cancela
+    const H = G.input.hands[G.settings.lefty ? 1 : 0];
+    if (mag > 0.3) { if (H.present) this.tpArc(H.pos, H.dir); return; }
+    T.aim = false; if (!T.ok) { G.audio.play('lock', { vol: 0.5 }); return; }
+    // saltar: la cabeza queda sobre el punto elegido
+    const rig = G.rig; G.camera.getWorldPosition(_a); rig.position.x += T.x - _a.x; rig.position.z += T.z - _a.z; this.vel.set(0, 0, 0); T.cd = 0.3;
+    G.audio.play('blink', { vol: 0.7 }); G.input.hapticBoth(0.3, 40); if (G.ui.vr) G.ui.vr.blink = 1;
+    G.fx.sparks(_b.set(T.x, 0.2, T.z), 10, { speed: 2.5, color: [0.4, 0.85, 1], size: 0.05, life: 0.5, grav: -1, spread: 1 }); G.fx.ring(_b, 0.1, 0.8, [0.4, 0.85, 1], 0.3);
+  }
+  tpArc(o, d) {
+    const G = this.G, T = this.tp, out = this._wo || (this._wo = {}); let px = o.x, py = o.y, pz = o.z, vx = d.x * TP_V, vy = d.y * TP_V, vz = d.z * TP_V; T.n = 1; T.ok = false; T.pts[0].set(px, py, pz);
+    G.camera.getWorldPosition(_c);
+    for (let k = 1; k < TP_N; k++) {
+      const nx = px + vx * TP_DT, ny = py + (vy - TP_G * TP_DT * 0.5) * TP_DT, nz = pz + vz * TP_DT; vy -= TP_G * TP_DT;
+      _p.set(px, py, pz); _q.set(nx - px, ny - py, nz - pz); const len = _q.length(); _q.divideScalar(len || 1);
+      const t = G.world.raycast(_p, _q, len, out);
+      if (t >= 0) {
+        T.pts[T.n++].copy(_p).addScaledVector(_q, t); const hx = T.pts[T.n - 1].x, hz = T.pts[T.n - 1].z;
+        T.ok = out.c === 'suelo' && Math.hypot(hx - _c.x, hz - _c.z) <= TP_MAX && Math.hypot(hx, hz) <= CFG.ARENA_R - 0.6 && G.world.isFree(hx, hz, 0.4);
+        T.x = hx; T.z = hz; return;
+      }
+      T.pts[T.n++].set(nx, ny, nz); px = nx; py = ny; pz = nz; if (py < -0.5) break;
+    }
+  }
+  // se dibuja después de limpiar las líneas del cuadro (lo llama weapons.update)
+  drawTeleport() {
+    const G = this.G, T = this.tp; if (!T.aim || T.n < 2 || !G.renderer.xr.isPresenting) return;
+    const S = G.fx.streaks, c = T.ok ? [0.35, 0.85, 1] : [1, 0.3, 0.25];
+    for (let k = 1; k < T.n; k++) { const a = T.pts[k - 1], b = T.pts[k]; S.add(a.x, a.y, a.z, b.x, b.y, b.z, 0.012, c[0], c[1], c[2], 0.75, 1, 1); }
+    const r = T.ok ? 0.35 : 0.2, y = 0.04; for (let k = 0; k < 16; k++) { const a0 = k / 16 * Math.PI * 2, a1 = (k + 1) / 16 * Math.PI * 2; S.add(T.x + Math.cos(a0) * r, y, T.z + Math.sin(a0) * r, T.x + Math.cos(a1) * r, y, T.z + Math.sin(a1) * r, 0.02, c[0], c[1], c[2], 0.9, 1, 1); }
   }
 
   setSlow(v) { this.slow = v; this.G.timeScale = v ? 0.38 : 1; this.G.audio.play(v ? 'charge' : 'ui', { dur: 0.4, vol: 0.7 }); this.G.ui.toast(v ? 'TIEMPO BALA' : '', 0.8); }

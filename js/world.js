@@ -223,7 +223,7 @@ export async function buildWorld(ctx) {
 
   /* ───────────── API ───────────── */
   world.resolve = (p, rad) => {                                    // empuja (x,z) fuera de los obstáculos y dentro del cilindro
-    for (let pass = 0; pass < 2; pass++) for (const c of world.colliders) {
+    for (let pass = 0; pass < (world.mr ? 0 : 2); pass++) for (const c of world.colliders) {   // (en realidad mixta no hay obstáculos: es tu cuarto)
       if (c.k === 'c') {
         const dx = p.x - c.x, dz = p.z - c.z, rr = rad + c.r, d2 = dx * dx + dz * dz;
         if (d2 < rr * rr) { const d = Math.sqrt(d2) || 1e-4; p.x = c.x + (dx / d) * rr; p.z = c.z + (dz / d) * rr; }
@@ -248,7 +248,7 @@ export async function buildWorld(ctx) {
   world.raycast = (o, d, maxD, out) => {
     let best = maxD, nx = 0, ny = 0, nz = 0, hit = null;
     if (d.y < -1e-5) { const t = -o.y / d.y; if (t > 0 && t < best) { best = t; ny = 1; hit = 'suelo'; } }
-    for (const c of world.colliders) {
+    for (const c of (world.mr ? [] : world.colliders)) {
       if (c.k === 'c') {
         const ox = o.x - c.x, oz = o.z - c.z, a = d.x * d.x + d.z * d.z; if (a < 1e-9) continue;
         const b = ox * d.x + oz * d.z, cc = ox * ox + oz * oz - c.r * c.r, disc = b * b - a * cc; if (disc < 0) continue;

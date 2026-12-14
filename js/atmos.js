@@ -112,7 +112,7 @@ export class Atmos {
     if (G.state !== 'menu') this.mountLight(vr);
     this.spot.intensity = b * 75 * (G.state === 'menu' ? 0 : 1);
     // lluvia (partículas + salpicaduras + sonido)
-    const rainOn = r > 0.02 && q.weather !== false;
+    const rainOn = r > 0.02 && q.weather !== false && !G.mr;
     this.rain.visible = rainOn; if (rainOn) { const geo = this.rain.geometry, pk = q.particles === 'low' ? 0.35 : q.particles === 'mid' ? 0.65 : 1; geo.instanceCount = Math.round(this.NR * clamp(r, 0, 1) * pk); this.rainMat.uniforms.uT.value = t; this.rainMat.uniforms.uC.value.copy(G.head); this.rainMat.uniforms.uA.value = 0.6 + 0.4 * r;
       if (G.state === 'playing' && Math.random() < dt * 30 * r * pk) { const a = Math.random() * TAU, d = R.range(1.2, 9); G.fx.add.emit(G.head.x + Math.cos(a) * d, 0.04, G.head.z + Math.sin(a) * d, 0, 0, 0, 0.35, 0.05, 0.28, 0.6, 0.7, 0.9, 0.5, 0, 0, 2); } }
     G.audio.rain(rainOn ? r : 0);

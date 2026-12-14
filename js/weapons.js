@@ -12,7 +12,7 @@ import * as TX from './textures.js';
 import { clamp, R } from './util.js';
 import { WEAPONS, WBY, WIDS, weaponGeometries, COSTS, WORKSHOP } from './arsenal.js';
 
-const COLORS = [[1.0, 0.36, 0.85], [0.3, 0.92, 1.0]];      // izquierda magenta, derecha cian
+const COLORS = [[1.0, 0.36, 0.85], [0.3, 0.92, 1.0]], HALF = Math.PI / 2;      // izquierda magenta, derecha cian
 const _o = new THREE.Vector3(), _d = new THREE.Vector3(), _m = new THREE.Vector3(), _n = new THREE.Vector3(), _e = new THREE.Vector3(), _t = new THREE.Vector3(), _c = new THREE.Vector3();
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _pa = new THREE.Vector3(), _pb = new THREE.Vector3(), _q = new THREE.Quaternion(), _z = new THREE.Vector3(0, 0, -1);
 const BLADE_Y = 0.026, BLADE_Z = -0.13, BLADE_L = 0.95, NOCK_Z = 0.14, TIP_Y = 0.515;
@@ -88,6 +88,15 @@ export class Weapons {
     });
     this.alt = 1; this.ventCd = 0;
     G.camera.add(this.w[0].group, this.w[1].group);
+    // FUNDAS EN EL CUERPO (VR): cadera izquierda, cadera derecha y espalda (sobre el hombro). Se ve un "fantasma" del arma guardada.
+    this.hol = ['hipL', 'hipR', 'back'].map((key) => {
+      const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.45, 0.85, 1), transparent: true, opacity: 0.3, depthWrite: false, toneMapped: false, fog: false }), ghosts = {};
+      for (const id of WIDS) { const m = new THREE.Mesh(geos[id], mat); m.visible = false; m.rotation.x = key === 'back' ? HALF : -HALF; if (id === 'bow') m.rotation.set(0, HALF, 0); g.add(m); ghosts[id] = m; }
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.006, 6, 24), mat); ring.rotation.x = key === 'back' ? 0 : HALF; g.add(ring);
+      g.visible = false; g.name = 'funda_' + key; G.scene.add(g);
+      return { key, g, mat, ghosts, ring, id: null, pos: new THREE.Vector3(), near: [false, false], r: key === 'back' ? 0.25 : 0.2 };
+    });
+    this.holBlock = [false, false];
     this.base = [new THREE.Vector3(-0.21, -0.2, -0.47), new THREE.Vector3(0.21, -0.2, -0.47)];
     this.mount(false);
     this.resetUpgrades();
@@ -97,17 +106,18 @@ export class Weapons {
     this.dmgMult = 1; this.coolMult = 1; this.rateMult = 1; this.pierce = 0; this.explosive = 0; this.ventCd = 0;
     this.unlocked = new Set(['pistol']); this.ammo = {}; this.lv = {}; for (const W of WEAPONS) { this.ammo[W.id] = 0; this.lv[W.id] = { dmg: 0, rate: 0, speed: 0, pierce: 0, special: 0 }; }
     for (const w of this.w) { w.heat = 0; w.lock = 0; w.venting = 0; w.burst = 0; w.ray = 0; w.shots = 0; this.endDraw(w); w.swing = 0; w.swHit.clear(); w.trail.clear(); this.setWeapon(w, 'pistol'); }
+    if (this.hol) for (const h of this.hol) h.id = null;
   }
   // copia para "continuar desde la oleada"
-  snapshot() { return { unlocked: [...this.unlocked], ammo: { ...this.ammo }, lv: JSON.parse(JSON.stringify(this.lv)), sel: this.w.map((w) => w.wid) }; }
-  restore(s) { if (!s) return; this.unlocked = new Set(s.unlocked); Object.assign(this.ammo, s.ammo); this.lv = JSON.parse(JSON.stringify(s.lv)); this.w.forEach((w, i) => this.setWeapon(w, this.usable(s.sel[i]) ? s.sel[i] : 'pistol')); }
+  snapshot() { return { unlocked: [...this.unlocked], ammo: { ...this.ammo }, lv: JSON.parse(JSON.stringify(this.lv)), sel: this.w.map((w) => w.wid), hol: this.hol.map((h) => h.id) }; }
+  restore(s) { if (!s) return; this.unlocked = new Set(s.unlocked); Object.assign(this.ammo, s.ammo); this.lv = JSON.parse(JSON.stringify(s.lv)); this.w.forEach((w, i) => this.setWeapon(w, this.usable(s.sel[i]) ? s.sel[i] : 'pistol')); if (s.hol) this.hol.forEach((h, i) => { h.id = s.hol[i] && this.unlocked.has(s.hol[i]) ? s.hol[i] : null; }); }
   // Refrigerante recogido: enfría las dos armas al instante
   coolDown() { for (const w of this.w) { w.heat = 0; w.lock = 0; w.venting = 0; } this.ventCd = 0; this.G.ui.toast('ARMAS REFRIGERADAS', 0.8); }
 
   /* ───── armas: desbloqueo, selección, munición ───── */
   unlock(id, quiet = false, mute = false) {
     const G = this.G, W = WBY[id]; if (!W || this.unlocked.has(id)) return false;
-    this.unlocked.add(id); this.ammo[id] = Math.min(W.ammoMax || 0, (this.ammo[id] || 0) + (W.ammoStart || 0));
+    this.unlocked.add(id); this.ammo[id] = Math.min(W.ammoMax || 0, (this.ammo[id] || 0) + (W.ammoStart || 0)); this.autoHolster(id);
     if (!quiet) {
       G.ui.toast('NUEVA ARMA', 2.4, W.name); G.audio.play('equip', { vol: 1 }); if (G.voice && !mute) G.voice.say('Nueva arma: ' + W.name.toLowerCase()); G.input.pattern(-1, [[0.5, 60, 0], [0.8, 90, 140]]);
       const vr = G.renderer.xr.isPresenting; G.ui.hint(W.name + ': ' + W.desc + (vr ? ' · Clic en la palanca o toca la muñeca para cambiar' : G.touch ? ' · Tócala en la barra de abajo' : ' · Tecla ' + (WIDS.indexOf(id) + 1) + ' o rueda del ratón'), 7);
@@ -115,6 +125,12 @@ export class Weapons {
     }
     if (this.unlocked.size === WEAPONS.length) G.progress.onUnlockAll();
     return true;
+  }
+  // un arma nueva ocupa una funda libre: la espada en la cadera de la mano libre, el arco en la espalda y las demás en la otra cadera
+  autoHolster(id) {
+    if (!this.hol) return; const lefty = this.G.settings.lefty, off = lefty ? 'hipR' : 'hipL', dom = lefty ? 'hipL' : 'hipR', H = (k) => this.hol.find((h) => h.key === k);
+    const order = id === 'sword' ? [off, dom] : id === 'bow' ? ['back', off, dom] : [dom, off];                    // la espalda se reserva para el arco
+    for (const k of order) { const h = H(k); if (!h.id) { h.id = id; return; } }
   }
   unlockUpTo(n) { for (const W of WEAPONS) if (W.unlock <= n) { this.unlock(W.id, true); this.ammo[W.id] = W.ammoMax || 0; } }
   usable(id) { return this.unlocked.has(id) && (!(WBY[id] && WBY[id].ammoMax) || this.ammo[id] > 0); }
@@ -210,6 +226,7 @@ export class Weapons {
       if (vr && active && w.group.visible && w.wid === 'bow' && w.draw) { this.bowRay(w, _o, _d); G.bolts.sight(w.i, _o, _d, WBY.bow.color, 0.35 + 0.65 * w.draw.p); }
       else if (vr && active && w.group.visible && w.wid !== 'sword' && w.wid !== 'bow') { this.aim(w.i, _o, _d); G.bolts.sight(w.i, _o, _d, w.lock > 0 ? [1, 0.2, 0.15] : (WBY[w.wid].color || w.color), w.venting > 0 ? 0.2 : 1); } else G.bolts.hideSight(w.i);
     }
+    if (active) G.player.drawTeleport();
     // espada: la hoja se revisa cada cuadro (corta y desvía aunque no se apriete nada)
     for (const w of this.w) { if (w.wid === 'sword' && w.group.visible && active) this.swordTick(w, rdt, vr); else { w.swingOn = false; w.tipSp = 0; w.fresh = true; } w.trail.update(G.rtime); w.waveCd -= rdt; }
     if (!active) { for (const w of this.w) this.endDraw(w); return; }
@@ -251,6 +268,47 @@ export class Weapons {
     if (id === 'bow') { w.cd = 0; if (pressed && G.renderer.xr.isPresenting && !this._bowHint) { this._bowHint = 1; G.ui.hint('ARCO: acerca la otra mano a la cuerda, aprieta su gatillo y jala hacia atrás. Suelta para disparar.', 6); } return false; }
     return this.pistol(w, S);
   }
+  /* ───── FUNDAS (VR) ─────
+     Lleva la mano a la cadera o detrás del hombro y aprieta el botón de agarre: sacas el arma guardada y la que tenías
+     se queda en la funda. Con la funda vacía, guardas el arma y la mano vuelve a la pistola. Se llama antes que las manos
+     físicas para que ese mismo agarre no tome un objeto. */
+  holsters(s, playing, vr) {
+    const G = this.G, on = vr && playing && G.settings.holsters !== false && G.player.alive;
+    for (const h of this.hol) h.g.visible = false;
+    if (!on) { this.holBlock[0] = this.holBlock[1] = false; return; }
+    G.camera.getWorldPosition(_c); G.camera.getWorldDirection(_d); _d.y = 0; if (_d.lengthSq() < 1e-6) _d.set(0, 0, -1); _d.normalize();
+    const rx = -_d.z, rz = _d.x, yaw = Math.atan2(-_d.x, -_d.z), hipY = Math.max(0.45, _c.y - 0.62);
+    for (const h of this.hol) {
+      if (h.key === 'back') h.pos.set(_c.x - _d.x * 0.16, _c.y - 0.1, _c.z - _d.z * 0.16);
+      else { const sg = h.key === 'hipR' ? 1 : -1; h.pos.set(_c.x + rx * 0.2 * sg + _d.x * 0.03, hipY, _c.z + rz * 0.2 * sg + _d.z * 0.03); }
+      h.g.position.copy(h.pos); h.g.rotation.set(0, yaw, 0);
+    }
+    for (let i = 0; i < 2; i++) {
+      const H = G.input.hands[i], w = this.w[i], ph = G.physics.hands[i];
+      if (this.holBlock[i]) { if (s.grab[i]) { s.grab[i] = false; s.grabPressed[i] = false; } else this.holBlock[i] = false; }
+      let best = null, bd = 1e9;
+      if (H.present && !H.isHand && !ph.prop && !ph.pulling && !w.drawing) for (const h of this.hol) { const d = H.pos.distanceTo(h.pos); if (d < h.r && d < bd) { bd = d; best = h; } }
+      for (const h of this.hol) { const was = h.near[i]; h.near[i] = h === best; if (h.near[i] && !was) G.input.haptic(i, 0.18, 18); }
+      if (best && s.grabPressed[i]) { s.grab[i] = false; s.grabPressed[i] = false; this.holBlock[i] = true; this.useHolster(i, best); }
+    }
+    // fantasma del arma guardada: se ve al acercar una mano
+    for (const h of this.hol) {
+      let k = 0; for (let i = 0; i < 2; i++) { const H = G.input.hands[i]; if (H.present && !H.isHand) k = Math.max(k, clamp(1 - (H.pos.distanceTo(h.pos) - h.r) / 0.3, 0, 1)); }
+      if (k <= 0.02) continue; const hot = h.near[0] || h.near[1];
+      h.g.visible = true; h.mat.opacity = hot ? 0.75 : 0.12 + 0.3 * k; h.mat.color.setRGB(hot ? 1 : 0.45, hot ? 0.95 : 0.85, hot ? 0.5 : 1);
+      for (const id in h.ghosts) h.ghosts[id].visible = id === h.id; h.ring.visible = true; h.ring.scale.setScalar(hot ? 1.25 : 1);
+    }
+  }
+  useHolster(i, h) {
+    const G = this.G, w = this.w[i], cur = w.wid, st = h.id;
+    if (st && st !== cur) {
+      if (!this.usable(st)) { G.audio.play('lock'); G.ui.toast('SIN MUNICIÓN', 0.9, WBY[st].name); return; }
+      this.setWeapon(w, st); h.id = cur === 'pistol' ? null : cur; G.ui.toast(WBY[st].short, 0.7, h.id ? 'Guardaste ' + WBY[h.id].short.toLowerCase() : '');
+    } else if (!st && cur !== 'pistol') { h.id = cur; this.setWeapon(w, 'pistol'); G.ui.toast('ARMA GUARDADA', 0.7, WBY[cur].short); }
+    else { G.input.haptic(i, 0.1, 15); return; }
+    G.audio.play('equip', { vol: 0.8 }); G.input.pattern(i, [[0.45, 40, 0], [0.3, 30, 70]]);
+  }
+
   /* ───── ESPADA DE ENERGÍA ───── */
   // posición de la hoja en el mundo: base (a) y punta (b)
   blade(w, a, b) { const m = w.meshes.sword, L = BLADE_L * this.stat('sword').reach; m.updateWorldMatrix(true, false); a.set(0, BLADE_Y, BLADE_Z); b.set(0, BLADE_Y, BLADE_Z - L); m.localToWorld(a); m.localToWorld(b); }

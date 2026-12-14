@@ -226,7 +226,9 @@ export class VRUI {
     for (const d of this.dirs) d.z = Math.max(0, d.z - rdt * 1.15);
     this.flashK = Math.max(0, this.flashK - rdt * 1.8); if (this.flashK <= 0) this.flashC.set(0, 0, 0); else this.flashC.multiplyScalar(Math.pow(0.1, rdt * 1.8));
     const vk = { suave: 0.65, fuerte: 1 }[G.settings.vignette] || 0, moving = G.state === 'playing' ? clamp(Math.hypot(P.vel.x, P.vel.z) / CFG.WALK * 0.75 + Math.abs(P.turnRate || 0) / 140 + (P.dashT > 0 ? 1 : 0), 0, 1) : 0;
-    this.comfort = damp(this.comfort, vk * moving, moving * vk > this.comfort ? 10 : 3.5, rdt); const du = this.dark.material.uniforms; du.uK.value = this.comfort * 0.92; du.uR0.value = G.settings.vignette === 'fuerte' ? 0.36 : 0.5; du.uR1.value = G.settings.vignette === 'fuerte' ? 0.8 : 0.98; this.dark.visible = this.comfort > 0.01;
+    this.comfort = damp(this.comfort, vk * moving, moving * vk > this.comfort ? 10 : 3.5, rdt); const du = this.dark.material.uniforms; du.uK.value = this.comfort * 0.92; du.uR0.value = G.settings.vignette === 'fuerte' ? 0.36 : 0.5; du.uR1.value = G.settings.vignette === 'fuerte' ? 0.8 : 0.98;
+    this.blink = Math.max(0, (this.blink || 0) - rdt / 0.2); if (this.blink > 0) { const b = Math.min(1, this.blink * 1.6); du.uK.value = Math.max(du.uK.value, b); du.uR0.value += (-1 - du.uR0.value) * b; du.uR1.value += (0.02 - du.uR1.value) * b; }   // parpadeo del teletransporte
+    this.dark.visible = this.comfort > 0.01 || this.blink > 0;
     // muñeca
     const wh = this.wristHand(), key = wh + G.input.map[wh]; if (this.wristKey !== key) { this.wristKey = key; this.attachWrist(); }
     this.wrist.visible = G.input.map[wh] >= 0 && G.state !== 'menu' && !this.def;

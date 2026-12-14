@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { CFG, ARENAS, ARENA, chooseArena } from './js/config.js';
 import { buildWorld } from './js/world.js';
 
-export const VERSION = '4.3.0';
+export const VERSION = '4.4.0';
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const canvas = $('scene');
@@ -83,6 +83,9 @@ try {
       if (ok) { vrb.disabled = false; note.textContent = 'Meta Quest 3 · WebXR'; }
       else note.textContent = 'Ábrelo en el navegador del Meta Quest 3';
     }).catch(() => { note.textContent = 'WebXR no disponible aquí'; });
+    // realidad mixta (passthrough): solo aparece si el visor la soporta, como el Quest 3
+    const mrb = $('btnMR');
+    if (mrb) { mrb.onclick = () => G.startMR(); navigator.xr.isSessionSupported('immersive-ar').then((ok) => { if (ok) mrb.hidden = false; }).catch(() => {}); }
   } else note.textContent = 'WebXR no disponible en este navegador';
 
   progress(1, 'Listo'); msg.textContent = 'Listo · ' + (times.compilado / 1000).toFixed(1) + ' s'; document.querySelector('.ld-bar').classList.add('done');

@@ -26,6 +26,7 @@ import { Progress, ACHIEVEMENTS, MODES } from './progress.js';
 import { Atmos } from './atmos.js';
 import { WaveEvents } from './events.js';
 import { Destruct } from './destruct.js';
+import { MixedReality } from './mr.js';
 import { WEAPONS, WBY, WORKSHOP, shopInfo } from './arsenal.js';
 import { fmt } from './hudutil.js';
 
@@ -54,7 +55,7 @@ export function createGame(base) {
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (e) { /* sin almacenamiento */ }
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);   // en Windows el ratón no tiene la aceleración del trackpad de Mac: sensibilidad base mayor
   const DEF = { sens: isMac ? 0.0022 : 0.0042, sensY: 0, invertY: false, smoothTurn: true, turnSpeed: 120, snapDeg: 30, volume: 0.9, music: 0.55, sfx: 1, haptics: 1, fps: false,
-    vignette: 'suave', stance: 'pie', heightOff: 0, lefty: false, initials: 'JUG', keys: {}, padSens: 1, musicMode: 'dinamica', voice: true, autoGfx: true, calm: false, touchSens: 1, aimAssist: true };
+    vignette: 'suave', stance: 'pie', heightOff: 0, lefty: false, initials: 'JUG', keys: {}, padSens: 1, musicMode: 'dinamica', voice: true, autoGfx: true, calm: false, touchSens: 1, aimAssist: true, holsters: true, teleport: false };
   if (saved.turnPref) saved.smoothTurn = saved.turnPref === 'smooth';                                    // ajustes de versiones anteriores
   // gráficos (no se guardan: siempre abre en ALTA): resolución, sombras, partículas, clima y reflejos
   const GFX_ALTA = { quality: 'alta', res: 1, shadows: 'alta', particles: 'high', weather: true, reflections: true, vrScale: CFG.VR_SCALE };
@@ -77,6 +78,7 @@ export function createGame(base) {
   G.abilities = new Abilities(G); G.picks = []; G.rerolls = 2; G.continues = 0; G.endless = false; G.checkpoint = null;
   G.enemies = new Enemies(G);
   G.atmos = new Atmos(G);
+  G.mrMode = new MixedReality(G);
   G.events = new WaveEvents(G);
   G.waves = new Waves(G);
   G.pickups = new Pickups(G);
@@ -214,12 +216,14 @@ export function createGame(base) {
     a.push({ label: () => 'Giro  ' + (S.smoothTurn ? 'SUAVE' : 'POR PASOS'), onClick: () => { S.smoothTurn = !S.smoothTurn; saveSettings(); } });
     a.push(S.smoothTurn ? { label: () => 'Velocidad  ' + S.turnSpeed + '°/s', dec: () => { S.turnSpeed = Math.max(45, S.turnSpeed - 15); saveSettings(); }, inc: () => { S.turnSpeed = Math.min(240, S.turnSpeed + 15); saveSettings(); } }
       : { label: () => 'Paso de giro  ' + S.snapDeg + '°', onClick: () => { S.snapDeg = cyc([22.5, 30, 45, 60], S.snapDeg); saveSettings(); } });
+    a.push({ label: () => 'Moverte  ' + (S.teleport ? 'TELETRANSPORTE' : 'PALANCA'), onClick: () => { S.teleport = !S.teleport; saveSettings(); G.ui.toast(S.teleport ? 'TELETRANSPORTE' : 'PALANCA', 1.8, S.teleport ? 'Empuja la palanca de moverte hacia adelante, apunta y suéltala' : 'La palanca te mueve de forma continua'); } });
+    a.push({ label: () => 'Fundas en el cuerpo  ' + (S.holsters !== false ? 'SÍ' : 'NO'), onClick: () => { S.holsters = S.holsters === false; saveSettings(); } });
     a.push({ label: () => 'Viñeta  ' + ({ off: 'APAGADA', suave: 'SUAVE', fuerte: 'FUERTE' }[S.vignette]), onClick: () => { S.vignette = cyc(['off', 'suave', 'fuerte'], S.vignette); saveSettings(); } });
     a.push({ label: () => 'Mano dominante  ' + (S.lefty ? 'IZQUIERDA' : 'DERECHA'), onClick: () => { S.lefty = !S.lefty; saveSettings(); G.ui.vr.wristKey = null; G.ui.toast(S.lefty ? 'MODO ZURDO' : 'MODO DIESTRO', 1.4, S.lefty ? 'Palanca der.: moverte · Palanca izq.: girar' : 'Palanca izq.: moverte · Palanca der.: girar'); } });
     a.push({ label: () => 'Postura  ' + (S.stance === 'sentado' ? 'SENTADO' : 'DE PIE'), onClick: () => { S.stance = S.stance === 'sentado' ? 'pie' : 'sentado'; calibrate(); } });
     a.push({ label: () => 'Altura de ojos  ' + eyeH().toFixed(2) + ' m', dec: () => { S.heightOff = clamp(S.heightOff - 0.05, -0.5, 1.2); saveSettings(); }, inc: () => { S.heightOff = clamp(S.heightOff + 0.05, -0.5, 1.2); saveSettings(); } });
     a.push({ label: 'RECALIBRAR ALTURA', onClick: () => calibrate() }, back);
-    return { title: 'COMODIDAD VR', grid: true, lines: [{ t: 'Sentado: el juego sube tu vista a la altura de una persona de pie. La viñeta oscurece los bordes al moverte o girar para reducir el mareo.', cls: 'small' }], items: a, foot: 'Y para volver' };
+    return { title: 'COMODIDAD VR', grid: true, lines: [{ t: 'Sentado: el juego sube tu vista a la altura de una persona de pie. La viñeta oscurece los bordes al moverte o girar para reducir el mareo. Teletransporte: palanca adelante para apuntar el arco y suéltala para saltar. Fundas: lleva la mano a la cadera o detrás del hombro y aprieta agarre para sacar o guardar un arma.', cls: 'small' }], items: a, foot: 'Y para volver' };
   }
   // Gráficos por separado; ALTA y BAJA son atajos que ponen todo junto. No se guardan: el juego siempre abre en ALTA.
   function gfxMenu() {
@@ -413,14 +417,15 @@ export function createGame(base) {
     if (!G.phoneGfx && G.settings.quality === 'alta') { G.phoneGfx = true; G.setQuality('baja'); Object.assign(G.settings, { quality: 'personal', weather: true, shadows: G.isPhone ? 'no' : 'media' }); G.applyGfx(); }   // un teléfono no aguanta la calidad ALTA (se puede subir en Ajustes)
     cover.classList.add('gone'); G.newGame(o);
   };
-  G.startVR = async () => {
-    setTouch(false); const note = document.getElementById('vrNote');
+  G.startVR = async (mr = false) => {
+    setTouch(false); const note = document.getElementById(mr ? 'mrNote' : 'vrNote'); G.mrWant = !!mr;
     try {
-      const sp = navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'] });
+      const sp = navigator.xr.requestSession(mr ? 'immersive-ar' : 'immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'] });
       G.audio.init(); renderer.xr.setReferenceSpaceType('local-floor'); G.vrScaleNow = +(params.get('vrscale') || G.settings.vrScale || CFG.VR_SCALE); renderer.xr.setFramebufferScaleFactor(G.vrScaleNow);
       const session = await sp; await renderer.xr.setSession(session); try { renderer.xr.setFoveation(CFG.VR_FOVEATION); } catch (e) { /* opcional */ }
-    } catch (e) { if (note) note.textContent = 'No se pudo iniciar VR: ' + (e && e.message ? e.message : e); console.warn(e); }
+    } catch (e) { G.mrWant = false; if (note) note.textContent = 'No se pudo iniciar ' + (mr ? 'la realidad mixta' : 'VR') + ': ' + (e && e.message ? e.message : e); console.warn(e); }
   };
+  G.startMR = () => G.startVR(true);
   renderer.xr.addEventListener('sessionstart', () => {
     const ses = renderer.xr.getSession && renderer.xr.getSession();
     // pausa automática al abrir el menú del Quest o quitarte el visor (la sesión deja de estar "visible")
@@ -428,13 +433,13 @@ export function createGame(base) {
       const vis = ses.visibilityState; G.xrVisible = vis === 'visible';
       if (vis !== 'visible' && G.state === 'playing') G.pause('system');
     });
-    G.xrVisible = true; G.noCtrlT = 0;
+    G.xrVisible = true; G.noCtrlT = 0; try { G.mrMode.set(!!G.mrWant); } catch (e) { G.report('realidad mixta', e); }
     const cur = G.ui.menu; cover.classList.add('gone'); document.body.classList.remove('covermenu'); G.weapons.mount(true); document.body.classList.add('invr');
     if (G.state === 'menu') { G.ui.hideMenu(); G.player.reset(); G.ui.showMenu(titleMenu()); }           // (antes también reiniciaba la vida y las mejoras si entrabas a VR con una partida en pausa)
     else if (G.state === 'paused') G.ui.showMenu(pauseMenu()); else if (cur) G.ui.showMenu(cur);
   });
   renderer.xr.addEventListener('sessionend', () => {
-    document.body.classList.remove('invr'); G.weapons.mount(false); rig.position.y = 0; camera.position.set(0, CFG.EYE_H, 0); camera.quaternion.identity(); camera.rotation.set(0, 0, 0); camera.fov = 75; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    try { G.mrMode.set(false); } catch (e) { G.report('realidad mixta', e); } G.mrWant = false; document.body.classList.remove('invr'); G.weapons.mount(false); rig.position.y = 0; camera.position.set(0, CFG.EYE_H, 0); camera.quaternion.identity(); camera.rotation.set(0, 0, 0); camera.fov = 75; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight); if (G.state === 'playing') G.pause(); else if (G.state === 'menu') { G.ui.hideMenu(); updateCover(); cover.classList.remove('gone'); } else if (G.ui.menu) G.ui.showMenu(G.ui.menu);
   });
   addEventListener('blur', () => { if (G.state === 'playing' && !renderer.xr.isPresenting && !G.noLockNeeded) G.pause(); });
@@ -484,6 +489,7 @@ export function createGame(base) {
     else if (!vr) rig.updateMatrixWorld(true);
     if (live) camera.getWorldPosition(G.head);
 
+    try { G.weapons.holsters(s, playing, vr); } catch (e) { G.report('fundas', e); }
     try { hands(s, playing, vr); } catch (e) { G.report('manos', e); }
     try { G.physics.update(rdt, gdt); } catch (e) { G.report('física', e); }
     if (live) G.fx.streaks.clear();
@@ -505,6 +511,7 @@ export function createGame(base) {
     if (!vr) { const k = G.fx.shakeAmt; camera.rotation.z = (Math.random() - 0.5) * k * 0.06; camera.position.x += (Math.random() - 0.5) * k * 0.05; camera.position.y += (Math.random() - 0.5) * k * 0.05; }
     if (G.state === 'dying') { dyingT -= rdt; if (dyingT <= 0) { G.timeScale = 1; G.state = 'over'; playTime = G.rtime - startedAt; G.ui.showMenu(endMenu(false)); } }
     try { G.world.update(G.rtime, rdt, G.head, G.head); } catch (e) { G.report('escenario', e); }
+    try { G.mrMode.update(rdt); } catch (e) { G.report('realidad mixta', e); }
     try { camera.getWorldDirection(_d); _u.set(0, 1, 0).applyQuaternion(camera.getWorldQuaternion(_q)); G.audio.listener(G.head, _d, _u); } catch (e) { G.report('sonido 3D', e); }
     try { G.ui.update(gdt, rdt, s); } catch (e) { G.report('interfaz', e); }
     try { musicTick(rdt); } catch (e) { G.report('música', e); }

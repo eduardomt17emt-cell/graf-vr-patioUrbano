@@ -34,23 +34,24 @@ export class Physics {
 
     /* — suelo, muro invisible alto (contiene objetos) y estáticos del escenario — */
     const ground = new CANNON.Body({ mass: 0, shape: new CANNON.Plane(), material: mg }); ground.quaternion.setFromEuler(-Math.PI / 2, 0, 0); w.addBody(ground);
+    const scenery = this.scenery = [];                                // (en realidad mixta se quitan: solo queda el piso)
     for (let i = 0; i < 60; i++) {
       const a = (i / 60) * TAU, r = CFG.WALL_R - 0.25, b = new CANNON.Body({ mass: 0, material: mx });
       b.addShape(new CANNON.Box(new CANNON.Vec3((TAU * r) / 60 * 0.56, 6, 0.3)));
-      b.position.set(Math.sin(a) * r, 6, -Math.cos(a) * r); b.quaternion.setFromEuler(0, -a, 0); w.addBody(b);
+      b.position.set(Math.sin(a) * r, 6, -Math.cos(a) * r); b.quaternion.setFromEuler(0, -a, 0); w.addBody(b); scenery.push(b);
     }
     for (const c of world.colliders) {
       const b = new CANNON.Body({ mass: 0, material: mx }), h = c.h || 1.0;
       if (c.k === 'c') b.addShape(new CANNON.Cylinder(c.r, c.r, h, 12)), b.position.set(c.x, h / 2, c.z);
       else b.addShape(new CANNON.Box(new CANNON.Vec3(c.hx, h / 2, c.hz))), b.position.set(c.x, h / 2, c.z), b.quaternion.setFromEuler(0, c.rot, 0);
       if (c.dyn) b.type = CANNON.Body.KINEMATIC; c.body = b;
-      w.addBody(b);
+      w.addBody(b); scenery.push(b);
     }
     for (const h of world.hoops) {                                    // tablero y aro con esferas pequeñas
-      const bb = new CANNON.Body({ mass: 0, material: mx }); bb.addShape(new CANNON.Box(new CANNON.Vec3(0.9, 0.52, 0.04))); bb.position.set(0, 3.55, h.bbZ); w.addBody(bb);
+      const bb = new CANNON.Body({ mass: 0, material: mx }); bb.addShape(new CANNON.Box(new CANNON.Vec3(0.9, 0.52, 0.04))); bb.position.set(0, 3.55, h.bbZ); w.addBody(bb); scenery.push(bb);
       const rim = new CANNON.Body({ mass: 0, material: mb });
       for (let i = 0; i < 14; i++) { const a = (i / 14) * TAU; rim.addShape(new CANNON.Sphere(0.035), new CANNON.Vec3(Math.cos(a) * 0.3, 0, Math.sin(a) * 0.3)); }
-      rim.position.set(0, h.y, h.z); w.addBody(rim);
+      rim.position.set(0, h.y, h.z); w.addBody(rim); scenery.push(rim);
     }
 
     /* — props dinámicos (instanciados: una llamada de dibujo por tipo) — */
@@ -137,9 +138,9 @@ export class Physics {
     for (const p of this.props) {
       p.held = null; p.pulled = null; p.dead = false; p.hp = p.kind === 'barrel' ? 40 : 1e9; p.fuse = 0; p.cool = 0; p.scored = 0; p.sndT = 0;
       p.body.type = CANNON.Body.DYNAMIC; p.body.updateMassProperties(); p.body.position.set(p.home[0], p.home[1], p.home[2]); p.body.velocity.setZero(); p.body.angularVelocity.setZero();
-      p.body.quaternion.set(0, 0, 0, 1); p.body.wakeUp(); p.prev.set(p.home[0], p.home[1], p.home[2]);
+      p.body.quaternion.set(0, 0, 0, 1); p.body.wakeUp(); p.prev.set(p.home[0], p.home[1], p.home[2]); p.mrOff = false;
     }
-    this.sync();
+    this.sync(); if (this.G.mr) this.setMR(true);
   }
 
   _onCollide(p, e) {
@@ -208,8 +209,32 @@ export class Physics {
     p.dead = true; p.respawnAt = this.G.time + (p.kind === 'barrel' ? 16 : KINDS[p.kind].use ? R.range(28, 40) : 6);
     this._release(p); p.body.type = CANNON.Body.STATIC; p.body.position.set(0, -60, 0); p.body.velocity.setZero(); p.body.updateMassProperties();
   }
+  // Realidad mixta: quita los obstáculos invisibles del escenario y acerca los objetos a tu alrededor (a 1.5–4.5 m)
+  setMR(on) {
+    const G = this.G;
+    for (const b of this.scenery) { if (on) { if (this.w.bodies.includes(b)) this.w.removeBody(b); } else if (!this.w.bodies.includes(b)) this.w.addBody(b); }
+    for (const c of G.world.colliders) if (c.dyn && c.body) { if (on) { if (this.w.bodies.includes(c.body)) this.w.removeBody(c.body); } else if (!this.w.bodies.includes(c.body)) this.w.addBody(c.body); }
+    // en un cuarto no caben 80 objetos: se quedan 2 pelotas, 2 cajas, 3 barriles y uno de cada objeto útil
+    const KEEP = { ball: 2, crate: 2, barrel: 3, cone: 0, ammo: 1, medkit: 1, battery: 1 }, cnt = {};
+    for (const p of this.props) {
+      if (p.held) continue;
+      if (on) {
+        cnt[p.kind] = (cnt[p.kind] || 0) + 1;
+        if (cnt[p.kind] > KEEP[p.kind]) { this.killProp(p); p.respawnAt = Infinity; p.mrOff = true; continue; }
+      } else if (p.mrOff) { p.mrOff = false; p.dead = false; p.body.type = CANNON.Body.DYNAMIC; p.body.updateMassProperties(); }
+      else if (p.dead) continue;
+      if (on && p.dead) { p.dead = false; p.body.type = CANNON.Body.DYNAMIC; p.body.updateMassProperties(); }
+      const k = Object.values(cnt).reduce((a, v) => a + v, 0), [x, z] = on ? this.mrSpot(k, 10) : [p.home[0], p.home[2]], y = on ? 0.6 : p.home[1];
+      p.body.position.set(x, y, z); p.body.velocity.setZero(); p.body.angularVelocity.setZero(); p.body.quaternion.set(0, 0, 0, 1); p.body.wakeUp(); p.prev.set(x, y, z);
+    }
+    this.sync();
+  }
+  mrSpot(i = Math.random() * 40, n = 40) {
+    const [cx, cz] = CFG.START, a = (i / Math.max(1, n)) * TAU * 3.7 + R.range(-0.2, 0.2), d = 1.5 + ((i * 0.618) % 1) * 3;
+    return [cx + Math.cos(a) * d, cz + Math.sin(a) * d];
+  }
   respawn(p) {
-    const G = this.G, [x, z] = G.world.randomSpot(3, CFG.ARENA_R - 3, 0.8, G.head, 5);
+    const G = this.G, [x, z] = G.mr ? this.mrSpot() : G.world.randomSpot(3, CFG.ARENA_R - 3, 0.8, G.head, 5);
     p.dead = false; p.hp = p.kind === 'barrel' ? 40 : 1e9; p.fuse = 0; p.body.type = CANNON.Body.DYNAMIC; p.body.updateMassProperties();
     p.body.position.set(x, p.kind === 'ball' ? 3 : 2.0, z); p.body.velocity.setZero(); p.body.angularVelocity.set(R.range(-2, 2), R.range(-2, 2), R.range(-2, 2)); p.body.quaternion.setFromEuler(R.range(0, 6), R.range(0, 6), R.range(0, 6)); p.body.wakeUp();
     G.fx.ring(new THREE.Vector3(x, 0.15, z), 0.3, 2.4, [0.35, 0.9, 1], 0.5); G.fx.flare(new THREE.Vector3(x, 1.2, z), 1.4, [0.4, 0.9, 1], 0.25, 0);
