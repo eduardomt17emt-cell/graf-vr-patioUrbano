@@ -4,6 +4,7 @@
 // Modo zurdo: se invierten los papeles de las manos (palanca der = mover, palanca izq = girar, X/Y ↔ A/B).
 import * as THREE from 'three';
 import { clamp } from './util.js';
+import { Touch } from './touch.js';
 
 const DEAD = 0.16;
 // acciones que se pueden reasignar en PC (las flechas, Esc, el ratón, 1–5 y la rueda son fijos)
@@ -18,6 +19,7 @@ export const keyName = (c) => !c ? '—' : KEYN[c] || c.replace(/^Key/, '').repl
 // botones del mando (Xbox / PlayStation)
 const PAD_X = { dash: 'A', vent: 'B', slowmo: 'X', next: 'Y', prev: 'LB', grab: 'LT', fire: 'RT', pause: 'START', sprint: 'L3', ok: 'A', back: 'B' };
 const PAD_PS = { dash: '✕', vent: '○', slowmo: '□', next: '△', prev: 'L1', grab: 'L2', fire: 'R2', pause: 'OPTIONS', sprint: 'L3', ok: '✕', back: '○' };
+const TOUCH_L = { dash: 'ESQUIVAR', vent: 'VENTILAR', slowmo: 'TIEMPO BALA', pulse: 'PULSO', grab: 'AGARRAR', fire: 'DISPARAR', next: 'ARMA', pause: '❚❚', ok: 'TOCA', back: 'VOLVER' };
 const dz = (v, d = 0.18) => (Math.abs(v) < d ? 0 : Math.sign(v) * (Math.abs(v) - d) / (1 - d));
 
 export class Input {
@@ -54,6 +56,7 @@ export class Input {
     addEventListener('keydown', (e) => this._key(e, true)); addEventListener('keyup', (e) => this._key(e, false));
     addEventListener('mousedown', (e) => {                                       // en window (no solo en el canvas) para que ninguna capa de la interfaz se coma el clic
       if (e.target && e.target.closest && e.target.closest('button, a, input, select, textarea, label')) return;
+      if (G.touch) return;                                                       // modo teléfono: los toques los maneja touch.js
       this.lastDevice = 'kb'; this.padActive = false;
       if (e.button === 0) { this.mouse.left = true; if (this.mouse.locked) this.mouse.clickQ = true; } if (e.button === 2) { this.mouse.right = true; if (this.mouse.locked) this.mouse.rclickQ = true; }
       if (G.wantsLock() && !this.mouse.locked) this.lock();
@@ -66,6 +69,7 @@ export class Input {
     document.addEventListener('pointerlockchange', () => { const was = this.mouse.locked; this.mouse.locked = document.pointerLockElement === cv; if (was && !this.mouse.locked) G.onLockLost && G.onLockLost(); });
     addEventListener('blur', () => { this.keys.clear(); this.edgeAcc = {}; this.mouse.left = this.mouse.right = this.mouse.clickQ = this.mouse.rclickQ = false; });
     this.pointer = { x: innerWidth / 2, y: innerHeight / 2 };
+    this.touch = new Touch(G);                                                    // modo teléfono (controles en pantalla)
   }
 
   _blank() {
@@ -73,6 +77,7 @@ export class Input {
       dash: false, vent: false, slowmo: false, pulse: false, pause: false, pick: -1, stickClick: [false, false], weapon: -1, cycle: [0, 0] };
   }
   lock(tries = 0) {                                                         // captura del ratón; si el navegador la rechaza, reintenta
+    if (this.G.touch) return;                                                 // (en el teléfono no hay ratón que capturar)
     const c = this.G.canvas, retry = () => { if (tries < 3) setTimeout(() => { if (this.G.wantsLock() && !this.mouse.locked && !document.pointerLockElement) this.lock(tries + 1); }, 450); };
     try { const r = c.requestPointerLock(); if (r && r.catch) r.catch(retry); } catch (e) { retry(); }
   }
@@ -91,7 +96,7 @@ export class Input {
   /* ───── vibración: controles de VR o mando de consola en PC ───── */
   haptic(i, intensity = 0.5, ms = 40) {                       // i: 0 izquierda, 1 derecha, -1 ambas
     const k = this.G.settings ? this.G.settings.haptics : 1; if (!k) return;
-    if (!this.vr) { this.rumble(intensity * k, ms, i); return; }                     // en PC: el mando de consola vibra
+    if (!this.vr) { this.rumble(intensity * k, ms, i); if (this.G.touch) this.buzz(intensity * k, ms); return; }   // en PC: el mando de consola vibra; en el teléfono, el teléfono
     if (i < 0) { this.haptic(0, intensity, ms); this.haptic(1, intensity, ms); return; }
     intensity = clamp(intensity * k, 0, 1);
     const o = this.map[i === 0 ? 'left' : 'right'], s = o >= 0 ? this.src[o] : null; if (!s || !s.gamepad) return;
@@ -102,6 +107,10 @@ export class Input {
     } catch (e) { /* sin vibración */ }
   }
   hapticBoth(intensity, ms) { this.haptic(-1, intensity, ms); }
+  buzz(v, ms) {                                                               // vibración del teléfono (solo golpes fuertes y sin saturar)
+    if (v < 0.3 || !navigator.vibrate) return; const now = performance.now(); if (now < (this.buzzUntil || 0)) return; this.buzzUntil = now + ms + 90;
+    try { navigator.vibrate(Math.round(clamp(ms, 10, 300))); } catch (e) { /* sin vibración */ }
+  }
   rumble(v, ms, side = -1) {
     if (!this.padActive || this.padIdx < 0 || !navigator.getGamepads) return; const gp = navigator.getGamepads()[this.padIdx], a = gp && gp.vibrationActuator; if (!a || !a.playEffect) return;
     const now = performance.now(); if (now < (this.rumbleUntil || 0) && v <= (this.rumbleV || 0)) return; this.rumbleUntil = now + ms; this.rumbleV = v;   // no corta una vibración más fuerte
@@ -109,6 +118,7 @@ export class Input {
   }
   // texto del botón o tecla de una acción (cambia a los iconos del mando si es lo último que se usó)
   label(action) {
+    if (this.G.touch && this.lastDevice !== 'pad') return TOUCH_L[action] || '';
     if (this.lastDevice === 'pad') return (this.padPS ? PAD_PS : PAD_X)[action] || '';
     const K = this.G.settings.keys || DEFAULT_KEYS; return action === 'fire' ? 'CLIC' : action === 'ok' ? 'ENTER' : action === 'back' ? 'ESC' : keyName(K[action]);
   }
@@ -139,7 +149,7 @@ export class Input {
     s.move.z = (has('down') || K.has('ArrowDown') ? 1 : 0) - (has('up') || K.has('ArrowUp') ? 1 : 0);
     s.sprint = has('sprint') || K.has('ShiftRight');
     this.pollPad(s);
-    const locked = this.mouse.locked || G.noLockNeeded || this.padActive;
+    const locked = this.mouse.locked || G.noLockNeeded || this.padActive || G.touch;
     s.fire[1] = ((this.mouse.left || this.mouse.clickQ) && locked) || s.padFire; s.fire[0] = false; this.mouse.clickQ = false;   // clickQ: un clic muy rápido (baja-sube entre dos cuadros) también cuenta
     s.grab[1] = ((this.mouse.right || this.mouse.rclickQ || has('grab')) && locked) || s.padGrab; s.grab[0] = false; this.mouse.rclickQ = false;
     if (this.pressed(B.dash)) s.dash = true; if (this.pressed(B.vent)) s.vent = true; if (this.pressed(B.slowmo)) s.slowmo = true; if (this.pressed(B.pulse)) s.pulse = true;
@@ -150,6 +160,7 @@ export class Input {
     if (this.pressed(B.mute) && G.audio.toggleMute() && G.voice) G.voice.stop();            // al silenciar también calla la voz
     if (this.pressed(B.fps)) G.toggleFps && G.toggleFps();
     s.lookDX = this.mouse.dx; s.lookDY = this.mouse.dy; this.mouse.dx = this.mouse.dy = 0;
+    this.touch.apply(s);
   }
 
   /* ───── mando de consola en PC (Xbox / PlayStation, mapeo estándar) ───── */

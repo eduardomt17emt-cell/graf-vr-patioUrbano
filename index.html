@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <title>Patio Urbano VR · Asalto Nocturno</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="description" content="Shooter de oleadas en realidad virtual (WebXR) para Meta Quest 3 y PC. Actividad 3.7 de Graficación, Instituto Tecnológico de Pachuca." />
   <meta name="theme-color" content="#050912" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050912'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%2338d4ff' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23ff7a1a'/%3E%3Cpath d='M32 6v12M32 46v12M6 32h12M46 32h12' stroke='%23ff7a1a' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" />
@@ -35,6 +35,7 @@
         <div class="cta">
           <button id="btnPC" class="btn primary" disabled><span>JUGAR EN PC</span><small>teclado y ratón</small></button>
           <button id="btnVR" class="btn vr" disabled><span>ENTRAR EN VR</span><small id="vrNote">Meta Quest 3 · WebXR</small></button>
+          <button id="btnPhone" class="btn phone" disabled><span>JUGAR EN TELÉFONO</span><small>pantalla táctil · horizontal</small></button>
         </div>
         <div class="cta2">
           <button id="btnDemo" class="btn2" title="Arranca directo en una oleada fuerte o contra un jefe">MODO DEMOSTRACIÓN</button>
@@ -76,6 +77,17 @@
             <li><kbd>Palanca der. ↑</kbd><span>PULSO: empújala hacia arriba cuando el medidor esté lleno</span></li>
             <li><kbd>Cuerpo</kbd><span>Camina en tu espacio: al llegar al límite aparece un campo azul</span></li>
             <li><kbd>Zurdo</kbd><span>En Ajustes se invierten las manos; también viñeta, altura y sentado</span></li>
+          </ul>
+        </article>
+        <article class="card wide" id="phoneCard">
+          <h2>Controles · Teléfono <small>pon el teléfono horizontal</small></h2>
+          <ul class="keys cols2">
+            <li><kbd>Pulgar izq.</kbd><span>Aparece una palanca: camina · empújala a fondo para correr</span></li>
+            <li><kbd>Pulgar der.</kbd><span>Arrastra en la mitad derecha para apuntar</span></li>
+            <li><kbd>DISPARAR</kbd><span>Mantenlo para disparar; arrástralo para apuntar al mismo tiempo</span></li>
+            <li><kbd>AGARRAR</kbd><span>Mantén para jalar objetos y suelta para lanzarlos</span></li>
+            <li><kbd>ESQUIVAR</kbd><span>Esquive rápido · <kbd>TIEMPO BALA</kbd> · <kbd>PULSO</kbd> · <kbd>VENTILAR</kbd></span></li>
+            <li><kbd>Barra de armas</kbd><span>Toca un arma abajo para elegirla · <kbd>ARMA ⟳</kbd> la siguiente · <kbd>❚❚</kbd> pausa</span></li>
           </ul>
         </article>
         <article class="card wide">

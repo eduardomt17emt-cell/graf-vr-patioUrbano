@@ -54,7 +54,7 @@ export function createGame(base) {
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (e) { /* sin almacenamiento */ }
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);   // en Windows el ratón no tiene la aceleración del trackpad de Mac: sensibilidad base mayor
   const DEF = { sens: isMac ? 0.0022 : 0.0042, sensY: 0, invertY: false, smoothTurn: true, turnSpeed: 120, snapDeg: 30, volume: 0.9, music: 0.55, sfx: 1, haptics: 1, fps: false,
-    vignette: 'suave', stance: 'pie', heightOff: 0, lefty: false, initials: 'JUG', keys: {}, padSens: 1, musicMode: 'dinamica', voice: true, autoGfx: true, calm: false };
+    vignette: 'suave', stance: 'pie', heightOff: 0, lefty: false, initials: 'JUG', keys: {}, padSens: 1, musicMode: 'dinamica', voice: true, autoGfx: true, calm: false, touchSens: 1, aimAssist: true };
   if (saved.turnPref) saved.smoothTurn = saved.turnPref === 'smooth';                                    // ajustes de versiones anteriores
   // gráficos (no se guardan: siempre abre en ALTA): resolución, sombras, partículas, clima y reflejos
   const GFX_ALTA = { quality: 'alta', res: 1, shadows: 'alta', particles: 'high', weather: true, reflections: true, vrScale: CFG.VR_SCALE };
@@ -95,7 +95,7 @@ export function createGame(base) {
   let pausedAt = 0, dyingT = 0, newRecord = false, startedAt = 0, playTime = 0, lastEntry = null, endCache = null;
 
   /* ───── enlaces que usan los demás módulos ───── */
-  G.wantsLock = () => G.state === 'playing' && !renderer.xr.isPresenting;
+  G.wantsLock = () => G.state === 'playing' && !renderer.xr.isPresenting && !G.touch;
   G.onLockLost = () => { if (G.state === 'playing' && !G.noLockNeeded) G.pause(); };
   G.onControllerChange = () => { if (renderer.xr.isPresenting) { G.weapons.attachVR(); G.ui.vr.attachWrist(); } };
   G.onHoop = (pos) => {
@@ -244,8 +244,10 @@ export function createGame(base) {
     a.push({ label: () => 'Sensibilidad vertical  ' + (S.sensY ? sx(S.sensY) : 'IGUAL'), dec: () => setV(sv() - 0.0004), inc: () => setV(sv() + 0.0004) });
     a.push({ label: () => 'Invertir eje vertical  ' + (S.invertY ? 'SÍ' : 'NO'), onClick: () => { S.invertY = !S.invertY; saveSettings(); } });
     a.push({ label: () => 'Mando: sensibilidad  ' + S.padSens.toFixed(1) + '×', dec: () => { S.padSens = clamp(Math.round((S.padSens - 0.1) * 10) / 10, 0.4, 2.5); saveSettings(); }, inc: () => { S.padSens = clamp(Math.round((S.padSens + 0.1) * 10) / 10, 0.4, 2.5); saveSettings(); } });
+    a.push({ label: () => 'Teléfono: sensibilidad  ' + (S.touchSens || 1).toFixed(1) + '×', dec: () => { S.touchSens = clamp(Math.round(((S.touchSens || 1) - 0.1) * 10) / 10, 0.3, 3); saveSettings(); }, inc: () => { S.touchSens = clamp(Math.round(((S.touchSens || 1) + 0.1) * 10) / 10, 0.3, 3); saveSettings(); } });
+    a.push({ label: () => 'Teléfono: ayuda de puntería  ' + (S.aimAssist !== false ? 'SÍ' : 'NO'), onClick: () => { S.aimAssist = S.aimAssist === false; saveSettings(); } });
     a.push({ label: 'CAMBIAR TECLAS…', onClick: () => G.ui.push(keysMenu()) });
-    a.push({ label: 'RESTAURAR TODO', onClick: () => { Object.assign(S, { sens: DEF.sens, sensY: 0, invertY: false, padSens: 1, keys: { ...DEFAULT_KEYS } }); saveSettings(); G.ui.toast('CONTROLES DE FÁBRICA', 1.3); } }, back);
+    a.push({ label: 'RESTAURAR TODO', onClick: () => { Object.assign(S, { sens: DEF.sens, sensY: 0, invertY: false, padSens: 1, touchSens: 1, keys: { ...DEFAULT_KEYS } }); saveSettings(); G.ui.toast('CONTROLES DE FÁBRICA', 1.3); } }, back);
     return { title: 'CONTROLES', grid: true, items: a, foot: 'Esc para volver',
       lines: [{ t: 'Mando de Xbox o PlayStation: palanca izq. moverte · palanca der. apuntar · RT/R2 disparar · LT/L2 agarrar · A/✕ esquivar · B/○ ventilar · X/□ tiempo bala · R3 pulso · Y/△ o RB/R1 arma siguiente · LB/L1 anterior · L3 correr · START pausa. En los menús: cruceta, A elige, B regresa.', cls: 'small' }] };
   }
@@ -394,15 +396,25 @@ export function createGame(base) {
     if ($('btnAch')) $('btnAch').onclick = () => openFromCover(wrap(achievementsMenu()));
     if ($('btnTop')) $('btnTop').onclick = () => openFromCover(wrap(topMenu()));
     if ($('btnSet')) $('btnSet').onclick = () => openFromCover(wrap(settingsMenu()));
-    if ($('btnTut')) $('btnTut').onclick = () => { if (!$('btnPC').disabled) G.startPC({ tutorial: true }); };
-    if ($('btnRush')) $('btnRush').onclick = () => { if (!$('btnPC').disabled) G.startPC({ rush: true }); };
+    const start = (o) => (G.isPhone ? G.startPhone(o) : G.startPC(o));             // en un teléfono, el tutorial y los jefes seguidos arrancan en modo teléfono
+    if ($('btnTut')) $('btnTut').onclick = () => { if (!$('btnPC').disabled) start({ tutorial: true }); };
+    if ($('btnRush')) $('btnRush').onclick = () => { if (!$('btnPC').disabled) start({ rush: true }); };
     const ini = $('iniIn'); if (ini) { ini.value = G.settings.initials; ini.oninput = () => { ini.value = cleanIni(ini.value); if (ini.value) { G.settings.initials = ini.value; saveSettings(); } }; }
   };
 
   /* ───── arranque PC / VR ───── */
-  G.startPC = async (o) => { G.audio.init(); document.body.classList.remove('covermenu'); cover.classList.add('gone'); G.newGame(o); };
+  const setTouch = (on) => { G.touch = !!on; G.input.touch.enable(on); };
+  G.startPC = async (o) => { setTouch(false); G.audio.init(); document.body.classList.remove('covermenu'); cover.classList.add('gone'); G.newGame(o); };
+  /* ───── modo teléfono: controles táctiles, pantalla completa horizontal y gráficos ligeros ───── */
+  G.startPhone = async (o) => {
+    setTouch(true); G.audio.init(); document.body.classList.remove('covermenu');
+    try { const de = document.documentElement, fs = de.requestFullscreen || de.webkitRequestFullscreen; if (fs && !document.fullscreenElement) await Promise.resolve(fs.call(de, { navigationUI: 'hide' })).catch(() => {}); } catch (e) { /* opcional */ }
+    try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* opcional (iPhone no lo permite) */ }
+    if (!G.phoneGfx && G.settings.quality === 'alta') { G.phoneGfx = true; G.setQuality('baja'); Object.assign(G.settings, { quality: 'personal', weather: true, shadows: G.isPhone ? 'no' : 'media' }); G.applyGfx(); }   // un teléfono no aguanta la calidad ALTA (se puede subir en Ajustes)
+    cover.classList.add('gone'); G.newGame(o);
+  };
   G.startVR = async () => {
-    const note = document.getElementById('vrNote');
+    setTouch(false); const note = document.getElementById('vrNote');
     try {
       const sp = navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'] });
       G.audio.init(); renderer.xr.setReferenceSpaceType('local-floor'); G.vrScaleNow = +(params.get('vrscale') || G.settings.vrScale || CFG.VR_SCALE); renderer.xr.setFramebufferScaleFactor(G.vrScaleNow);
@@ -461,6 +473,7 @@ export function createGame(base) {
     }
     if (s.nav || s.navOk || s.navBack) G.ui.padNav(s);                                              // mando de consola en menús y portada
     if (G.ui.menuOpen) G.ui.handleInput(s);
+    if (G.touch) G.input.touch.update();
     // VR: si soltaste los controles (o el visor cambió a tus manos) durante la partida, pausa y avisa
     if (vr && playing) { if (!G.input.controllersHeld()) { G.noCtrlT = (G.noCtrlT || 0) + rdt; if (G.noCtrlT > 0.5) { G.pause('hands'); G.ui.toast('TOMA LOS CONTROLES', 2.4, 'Pausa: el juego se maneja con los controles del Quest'); G.input.hapticBoth(0.5, 80); } } else G.noCtrlT = 0; }
     else if (G.state === 'paused' && G.pauseWhy === 'hands' && G.ui.menu && G.input.controllersHeld() !== G._ctrlWas) { G._ctrlWas = G.input.controllersHeld(); G.ui.refresh(); }

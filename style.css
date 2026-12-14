@@ -245,3 +245,53 @@ body.covermenu #menu { z-index: 50; }
   #hudBR { display: none; } #radar { top: auto; bottom: 120px; right: 12px; width: 96px; height: 96px; }
   .btn { width: 100%; }
 }
+
+/* ───── Modo teléfono ───── */
+.btn.phone { background: linear-gradient(135deg, #b6ff9e, #2fcf7a); box-shadow: 0 8px 30px rgba(40, 200, 110, .35), inset 0 1px 0 rgba(255, 255, 255, .55); }
+body.isphone .cta .btn.phone { order: -1; }                       /* en un teléfono, su botón va primero */
+.keys.cols2 { grid-template-columns: 1fr 1fr; }
+#touch { position: fixed; inset: 0; z-index: 20; display: none; pointer-events: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#touch.show { display: block; }
+#touch .tzone, #touch .tbtn { pointer-events: auto; }
+#touch .tzone { position: absolute; top: 0; bottom: 46px; touch-action: none; }   /* (abajo queda libre la barra de armas, que se toca) */
+#tLeft { left: 0; width: 45%; } #tRight { right: 0; width: 55%; }
+#tStick { position: absolute; width: 132px; height: 132px; margin: -66px 0 0 -66px; border-radius: 50%; border: 2px solid rgba(140, 210, 255, .45); background: rgba(10, 30, 60, .25); display: none; pointer-events: none; }
+#tStick.on { display: block; } #tStick.run { border-color: rgba(255, 190, 90, .8); }
+#tStick i { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; border-radius: 50%; transform: translate(-50%, -50%); background: rgba(160, 225, 255, .55); box-shadow: 0 0 18px rgba(56, 212, 255, .5); }
+.tbtn { position: absolute; appearance: none; border: 2px solid rgba(150, 215, 255, .45); border-radius: 50%; background: rgba(8, 20, 44, .42); color: #e6f3ff; font: 800 10px/1.1 "Segoe UI", system-ui, sans-serif; letter-spacing: .06em; padding: 0; touch-action: none; display: flex; align-items: center; justify-content: center; text-align: center; -webkit-tap-highlight-color: transparent; }
+.tbtn.down { background: rgba(56, 160, 255, .55); border-color: #9fe8ff; transform: scale(.94); }
+.tb-fire { right: calc(26px + env(safe-area-inset-right)); bottom: 34px; width: 96px; height: 96px; font-size: 12px; border-color: rgba(255, 160, 80, .75); background: rgba(70, 25, 6, .45); }
+.tb-fire.down { background: rgba(255, 120, 30, .6); border-color: #ffd27a; }
+.tb-grab { right: calc(138px + env(safe-area-inset-right)); bottom: 26px; width: 64px; height: 64px; }
+.tb-dash { right: calc(118px + env(safe-area-inset-right)); bottom: 102px; width: 60px; height: 60px; }
+.tb-slow { right: calc(56px + env(safe-area-inset-right)); bottom: 142px; width: 56px; height: 56px; font-size: 9px; }
+.tb-pulse { right: calc(176px + env(safe-area-inset-right)); bottom: 138px; width: 52px; height: 52px; border-color: rgba(120, 230, 255, .6); }
+.tb-vent { right: calc(206px + env(safe-area-inset-right)); bottom: 66px; width: 52px; height: 52px; font-size: 9px; }
+.tb-next { right: calc(10px + env(safe-area-inset-right)); bottom: 206px; width: 54px; height: 54px; font-size: 9px; }
+.tb-pause { left: 50%; top: 10px; transform: translateX(-50%); width: 44px; height: 44px; border-radius: 12px; font-size: 14px; }
+.tb-pause.down { transform: translateX(-50%) scale(.94); }
+#tRotate { position: fixed; inset: 0; z-index: 60; display: none; flex-direction: column; gap: 14px; align-items: center; justify-content: center; background: rgba(2, 5, 12, .92); color: #dbe9ff; font: 700 18px/1.4 "Segoe UI", system-ui, sans-serif; text-align: center; padding: 24px; }
+#tRotate b { font-size: 64px; color: #8fe9ff; animation: trot 1.6s ease-in-out infinite; }
+@keyframes trot { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+body.touchmode.tportrait #tRotate { display: flex; }
+body.touchmode.covermenu #tRotate, body.touchmode #cover:not(.gone) ~ #tRotate { display: none; }
+/* HUD más compacto en el teléfono: lo de abajo a la derecha sube para dejar sitio a los botones */
+body.touchmode #hudTop { top: 8px; left: calc(12px + env(safe-area-inset-left)); right: calc(12px + env(safe-area-inset-right)); }
+body.touchmode #hudWave b { font-size: 30px; } body.touchmode #hudScore b { font-size: 26px; }
+body.touchmode #hudBL { left: calc(12px + env(safe-area-inset-left)); top: 74px; bottom: auto; width: 190px; gap: 6px; transform: scale(.85); transform-origin: top left; }
+body.touchmode #hudBL kbd, body.touchmode #hudBR kbd { display: none; }
+body.touchmode #hudBR { display: flex; right: calc(12px + env(safe-area-inset-right)); top: 74px; bottom: auto; width: 170px; gap: 5px; transform: scale(.8); transform-origin: top right; }
+body.touchmode #hudBR .mini { display: none; }
+body.touchmode #radar { top: auto; right: auto; left: calc(12px + env(safe-area-inset-left)); bottom: 12px; width: 84px; height: 84px; opacity: .8; }
+body.touchmode #wbar { bottom: 6px; pointer-events: auto; gap: 4px; touch-action: none; }
+body.touchmode #hud { touch-action: none; }
+body.touchmode #wbar div { min-width: 56px; padding: 6px 6px 5px; font-size: 10px; }
+body.touchmode #wbar div kbd { display: none; }
+body.touchmode #hint { bottom: 24%; font-size: 13px; max-width: 60vw; }
+body.touchmode #toast b { font-size: clamp(22px, 5vw, 40px); }
+body.touchmode #toast small { font-size: 13px; }
+body.touchmode #bossBar { top: 54px; transform: translateX(-50%) scale(.8); transform-origin: top center; }
+body.touchmode .mpanel { padding: 16px 16px 14px; max-height: 96vh; }
+body.touchmode .mbtn { padding: 12px 14px; }
+@media (max-height: 520px) { .mpanel h2 { font-size: 24px; } #mLines p { font-size: 14px; margin: 4px 0; } }
+@media (max-width: 860px) { .keys.cols2 { grid-template-columns: 1fr; } }

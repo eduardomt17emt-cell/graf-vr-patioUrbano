@@ -102,6 +102,20 @@ Las teclas se pueden **reasignar** en *Ajustes › Controles y mando › Cambiar
 
 El mando vibra y los íconos en pantalla cambian a los del mando cuando se usa.
 
+**Teléfono (pantalla táctil)** · botón *JUGAR EN TELÉFONO* en la portada (en un teléfono aparece primero). Se juega con el teléfono horizontal; el juego pide pantalla completa.
+
+| Control | Acción |
+|---|---|
+| Pulgar izquierdo (mitad izquierda) | Aparece una palanca: caminar · a fondo: correr |
+| Pulgar derecho (mitad derecha) | Arrastrar para apuntar |
+| DISPARAR | Mantener para disparar; arrastrarlo también apunta (con ayuda de puntería suave) |
+| AGARRAR | Mantener para jalar un objeto, soltar para lanzarlo |
+| ESQUIVAR · TIEMPO BALA · PULSO · VENTILAR | Igual que en PC |
+| Barra de armas (abajo) · ARMA ⟳ | Tocar un arma para elegirla · arma siguiente |
+| ❚❚ (arriba) | Pausa · los menús se usan tocando los botones |
+
+En *Ajustes › Controles* se cambia la sensibilidad táctil y se apaga la ayuda de puntería. El teléfono vibra con los golpes fuertes.
+
 ## Cómo ejecutarlo
 
 Es una página estática: **no necesita instalar nada** (Three.js y cannon-es vienen en `assets/libs`).
@@ -195,6 +209,11 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 - **Un fallo ya no congela la partida:** cada parte del juego (enemigos, balas, oleadas, efectos, sonidos, interfaz) está protegida; si una falla, se ignora solo esa parte (un enemigo con error se retira, un sonido con error no suena) y se avisa en la consola.
 - **Más rápido en el Quest 3:** los murales y carteles se juntan en una sola textura, los autos son una sola malla (siguen explotando uno por uno) y los arcos y anillos de las puertas se dibujan de una vez. El escenario vacío baja de 85 a 57 llamadas de dibujo en el patio, de 67 a 54 en la azotea y de 84 a 57 en el estacionamiento.
 - Si el navegador no tiene gráficos 3D (WebGL), la portada ahora lo dice en vez de quedarse en *Cargando… 2%*.
+
+### Modo teléfono
+- Nuevo botón **JUGAR EN TELÉFONO** junto a PC y VR, con controles táctiles (palanca virtual, arrastrar para apuntar, botones de disparo, agarre, esquive, tiempo bala, pulso, ventilar y armas) y una tarjeta con los controles en la portada.
+- Pantalla completa y horizontal (si el teléfono está vertical, un aviso pide girarlo), HUD compacto que deja sitio a los botones y ayuda de puntería suave mientras disparas.
+- Más ligero en el teléfono: resolución máxima 1.75×, sin antialiasing, piso de 2048 px y calidad baja al empezar (sin sombras; se puede subir en *Ajustes › Gráficos*). El ajuste automático sigue bajando la calidad si el teléfono no alcanza.
 
 ## Novedades (versión 4.2)
 

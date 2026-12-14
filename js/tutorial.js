@@ -19,14 +19,14 @@ export class Tutorial {
     this.G = G; this.on = false; this.i = -1; this.targets = []; this.group = new THREE.Group(); this.group.name = 'tutorial'; G.scene.add(this.group);
     this.boardMat = null; this.postMat = new THREE.MeshStandardMaterial({ color: 0x2a3140, roughness: 0.6, metalness: 0.6 });
     const vrB = () => (G.settings.lefty ? { dash: 'X', slowmo: 'Y', vent: 'A', pause: 'B' } : { dash: 'A', slowmo: 'B', vent: 'X', pause: 'Y' });
-    const vr = () => G.renderer.xr.isPresenting, pad = () => !vr() && G.input.lastDevice === 'pad';
-    const btn = (a) => (vr() ? 'el botón ' + vrB()[a] : pad() ? G.input.label(a) : 'la tecla ' + G.input.label(a));
+    const vr = () => G.renderer.xr.isPresenting, pad = () => !vr() && G.input.lastDevice === 'pad', tch = () => !vr() && !pad() && G.touch;
+    const btn = (a) => (vr() ? 'el botón ' + vrB()[a] : pad() ? G.input.label(a) : tch() ? 'el botón ' + G.input.label(a) : 'la tecla ' + G.input.label(a));
     this.STEPS = [
-      { id: 'move', title: 'MUÉVETE', text: () => (vr() ? 'Camina con la palanca ' + (G.settings.lefty ? 'derecha' : 'izquierda') + ' (o con tu cuerpo)' : pad() ? 'Camina con la palanca izquierda' : 'Camina con ' + ['up', 'left', 'down', 'right'].map((k) => G.input.label(k)).join(' ') + ' y mira con el ratón'),
+      { id: 'move', title: 'MUÉVETE', text: () => (vr() ? 'Camina con la palanca ' + (G.settings.lefty ? 'derecha' : 'izquierda') + ' (o con tu cuerpo)' : pad() ? 'Camina con la palanca izquierda' : tch() ? 'Camina con el pulgar izquierdo (aparece una palanca) y apunta arrastrando el derecho' : 'Camina con ' + ['up', 'left', 'down', 'right'].map((k) => G.input.label(k)).join(' ') + ' y mira con el ratón'),
         enter: () => { this.p0 = G.head.clone(); }, check: () => Math.hypot(G.head.x - this.p0.x, G.head.z - this.p0.z) > 2.5 },   // la cabeza: cuenta también caminar en VR
-      { id: 'shoot', title: 'DISPARA', text: () => 'Derriba los 3 blancos' + (vr() ? ' con el gatillo de cada mano' : pad() ? ' con ' + G.input.label('fire') : ' con clic izquierdo') + ' (' + this.broken + '/3)',
+      { id: 'shoot', title: 'DISPARA', text: () => 'Derriba los 3 blancos' + (vr() ? ' con el gatillo de cada mano' : pad() ? ' con ' + G.input.label('fire') : tch() ? ' con el botón DISPARAR (arrástralo para apuntar)' : ' con clic izquierdo') + ' (' + this.broken + '/3)',
         enter: () => this.spawnTargets(), check: () => this.broken >= 3 },
-      { id: 'grab', title: 'AGARRA Y LANZA', text: () => (vr() ? 'Apunta a la caja, mantén el grip para jalarla y suéltalo moviendo la mano para lanzarla' : pad() ? 'Mira la caja, mantén ' + G.input.label('grab') + ' para agarrarla y suéltalo para lanzarla' : 'Mira la caja, mantén clic derecho (o ' + G.input.label('grab') + ') para agarrarla y suelta para lanzarla'),
+      { id: 'grab', title: 'AGARRA Y LANZA', text: () => (vr() ? 'Apunta a la caja, mantén el grip para jalarla y suéltalo moviendo la mano para lanzarla' : pad() ? 'Mira la caja, mantén ' + G.input.label('grab') + ' para agarrarla y suéltalo para lanzarla' : tch() ? 'Mira la caja, mantén AGARRAR para jalarla y suéltalo para lanzarla' : 'Mira la caja, mantén clic derecho (o ' + G.input.label('grab') + ') para agarrarla y suelta para lanzarla'),
         enter: () => { this.t0 = G.physics.throws || 0; this.placeCrate(); }, check: () => (G.physics.throws || 0) > this.t0 },
       { id: 'dash', title: 'ESQUIVA', text: () => 'Haz un esquive rápido con ' + btn('dash') + ': por un instante no te hacen daño', check: () => G.player.dashT > 0 },
       { id: 'slow', title: 'TIEMPO BALA', text: () => 'Activa el tiempo bala con ' + btn('slowmo') + ' (vuelve a pulsarlo para quitarlo)', check: () => G.player.slow },
