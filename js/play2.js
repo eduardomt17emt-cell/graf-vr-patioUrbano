@@ -317,14 +317,14 @@ export class Play2 {
     const G = this.G; G.ui.hideMenu(); if (!G.beginRun) { G.ui.toast('GALERÍA NO DISPONIBLE', 1.5); return; }
     G.beginRun({ demo: true }); G.waves.reset(); G.enemies.clearAll(); G.weapons.unlockUpTo(20);
     let best = 0; try { best = +localStorage.getItem(GKEY) || 0; } catch (e) { /* */ }
-    G.gallery = { t: 60, score: 0, combo: 0, hits: 0, crits: 0, miss: 0, spawn: 0, best, shots0: G.player.stats.shots, hit: (e) => this.galleryHit(e), miss: () => this.galleryMiss() };
+    G.gallery = { t: 60, score: 0, combo: 0, hits: 0, crits: 0, lost: 0, spawn: 0, best, shots0: G.player.stats.shots, hit: (e) => this.galleryHit(e), miss: () => this.galleryMiss() };
     G.ui.toast('GALERÍA DE TIRO', 2.6, '60 segundos · el centro de la diana vale más · no dejes escapar blancos'); G.voice && G.voice.say('Galería de tiro. Sesenta segundos', {});
   }
   galleryHit(e) {
     const G = this.G, g = G.gallery; if (!g) return; const d = e.group.position.distanceTo(G.head), pts = Math.round((100 + (e.crit ? 150 : 0) + d * 6) * (1 + Math.min(1, g.combo * 0.1)));
     g.score += pts; g.combo++; g.hits++; if (e.crit) g.crits++; G.fx.popup('+' + pts + (e.crit ? ' ¡CENTRO!' : ''), _w.copy(e.group.position).add(_v.set(0, 2.1, 0)), e.crit ? '#ffe36a' : '#9ff', 1); G.audio.play('pickup', { vol: 0.5, pitch: 1 + Math.min(0.8, g.combo * 0.05) });
   }
-  galleryMiss() { const g = this.G.gallery; if (!g) return; g.miss++; if (g.combo >= 3) this.G.ui.toast('COMBO PERDIDO', 0.6); g.combo = 0; }
+  galleryMiss() { const g = this.G.gallery; if (!g) return; g.lost++; if (g.combo >= 3) this.G.ui.toast('COMBO PERDIDO', 0.6); g.combo = 0; }
   galleryTick(dt) {
     const G = this.G, g = G.gallery, E = G.enemies; g.t -= dt; g.spawn -= dt;
     const alive = E.list.filter((e) => !e.dead && e.type === 'target').length, k = 1 - g.t / 60;
@@ -343,7 +343,7 @@ export class Play2 {
     for (const e of [...G.enemies.list]) if (e.type === 'target') { e.expired = true; G.enemies.vanish(e); }
     const rec = g.score > g.best; if (rec) try { localStorage.setItem(GKEY, String(g.score)); } catch (e) { /* */ }
     G.state = 'over'; G.input.unlock && G.input.unlock(); G.audio.play(rec ? 'boss' : 'equip', { vol: 0.8 }); if (rec && G.gfx) G.gfx.fireworks(6);
-    G.ui.showMenu({ title: 'GALERÍA DE TIRO', lines: [{ t: fmt(g.score) + ' PUNTOS' + (rec ? ' · ¡NUEVO RÉCORD!' : ''), cls: 'big' }, g.hits + ' blancos · ' + g.crits + ' al centro · ' + g.miss + ' escaparon · puntería ' + acc + '%', 'Récord: ' + fmt(Math.max(g.best, g.score))],
+    G.ui.showMenu({ title: 'GALERÍA DE TIRO', lines: [{ t: fmt(g.score) + ' PUNTOS' + (rec ? ' · ¡NUEVO RÉCORD!' : ''), cls: 'big' }, g.hits + ' blancos · ' + g.crits + ' al centro · ' + g.lost + ' escaparon · puntería ' + acc + '%', 'Récord: ' + fmt(Math.max(g.best, g.score))],
       items: [{ label: 'OTRA VEZ', primary: true, onClick: () => this.startGallery() }, { label: 'MENÚ PRINCIPAL', onClick: () => G.toMenu() }], primary: () => this.startGallery() });
   }
 
