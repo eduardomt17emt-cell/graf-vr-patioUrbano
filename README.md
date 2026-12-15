@@ -16,7 +16,7 @@ Docente: M.T.I. Luis Alejandro Santana Valadez.
 
 La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges una de **5 arenas** (Patio, Azotea, Estacionamiento, Tianguis nocturno o Patio ferroviario) y con **un arma en cada mano** debes sobrevivir a **20 oleadas**: usa el entorno (agarra y lanza pelotas, cajas y barriles explosivos, revienta autos y vidrios), esquiva, ralentiza el tiempo, suelta el **PULSO** y derrota a **4 mini jefes** y **8 jefes distintos**. Las armas nuevas se desbloquean por oleada y se mejoran en el **taller**. Al ganar puedes seguir en **modo infinito**; también hay un modo **JEFES SEGUIDOS** contra el reloj.
 
-> **Versión 4.7.2.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 4.7](#novedades-versión-47), [Novedades 4.6](#novedades-versión-46), [Novedades 4.5](#novedades-versión-45), [Novedades 4.4](#novedades-versión-44), [Novedades 4.3](#novedades-versión-43), [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
+> **Versión 4.7.3.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 4.7](#novedades-versión-47), [Novedades 4.6](#novedades-versión-46), [Novedades 4.5](#novedades-versión-45), [Novedades 4.4](#novedades-versión-44), [Novedades 4.3](#novedades-versión-43), [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
 
 - **12 tipos de enemigos** que van apareciendo conforme avanzan las oleadas:
 
@@ -217,6 +217,10 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 - **Fantasma de tu mejor partida**: el juego guarda por dónde te moviste en tu mejor partida de cada arena (normal y modo jefes) y en la siguiente la ves como una silueta azul translúcida con la etiqueta *TU MEJOR*. Al empezar cada oleada te dice cuántos puntos llevaba el fantasma en ese momento y te avisa cuando lo superas. Se apaga en *Ajustes → Fantasma de tu mejor partida*; no aparece en la demostración, en realidad mixta ni al continuar desde una oleada.
 - **Quinta arena: Patio ferroviario** (ver [Arenas](#arenas)). También se arregló el texto de la misión diaria de arena, que en el Tianguis decía "el Estacionamiento".
 - En VR, los menús con muchos botones (como el de fin de partida) ahora hacen los botones más bajos para que todos quepan en el panel.
+
+### Arreglos 4.7.3
+- **Calidad fija en ALTA:** en PC, VR y teléfono el juego empieza en calidad alta y ya no la baja por su cuenta (no vuelve a salir *CALIDAD AJUSTADA*). El *ajuste automático* de *Ajustes › Gráficos* viene apagado cada vez que abres el juego; la calidad solo cambia si tú la bajas o lo activas. El teléfono ya no arranca en calidad baja y usa suavizado de bordes y resolución 2× como la PC (con `?q=baja` o `?aa=0` se puede aligerar).
+- **Barra de armas del teléfono:** ahora va en dos filas entre el radar y los botones de la derecha, así *AGARRAR*, *VENTILAR* y los demás botones ya no tapan ninguna arma.
 
 ## Novedades (versión 4.6)
 

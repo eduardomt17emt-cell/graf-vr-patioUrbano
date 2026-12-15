@@ -285,9 +285,12 @@ body.touchmode #hudBL kbd, body.touchmode #hudBR kbd { display: none; }
 body.touchmode #hudBR { display: flex; right: calc(12px + env(safe-area-inset-right)); top: 74px; bottom: auto; width: 170px; gap: 5px; transform: scale(.8); transform-origin: top right; }
 body.touchmode #hudBR .mini { display: none; }
 body.touchmode #radar { top: auto; right: auto; left: calc(12px + env(safe-area-inset-left)); bottom: 12px; width: 84px; height: 84px; opacity: .8; }
-body.touchmode #wbar { bottom: 6px; pointer-events: auto; gap: 4px; touch-action: none; }
+/* barra de armas del teléfono: en dos filas, en el hueco entre el radar (izquierda) y los botones (derecha), así ningún botón la tapa */
+body.touchmode #wbar { bottom: 6px; left: calc(104px + env(safe-area-inset-left)); right: calc(266px + env(safe-area-inset-right)); transform: none; display: grid; grid-template-columns: repeat(5, minmax(0, 84px)); justify-content: center; gap: 3px; pointer-events: auto; touch-action: none; }
+body.touchmode #touch .tzone { bottom: 76px; }   /* deja libre la franja de la barra de armas (dos filas) para tocarla */
 body.touchmode #hud { touch-action: none; }
-body.touchmode #wbar div { min-width: 56px; padding: 6px 6px 5px; font-size: 10px; }
+body.touchmode #wbar div { min-width: 0; padding: 4px 2px 3px; font-size: 9px; letter-spacing: .02em; white-space: nowrap; overflow: hidden; }
+body.touchmode #wbar div small { font-size: 9px; letter-spacing: 0; }
 body.touchmode #wbar div kbd { display: none; }
 body.touchmode #hint { bottom: 24%; font-size: 13px; max-width: 60vw; }
 body.touchmode #toast b { font-size: clamp(22px, 5vw, 40px); }
