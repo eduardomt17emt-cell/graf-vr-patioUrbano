@@ -129,7 +129,7 @@ export class Input {
   near(p, scale = 1) { const d = this.G.head.distanceTo(p), R = 9 + 5 * Math.min(scale, 2); if (d < R) this.hapticBoth(clamp((1 - d / R) * (0.35 + 0.35 * Math.min(scale, 1.5)), 0, 1), 60 + 50 * Math.min(scale, 2)); }
   releaseGrab() { /* (el sistema de agarre pide soltar; el estado lo manda el botón) */ }
   // VR: ¿hay al menos un control (no mano) conectado? Si el jugador soltó los controles y el visor cambió a seguimiento de manos, no.
-  controllersHeld() { return this.src.some((s) => s && !s.hand && s.gamepad); }
+  controllersHeld() { if (this.G.arPhone) return true; return this.src.some((s) => s && !s.hand && s.gamepad); }
   usingHands() { return this.src.some((s) => s && s.hand); }
 
   /* ───── lectura por cuadro ───── */
