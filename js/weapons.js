@@ -145,7 +145,7 @@ export class Weapons {
     this.unlocked.add(id); this.ammo[id] = Math.min(W.ammoMax || 0, (this.ammo[id] || 0) + (W.ammoStart || 0)); this.autoHolster(id);
     if (!quiet) {
       G.ui.toast('NUEVA ARMA', 2.4, W.name); G.audio.play('equip', { vol: 1 }); if (G.voice && !mute) G.voice.say('Nueva arma: ' + W.name.toLowerCase()); G.input.pattern(-1, [[0.5, 60, 0], [0.8, 90, 140]]);
-      const vr = G.renderer.xr.isPresenting; G.ui.hint(W.name + ': ' + W.desc + (vr ? ' · Clic en la palanca o toca la muñeca para cambiar' : G.touch ? ' · Tócala en la barra de abajo' : ' · Tecla ' + (WIDS.indexOf(id) + 1) + ' o rueda del ratón'), 7);
+      const vr = G.renderer.xr.isPresenting; G.ui.hint(W.name + ': ' + W.desc + (vr ? ' · Clic en la palanca o toca la muñeca para cambiar' : G.touch ? ' · Tócala en la barra de abajo' : ' · Tecla ' + ((WIDS.indexOf(id) + 1) % 10) + ' o rueda del ratón'), 7);
       this.w.forEach((w) => { if (!vr || w.i === (G.settings.lefty ? 0 : 1)) this.setWeapon(w, id); });
     }
     if (this.unlocked.size === WEAPONS.length) G.progress.onUnlockAll();
@@ -287,7 +287,7 @@ export class Weapons {
   aim(i, o, d) {
     const G = this.G, vr = G.renderer.xr.isPresenting, w = this.w[i];
     w.muzzle.getWorldPosition(_m);
-    if (vr) { const H = G.input.hands[i]; o.copy(_m); d.copy(H.dir); }
+    if (vr) { const H = G.input.hands[i]; o.copy(_m); d.copy(G.twoHandDir && G.twoHandI === i ? G.twoHandDir : H.dir); }   // rifle a dos manos: apunta de una mano a la otra
     else { G.camera.getWorldPosition(o); G.camera.getWorldDirection(d); }   // PC: dispara desde la cámara hacia el centro de la mira (precisión de FPS); el trazador sale del arma
     return _m;
   }
@@ -308,6 +308,7 @@ export class Weapons {
     if (id === 'launcher') return this.launcher(w, S);
     if (id === 'ray') return this.rayShot(w, S);
     if (id === 'disc') return this.discShot(w, S);
+    if (id === 'sniper') return this.sniperShot(w, S);
     if (id === 'flamer') return this.flamer(w, S);
     if (id === 'sword') { if (G.renderer.xr.isPresenting) { w.cd = 0; return false; } return this.swordSwing(w, S); }
     if (id === 'bow') { w.cd = 0; if (pressed && G.renderer.xr.isPresenting && !this._bowHint) { this._bowHint = 1; G.ui.hint('ARCO: acerca la otra mano a la cuerda, aprieta su gatillo y jala hacia atrás. Suelta para disparar.', 6); } return false; }
@@ -532,6 +533,15 @@ export class Weapons {
     const muz = this.aim(i, _o, _d).clone(); this.spread(_d, W.spread + (w.heat / 100) * 0.004);
     G.audio.play('rifle', { pos: muz, vol: 0.8, pitch: 1 + 0.05 * w.burst }); G.input.haptic(i, 0.45, 22); this.muzzleFx(muz, W.color, 0.3);
     G.bolts.fire(_o, _d, muz, W.color, i, 1, { wid: 'rifle', speed: S.speed, range: S.range, pierce: S.pierce, dmg: S.dmg });
+  }
+  // 66 · RIFLE DE PRECISIÓN: un tiro lento, sin dispersión, que atraviesa a varios (con la mira, aún más preciso)
+  sniperShot(w, S) {
+    const G = this.G, i = w.i, W = WBY.sniper; if (this.ammo.sniper <= 0) { G.audio.play('lock'); return false; }
+    this.ammo.sniper--; this.heatUp(w, W.heat); w.recoil = 1.6; w.glow = 1; G.player.stats.shots++; G.stats.shot('sniper');
+    const muz = this.aim(i, _o, _d).clone(); if (!G.zoomFov && !G.renderer.xr.isPresenting) this.spread(_d, 0.004);
+    G.audio.play('shootBig', { pos: muz, vol: 1, pitch: 0.55 }); G.input.haptic(i, 0.9, 60); this.muzzleFx(muz, W.color, 0.7); if (G.fx.shakeAmt !== undefined && !G.renderer.xr.isPresenting) G.fx.shakeAmt = Math.max(G.fx.shakeAmt, 0.05);
+    G.bolts.fire(_o, _d, muz, W.color, i, 1, { wid: 'sniper', speed: S.speed, range: S.range, pierce: S.pierce + 2, dmg: S.dmg, big: true, boom: S.sp ? 0.9 + 0.35 * S.sp : 0, boomDmg: 20 + 12 * S.sp, noAssist: !!G.zoomFov });
+    return true;
   }
   launcher(w, S) {
     const G = this.G, i = w.i, W = WBY.launcher; if (this.ammo.launcher <= 0) return false; this.ammo.launcher--;

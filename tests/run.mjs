@@ -67,8 +67,8 @@ for (const arena of ARENAS) {
     ok(arena + ': oleadas 1 y 2 sin errores', r.errors === 0 && r.state !== 'menu', JSON.stringify(r));
     if (arena === 'patio') {
       // todos los jefes (cada uno 40 s de pelea con disparos)
-      for (const boss of ['titan', 'cerbero', 'goliat', 'legion', 'matriarca', 'fenix', 'leviatan', 'kraken']) {
-        await page.evaluate((b) => { const G = window.__game; const W = { titan: 5, cerbero: 5, goliat: 10, legion: 10, matriarca: 15, fenix: 15, leviatan: 20, kraken: 20 }[b]; G.startDemo({ wave: W, boss: b }); G.input.mouse.left = true; }, boss);
+      for (const boss of ['titan', 'cerbero', 'goliat', 'legion', 'matriarca', 'fenix', 'leviatan', 'kraken', 'mercader', 'omega']) {
+        await page.evaluate((b) => { const G = window.__game; const W = { titan: 5, cerbero: 5, goliat: 10, legion: 10, matriarca: 15, fenix: 15, leviatan: 20, kraken: 20, mercader: 10, omega: 20 }[b]; G.startDemo({ wave: W, boss: b }); G.input.mouse.left = true; }, boss);
         r = await step(page, 1200);
         ok('jefe ' + boss + ' sin errores', r.errors === 0, JSON.stringify(r));
       }
@@ -87,6 +87,29 @@ for (const arena of ARENAS) {
       // funciones nuevas (si existen)
       const extra = await page.evaluate(() => { const G = window.__game; return { errlog: !!(G.errLog), party: !!(G.party), breakT: !!(G.breaks) }; });
       ok('visor de errores, modo fiesta y descansos presentes', extra.errlog && extra.party && extra.breakT, JSON.stringify(extra));
+      // enemigos nuevos, objetivos, granadas, palancas y peligros (con todo a la vez durante 30 s)
+      const p2 = await page.evaluate(() => {
+        const G = window.__game, P = G.play2; G.startDemo({ wave: 15 }); G.input.mouse.left = true;
+        for (const t of ['splitter', 'engineer', 'mimic']) for (let k = 0; k < 2; k++) G.enemies.spawn(t, k);
+        P.startObj('gen', G.wave); P.throwDesk(); for (const L of P.lev) P.pull(L); for (const h of P.hz) { if (h.k === 'tr') h.t = 0.01; if (h.k === 'al') P.alarm(h); }
+        return { lev: P.lev.length, hz: P.hz.length, nades: P.nades.length, obj: !!P.obj, n: G.enemies.list.length };
+      });
+      ok('palancas, peligros, granada y objetivo listos', p2.lev === 2 && p2.hz === 4 && p2.nades === 1 && p2.obj, JSON.stringify(p2));
+      r = await step(page, 900); ok('enemigos nuevos, objetivos, palancas y peligros sin errores', r.errors === 0, JSON.stringify(r));
+      for (const k of ['bombs', 'zone']) { await page.evaluate((k) => { const G = window.__game; G.play2.endObj(null); G.play2.startObj(k, G.wave); }, k); r = await step(page, 300); ok('objetivo ' + k + ' sin errores', r.errors === 0, JSON.stringify(r)); }
+      // rifle de precisión con mira (zoom)
+      const sn = await page.evaluate(() => { const G = window.__game, W = G.weapons; W.unlockUpTo(20); W.ammo && (W.ammo.sniper = 24); W.select(1, 'sniper'); return W.w[1].wid; });
+      await page.evaluate(() => { const G = window.__game; G.input.mouse.right = true; }); r = await step(page, 120);
+      const zf = await page.evaluate(() => { const G = window.__game; const z = { fov: G.zoomFov, wid: G.weapons.w[1].wid }; G.input.mouse.right = false; return z; });
+      ok('rifle de precisión dispara y hace zoom sin errores', r.errors === 0 && (zf.wid !== 'sniper' || zf.fov > 0), JSON.stringify({ sn, zf, r }));
+      // galería de tiro: 60 s completos
+      await page.evaluate(() => { const G = window.__game; G.play2.startGallery(); G.input.mouse.left = true; });
+      r = await step(page, 1900);
+      const gal = await page.evaluate(() => { const G = window.__game; return { state: G.state, gallery: !!G.gallery, menu: !!(G.ui.menu && /GALER/.test(G.ui.menu.title)) }; });
+      ok('galería de tiro termina con resultados y sin errores', r.errors === 0 && gal.state === 'over' && !gal.gallery && gal.menu, JSON.stringify({ gal, r }));
+      // modo foto y tarjeta de resultado
+      const ph = await page.evaluate(() => { const G = window.__game; G.toMenu(); return { cap: !!G.capture, gfx: !!G.gfx, errors: G.errors }; });
+      ok('modo foto, tarjeta y efectos presentes', ph.cap && ph.gfx && ph.errors === 0, JSON.stringify(ph));
     }
     ok(arena + ': consola sin errores', !errs.length, errs.slice(0, 4).join(' || '));
     if (arena !== 'patio') await shot(page, 'escritorio_' + arena);
@@ -113,7 +136,7 @@ for (const dev of ['Pixel 7 landscape', 'iPhone 13 landscape']) {
       const out = ws.filter((w) => w.r.left < 0 || w.r.right > innerWidth + 1 || w.r.bottom > innerHeight + 1).map((w) => w.t);
       return { n: ws.length, nb: bs.length, over, out, w: innerWidth, h: innerHeight };
     });
-    ok(dev + ': barra de armas sin chocar con los botones', lay.n === 9 && lay.nb >= 7 && !lay.over.length && !lay.out.length, JSON.stringify(lay));
+    ok(dev + ': barra de armas sin chocar con los botones', lay.n === 10 && lay.nb >= 8 && !lay.over.length && !lay.out.length, JSON.stringify(lay));
     // tocar el arma 9 la elige
     const picked = await page.evaluate(async () => { const d = document.querySelectorAll('#wbar > div')[8], r = d.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
     await page.touchscreen.tap(picked[0], picked[1]); await step(page, 10); await page.waitForTimeout(300); await step(page, 10);

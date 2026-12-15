@@ -11,6 +11,7 @@ import { merge, bx, cy, sp, tor, cn, oc, ico, ring, lazy, rod } from './enemybas
 import { orbRing, seekers, AR, ringClamp, angDiff } from './bossmoves.js';
 import { BossBase, KA, clampRing, segDist, MINIONS } from './bossbase.js';
 import { BOSSES2, WARM2 } from './bosses2.js';
+import { BOSSES3, WARM3 } from './bosses3.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _t = new THREE.Vector3(), _s = new THREE.Vector3(), _q = new THREE.Quaternion(), _fz = new THREE.Vector3(0, 0, -1);
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -618,6 +619,6 @@ class Leviatan extends BossBase {
   bossDeath(pos) { const G = this.G, pts = this.segs.map((s) => s.c.clone()); pts.forEach((c, i) => setTimeout(() => { G.fx.explosion(c, 1.7, { color: [0.4, 0.8, 1], shake: 0.4 }); G.audio.play('boom', { pos: c, vol: 0.7 }); }, 120 + i * 140)); }
 }
 
-export const BOSSES = { titan: Titan, goliat: Goliat, matriarca: Matriarca, leviatan: Leviatan, ...BOSSES2 };
-export const WARM = { titan: TG, goliat: GG, matriarca: MG, leviatan: LG, ...WARM2 };            // geometría de cada jefe, para armarla antes de que aparezca
+export const BOSSES = { titan: Titan, goliat: Goliat, matriarca: Matriarca, leviatan: Leviatan, ...BOSSES2, ...BOSSES3 };
+export const WARM = { titan: TG, goliat: GG, matriarca: MG, leviatan: LG, ...WARM2, ...WARM3 };            // geometría de cada jefe, para armarla antes de que aparezca
 export const BOSS_ORDER = ['titan', 'goliat', 'matriarca', 'leviatan'];

@@ -10,7 +10,8 @@ import { Enemy, merge, bx, cy, sp, tor, cn, oc, mirror, lazy, hpScale } from './
 export { hpScale };
 import { EXTRA as EXTRA2, warm as warmExtra } from './enemies2.js';
 import { EXTRA3, warm3 } from './enemies3.js';
-const EXTRA = { ...EXTRA2, ...EXTRA3 };
+import { EXTRA4, warm4 } from './enemies4.js';
+const EXTRA = { ...EXTRA2, ...EXTRA3, ...EXTRA4 };
 // los jefes (≈100 KB de código) se descargan aparte: después de que el juego ya cargó y siempre antes de su oleada
 let BOSSES = null, WARM_B = null, bossP = null;
 export const loadBosses = () => bossP || (bossP = import('./bosses.js').then((m) => { BOSSES = m.BOSSES; WARM_B = m.WARM; return BOSSES; }).catch((e) => { bossP = null; throw e; }));
@@ -352,10 +353,11 @@ export class Enemies {
   }
   resetCounters() { this.kills = 0; this.killsByType = {}; }
   get bossesReady() { return !!BOSSES; }
+  hasBoss(k) { return !!(BOSSES && BOSSES[k]); }
   loadBosses() { return loadBosses(); }
   // arma de antemano la geometría de lo que trae la oleada (durante la cuenta regresiva, no a media pelea)
   prewarm(types, bossKind) {
-    geos(); if (types.some((t) => EXTRA2[t])) warmExtra(); if (types.some((t) => EXTRA3[t])) warm3(this.G);
+    geos(); if (types.some((t) => EXTRA2[t])) warmExtra(); if (types.some((t) => EXTRA3[t])) warm3(this.G); if (types.some((t) => EXTRA4[t])) warm4();
     if (bossKind) loadBosses().then(() => { if (WARM_B[bossKind]) WARM_B[bossKind](); }).catch((e) => console.warn('jefes:', e));
     if (!this.flashWarm) { this.flashWarm = true; const m = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01), this.flashMat); m.position.y = -50; this.G.scene.add(m); try { this.G.renderer.compile(m, this.G.camera); } catch (e) { /* opcional */ } this.G.scene.remove(m); m.geometry.dispose(); }
   }
@@ -399,7 +401,7 @@ export class Enemies {
       const x = opts.at.x, z = opts.at.z; e.group.position.x = x; e.group.position.z = z; if (e.base0) e.base0.set(x, e.base0.y, z); if (e.start) e.start.set(x, e.start.y, z); if (e.tgt) e.tgt.set(x, e.tgt.y, z);
       G.fx.ring(_v.set(x, 0.4, z), 0.4, 3.0, e.gateColor || [0.6, 1, 0.4], 0.6);
     }
-    else if (type !== 'turret' && type !== 'boss') {
+    else if (type !== 'turret' && type !== 'boss' && type !== 'mimic' && type !== 'target') {
       const gg = G.world.gates[gate], sc = e.gateColor || (type === 'medusa' ? [0.55, 1, 0.3] : type === 'mine' ? [1, 0.4, 0.2] : [1, 0.62, 0.2]);
       G.fx.beam(gg.outX, 0.2, gg.outZ, gg.outX, 15, gg.outZ, 0.3, sc, 0.9, 1); G.fx.ring(_v.set(gg.outX, 0.4, gg.outZ), 0.4, 3.4, sc, 0.7); G.world.flashGate(gate, 1);
       if (!opts.quiet) G.audio.play('portal', { pos: _v.set(gg.outX, 1.5, gg.outZ), vol: 0.9 });

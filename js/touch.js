@@ -7,6 +7,7 @@
 const BTNS = [
   ['fire', 'DISPARAR', 'tb-fire'], ['grab', 'AGARRAR', 'tb-grab'], ['dash', 'ESQUIVAR', 'tb-dash'], ['slowmo', 'TIEMPO<br>BALA', 'tb-slow'],
   ['pulse', 'PULSO', 'tb-pulse'], ['vent', 'VENTILAR', 'tb-vent'], ['next', 'ARMA ⟳', 'tb-next'],
+  ['nade', 'GRANADA', 'tb-nade'], ['scope', 'MIRA', 'tb-scope'],
 ];
 
 export class Touch {
@@ -94,7 +95,7 @@ export class Touch {
     if (this.move.x || this.move.z) { s.move.x = Math.max(-1, Math.min(1, s.move.x + this.move.x)); s.move.z = Math.max(-1, Math.min(1, s.move.z + this.move.z)); }
     if (this.move.sprint) s.sprint = true;
     if (this.hold.fire) s.fire[1] = true; if (this.hold.grab) s.grab[1] = true;
-    if (E.dash) s.dash = true; if (E.vent) s.vent = true; if (E.slowmo) s.slowmo = true; if (E.pulse) s.pulse = true; if (E.pause) s.pause = true;
+    if (E.dash) s.dash = true; if (E.vent) s.vent = true; if (E.slowmo) s.slowmo = true; if (E.pulse) s.pulse = true; if (E.pause) s.pause = true; if (E.nade) s.nade = true; if (E.scope) s.scope = true;
     if (E.next) s.cycle[1] = 1; if (E.weapon !== undefined) { s.weapon = E.weapon; if (G.state === 'playing') s.pick = -1; }
     // apuntar: un arrastre de todo el ancho de la pantalla gira ~150° (se ajusta en Ajustes › Controles)
     const S = G.settings, rad = (2.6 / Math.max(320, innerWidth)) * (S.touchSens || 1);           // radianes por píxel arrastrado

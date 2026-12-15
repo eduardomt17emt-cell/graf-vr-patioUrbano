@@ -1,6 +1,6 @@
 // waves.js — director de oleadas: arma cada ronda, escalona las apariciones por las 6 puertas y detecta el final.
 import * as THREE from 'three';
-import { CFG } from './config.js';
+import { CFG, ARENA } from './config.js';
 import { R, cap } from './util.js';
 import { words } from './voice.js';
 import { WEAPONS } from './arsenal.js';
@@ -19,13 +19,13 @@ export const ALL_BOSSES = BOSS_ORDER.concat(BOSS_ALT);
 // JEFES SEGUIDOS: los 8 jefes uno tras otro (por nivel), con mejoras y taller entre peleas; el récord es el tiempo de pelea
 export const RUSH = [['titan', 5], ['cerbero', 5], ['goliat', 10], ['legion', 10], ['matriarca', 15], ['fenix', 15], ['leviatan', 20], ['kraken', 20]];
 export const fmtT = (t) => { t = Math.max(0, Math.round(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
-export const BOSS_NAMES = { titan: 'TITÁN', goliat: 'GOLIAT', matriarca: 'MATRIARCA', leviatan: 'LEVIATÁN', cerbero: 'CÉRBERO', legion: 'LEGIÓN', fenix: 'FÉNIX', kraken: 'KRAKEN' };
+export const BOSS_NAMES = { titan: 'TITÁN', goliat: 'GOLIAT', matriarca: 'MATRIARCA', leviatan: 'LEVIATÁN', cerbero: 'CÉRBERO', legion: 'LEGIÓN', fenix: 'FÉNIX', kraken: 'KRAKEN', mercader: 'MERCADER', omega: 'OMEGA' };
 let PICK = [1, 1, 1, 1];                                                          // por nivel: 0 = clásico, 1 = nuevo (lo fija cada partida)
 export const setBossPicks = (p) => { PICK = (p || [1, 1, 1, 1]).slice(0, 4); };
 export const getBossPicks = () => PICK.slice();
 export const bossFor = (n) => {
   const i = Math.max(0, Math.round(n / 5) - 1), slot = i % 4;
-  if (n <= FINAL_WAVE) return { kind: PICK[slot] ? BOSS_ALT[slot] : BOSS_ORDER[slot], tier: 1 };
+  if (n <= FINAL_WAVE) return { kind: slot === 1 && ARENA.id === 'tianguis' && PICK[slot] ? 'mercader' : PICK[slot] ? BOSS_ALT[slot] : BOSS_ORDER[slot], tier: 1 };   // en el TIANGUIS, el jefe nuevo de la 10 es el MERCADER
   const m = Math.round((n - FINAL_WAVE) / 5), b = 1 + 0.25 * m;
   return { kind: null, tier: 1 + Math.floor(i / 4), hpBoost: b, dmgBoost: b, endless: true, double: n >= 30 && (n - FINAL_WAVE) % 10 === 0 };
 };
@@ -34,9 +34,10 @@ const TYPES = {
   medusa: { c: 1, from: 1, w: 5, max: 12 }, mine: { c: 1, from: 2, w: 4, max: 10 }, turret: { c: 3, from: 3, w: 2, max: 3 }, brute: { c: 4, from: 4, w: 2.4, max: 5 },
   leaper: { c: 2, from: 6, w: 3, max: 8 }, medic: { c: 3, from: 7, w: 1.2, max: 2 }, guardian: { c: 5, from: 8, w: 1.8, max: 4 }, sniper: { c: 3, from: 9, w: 1.4, max: 2 }, artillery: { c: 5, from: 11, w: 1.4, max: 2 },
   swarm: { c: 3, from: 12, w: 1.5, max: 3 }, phantom: { c: 3, from: 16, w: 1.4, max: 3 }, thief: { c: 2, from: 17, w: 1.1, max: 2 },
+  mimic: { c: 2, from: 10, w: 1.0, max: 2 }, splitter: { c: 3, from: 13, w: 1.4, max: 3 }, engineer: { c: 4, from: 14, w: 1.0, max: 2 },
 };
 const STATIC = new Set(['boss', 'turret', 'sniper', 'artillery']);                    // los que tardan en desplegarse salen primero
-export const ENEMY_NAMES = { medusa: 'Medusa', mine: 'Mina', turret: 'Torreta', brute: 'Coloso', leaper: 'Saltarín', medic: 'Sanador', guardian: 'Guardián', sniper: 'Francotirador', artillery: 'Mortero', swarm: 'Enjambre', phantom: 'Fantasma', thief: 'Ladrón' };
+export const ENEMY_NAMES = { medusa: 'Medusa', mine: 'Mina', turret: 'Torreta', brute: 'Coloso', leaper: 'Saltarín', medic: 'Sanador', guardian: 'Guardián', sniper: 'Francotirador', artillery: 'Mortero', swarm: 'Enjambre', phantom: 'Fantasma', thief: 'Ladrón', mimic: 'Mimo', splitter: 'Divisor', engineer: 'Ingeniero', target: 'Blanco' };
 
 // rasgo de élite para un jefe del modo infinito (más moderado que en un enemigo común)
 function makeEliteBoss(G, e, kind) {
@@ -48,7 +49,7 @@ export class Waves {
   constructor(G) { this.G = G; this.reset(); }
 
   reset() {
-    this.queue = []; this.phase = 'idle'; this.t = 0; this.spawnT = 0; this.total = 0; this.dmg0 = 0; this.bossWave = false; this.G.wave = 0; this.weatherRain = 0;
+    this.secret = false; this.queue = []; this.phase = 'idle'; this.t = 0; this.spawnT = 0; this.total = 0; this.dmg0 = 0; this.bossWave = false; this.G.wave = 0; this.weatherRain = 0;
     this.lull = 0; this.k0 = 0; this.revealed = false; this.beaconT = 0; this.bossQ = []; this.bossElite = null; this.double = false; this.lastBoss = this.lastBoss || null; this.miniId = null; this.rushI = 0; this.finished = false;
   }
 

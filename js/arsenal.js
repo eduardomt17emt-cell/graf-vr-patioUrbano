@@ -24,6 +24,8 @@ export const WEAPONS = [
     desc: 'Chorro de fuego continuo de corto alcance: quema a todos los del cono y los deja ardiendo. Prende los barriles.' },
   { id: 'ray', name: 'ARMA DE RAYOS', short: 'RAYOS', tag: 'RAY', unlock: 14, rate: 0.09, heat: 4.2, dmg: 10, chain: 3, chainR: 7, chainK: 0.6, range: 40, ammoMax: 300, ammoStart: 150, ammoBox: 100, color: [0.55, 0.85, 1], muzzle: [0, 0.034, -0.32],
     desc: 'Rayo instantáneo continuo que salta a 3 enemigos cercanos.' },
+  { id: 'sniper', name: 'RIFLE DE PRECISIÓN', short: 'PRECISIÓN', tag: 'PRE', unlock: 16, rate: 1.1, heat: 34, dmg: 150, speed: 420, range: 220, spread: 0, ammoMax: 24, ammoStart: 12, ammoBox: 6, color: [1, 0.25, 0.3], muzzle: [0, 0.04, -0.6],
+    desc: 'Un tiro lento que atraviesa a varios enemigos. Mira con zoom: clic derecho o C en PC, la lente del arma en VR, mantén la mira en el teléfono.' },
 ];
 export const WBY = Object.fromEntries(WEAPONS.map((w) => [w.id, w]));
 export const WIDS = WEAPONS.map((w) => w.id);
@@ -58,6 +60,7 @@ export function shopInfo(id, k) {
     rifle: ['Ráfaga extendida', '+1 bala por ráfaga en los niveles 1, 3 y 5.'],
     launcher: ['Racimo', 'Cada explosión suelta mini bombas (1 por nivel).'],
     ray: ['Sobrecarga', 'Probabilidad de aturdir al enemigo (15% por nivel).'],
+    sniper: ['Punta explosiva', 'Cada impacto estalla en un área pequeña (más grande por nivel).'],
   }[id];
   return T[k];
 }
@@ -88,6 +91,9 @@ export function weaponGeometries() {
       [Tz(0.06, 0.006), 'neon', 0, 0.05, -0.2, HP], [B(0.12, 0.012, 0.15), 'metalLight', 0, 0.06, -0.2], [B(0.05, 0.02, 0.08), 'lime', 0, 0.07, -0.06], ...GRIP]),
     flamer: build([[B(0.05, 0.06, 0.2), 'metalDark', 0, 0.02, -0.04], [C(0.035, 0.035, 0.16, 10), 'red', 0, -0.03, -0.07, HP], [C(0.012, 0.016, 0.24), 'metalMid', 0, 0.04, -0.22, HP],
       [C(0.024, 0.02, 0.05, 10), 'metalLight', 0, 0.04, -0.34, HP], [Tz(0.022, 0.005), 'flame', 0, 0.04, -0.36], [C(0.006, 0.006, 0.12, 5), 'metalMid', 0, 0.0, -0.18, HP], [B(0.02, 0.03, 0.02), 'hot', 0, 0.07, -0.08], ...GRIP]),
+    sniper: build([[B(0.044, 0.07, 0.36), 'metalDark', 0, 0.03, -0.12], [C(0.011, 0.013, 0.34), 'metalMid', 0, 0.04, -0.46, HP], [C(0.02, 0.02, 0.05), 'metalLight', 0, 0.04, -0.62, HP],
+      [C(0.022, 0.022, 0.2), 'metalDark', 0, 0.11, -0.12, HP], [C(0.026, 0.026, 0.02), 'black', 0, 0.11, -0.23, HP], [C(0.021, 0.021, 0.01, 16), 'glass', 0, 0.11, -0.235, HP], [B(0.03, 0.04, 0.03), 'metalMid', 0, 0.08, -0.12],
+      [B(0.05, 0.08, 0.14), 'wood', 0, 0.0, 0.12], [B(0.046, 0.012, 0.3), 'red', 0, 0.066, -0.12], ...GRIP]),
     ray: build([[B(0.044, 0.064, 0.18), 'metalDark', 0, 0.03, -0.03], [C(0.014, 0.014, 0.22), 'metalLight', 0, 0.034, -0.2, HP], ...[0, 1, 2].map((k) => [Tz(0.028 - k * 0.003, 0.006), 'neon', 0, 0.034, -0.14 - k * 0.055]),
       [new THREE.SphereGeometry(0.022, 10, 8), 'eyeCyan', 0, 0.034, -0.31], [B(0.03, 0.04, 0.06), 'blue', 0, 0.075, -0.02], [C(0.006, 0.006, 0.05, 5), 'neon', 0.02, 0.09, -0.02], ...GRIP]),
   };

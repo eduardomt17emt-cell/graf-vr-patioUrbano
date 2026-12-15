@@ -270,6 +270,8 @@ body.isphone .cta .btn.phone { order: -1; }                       /* en un telé
 .tb-pulse { right: calc(176px + env(safe-area-inset-right)); bottom: 138px; width: 52px; height: 52px; border-color: rgba(120, 230, 255, .6); }
 .tb-vent { right: calc(206px + env(safe-area-inset-right)); bottom: 66px; width: 52px; height: 52px; font-size: 9px; }
 .tb-next { right: calc(10px + env(safe-area-inset-right)); bottom: 206px; width: 54px; height: 54px; font-size: 9px; }
+.tb-nade { right: calc(76px + env(safe-area-inset-right)); bottom: 212px; width: 50px; height: 50px; font-size: 8px; border-color: rgba(255, 120, 90, .6); }
+.tb-scope { right: calc(136px + env(safe-area-inset-right)); bottom: 204px; width: 50px; height: 50px; font-size: 9px; display: none; }
 .tb-pause { left: 50%; top: 10px; transform: translateX(-50%); width: 44px; height: 44px; border-radius: 12px; font-size: 14px; }
 .tb-pause.down { transform: translateX(-50%) scale(.94); }
 #tRotate { position: fixed; inset: 0; z-index: 60; display: none; flex-direction: column; gap: 14px; align-items: center; justify-content: center; background: rgba(2, 5, 12, .92); color: #dbe9ff; font: 700 18px/1.4 "Segoe UI", system-ui, sans-serif; text-align: center; padding: 24px; }
@@ -306,3 +308,33 @@ body.nohud #hudTop, body.nohud #hudBL, body.nohud #hudBR, body.nohud #radar, bod
 
 /* bestiario: visor del modelo 3D */
 #menu canvas.beastView { display: block; width: min(240px, 34vh); height: auto; aspect-ratio: 1; margin: 0 auto 6px; border-radius: 18px; background: radial-gradient(circle at 50% 45%, rgba(56,212,255,.22), rgba(6,12,28,.0) 70%); }
+
+/* ───── 4.8: subtítulos, reloj de turno, créditos, modo foto, mira y daltonismo ───── */
+#subs { position: fixed; left: 50%; bottom: 9%; transform: translateX(-50%); max-width: 78vw; padding: 6px 14px; border-radius: 8px; background: rgba(0, 0, 0, .72); color: #fff; font: 600 18px/1.35 system-ui, sans-serif; text-align: center; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 40; }
+#subs.on { opacity: 1; }
+body.touchmode #subs { bottom: 30%; font-size: 14px; }
+#turnClock { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); padding: 4px 12px; border-radius: 8px; background: rgba(5, 10, 24, .75); border: 1px solid var(--line); color: #cfe6ff; font: 700 18px system-ui, sans-serif; display: none; z-index: 30; pointer-events: none; }
+#turnClock.on { display: block; } #turnClock.low { color: #ff6b5a; border-color: #ff6b5a; }
+#credits { position: fixed; inset: 0; background: rgba(2, 4, 10, .92); z-index: 90; overflow: hidden; color: #e8f2ff; text-align: center; cursor: pointer; }
+#credits.hidden { display: none; }
+#credits .roll { position: absolute; left: 0; right: 0; top: 100%; font-family: system-ui, sans-serif; }
+#credits.go .roll { animation: credroll 13s linear forwards; }
+#credits h1 { font-size: 54px; color: #ff7a2f; margin: 0 0 6px; letter-spacing: 2px; } #credits h2 { font-size: 26px; margin: 0 0 30px; color: #9fd0ff; font-weight: 600; }
+#credits h3 { font-size: 22px; color: #ffd34d; letter-spacing: 4px; margin: 26px 0 10px; } #credits p { font-size: 22px; margin: 8px 0; }
+#credits small { position: absolute; bottom: 14px; left: 0; right: 0; opacity: .6; }
+@keyframes credroll { from { transform: translateY(0); } to { transform: translateY(calc(-100vh - 100%)); } }
+body.photomode #hud, body.photomode #menu, body.photomode #touch { display: none !important; }
+#photoBar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; max-width: 94vw; padding: 8px 14px; border-radius: 10px; background: rgba(5, 10, 24, .8); border: 1px solid var(--line); color: #cfe6ff; font: 500 14px system-ui, sans-serif; z-index: 60; }
+#photoBar b { color: #ff7a2f; } #photoBar button { background: #ff7a2f; color: #111; border: 0; border-radius: 6px; padding: 6px 10px; font-weight: 700; cursor: pointer; }
+#crosshair i { background: var(--xc, rgba(255, 255, 255, .92)); }
+#crosshair.xh-punto i { display: none; } #crosshair.xh-punto::before { content: ''; position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: var(--xc, #fff); box-shadow: 0 0 4px #000; }
+#crosshair.xh-circulo i { display: none; } #crosshair.xh-circulo::before { content: ''; position: absolute; left: -11px; top: -11px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--xc, #fff); box-shadow: 0 0 4px #000; }
+#crosshair.xh-no i { display: none; }
+body.cb-rg #dmgDir .dd { filter: hue-rotate(-60deg) saturate(1.4); } body.cb-rg #vig { filter: hue-rotate(-60deg); }
+body.cb-rg .hp-fill, body.cb-rg #hpBar i { filter: hue-rotate(110deg); }
+body.cb-by #dmgDir .dd { filter: hue-rotate(40deg); } body.cb-by .hp-fill, body.cb-by #hpBar i { filter: hue-rotate(-40deg); }
+#scope { position: fixed; inset: 0; pointer-events: none; display: none; z-index: 20; background: radial-gradient(circle at 50% 50%, transparent 0 31vmin, rgba(0, 0, 0, .96) 31.3vmin); }
+#scope.on { display: block; } #scope::before, #scope::after { content: ''; position: absolute; background: rgba(0, 0, 0, .85); }
+#scope::before { left: 50%; top: 19vh; bottom: 19vh; width: 2px; margin-left: -1px; } #scope::after { top: 50%; left: calc(50% - 31vmin); right: calc(50% - 31vmin); height: 2px; margin-top: -1px; }
+#objective { position: fixed; top: 52px; left: 50%; transform: translateX(-50%); padding: 4px 12px; border-radius: 8px; background: rgba(5, 10, 24, .75); border: 1px solid #ffd34d; color: #ffd34d; font: 700 15px system-ui, sans-serif; display: none; z-index: 30; pointer-events: none; }
+#objective.on { display: block; }

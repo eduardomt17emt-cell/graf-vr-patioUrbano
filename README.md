@@ -16,7 +16,7 @@ Docente: M.T.I. Luis Alejandro Santana Valadez.
 
 La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges una de **5 arenas** (Patio, Azotea, Estacionamiento, Tianguis nocturno o Patio ferroviario) y con **un arma en cada mano** debes sobrevivir a **20 oleadas**: usa el entorno (agarra y lanza pelotas, cajas y barriles explosivos, revienta autos y vidrios), esquiva, ralentiza el tiempo, suelta el **PULSO** y derrota a **4 mini jefes** y **8 jefes distintos**. Las armas nuevas se desbloquean por oleada y se mejoran en el **taller**. Al ganar puedes seguir en **modo infinito**; también hay un modo **JEFES SEGUIDOS** contra el reloj.
 
-> **Versión 4.7.2.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 4.7](#novedades-versión-47), [Novedades 4.6](#novedades-versión-46), [Novedades 4.5](#novedades-versión-45), [Novedades 4.4](#novedades-versión-44), [Novedades 4.3](#novedades-versión-43), [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
+> **Versión 4.8.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 4.8](#novedades-versión-48), [Novedades 4.7](#novedades-versión-47), [Novedades 4.6](#novedades-versión-46), [Novedades 4.5](#novedades-versión-45), [Novedades 4.4](#novedades-versión-44), [Novedades 4.3](#novedades-versión-43), [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
 
 - **12 tipos de enemigos** que van apareciendo conforme avanzan las oleadas:
 
@@ -208,6 +208,44 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 | Visión y 2 controles de mando | Visión estéreo WebXR (`immersive-vr`, piso local), locomoción por palanca, giro suave o por pasos, un arma por mano, agarre y lanzamiento, vibración distinta por arma |
 | Portada web | Título, instrucciones e integrantes en `index.html` |
 | Estructura `assets` y peso | Ver árbol anterior (≈ 10.2 MB) |
+
+## Novedades (versión 4.8)
+
+### Arreglos
+- **Calidad ALTA siempre**: en PC, visor y teléfono el juego empieza en calidad alta y ya no baja la calidad solo. Solo cambia si tú la bajas en Ajustes.
+- **Teléfono**: la barra de armas ya no queda debajo de los botones de la derecha (va entre el radar y los botones, con nombres cortos y en dos filas si no cabe).
+
+### Para el día de la presentación
+- **Modo fiesta** (94): varios jugadores se turnan el visor y al final sale la tabla del grupo.
+- **Descansos y turnos** (100): aviso de descanso cada cierto tiempo y reloj de turno para la clase (MÁS OPCIONES).
+- **Visor de errores** (89): en el Quest no hay consola; MÁS OPCIONES › Errores muestra lo que falló.
+- **Pruebas automáticas** (88): GitHub prueba escritorio (5 arenas, todos los jefes), teléfono y visor en cada cambio (`.github/workflows/pruebas.yml`).
+- **Prueba de rendimiento de 60 s** (90).
+
+### Gráficos (Graficación)
+- Los enemigos **se disuelven** al morir (70), **marcas de impacto** en piso y paredes (71) y **sombras de mancha** bajo cada enemigo (72).
+- Brillo y corrección de color (73), detalle por distancia (74), ondas en charcos y fuegos artificiales (75), piernas con cinemática inversa (76) y **tema de temporada** automático, como adornos navideños en diciembre (97).
+
+### Juego nuevo
+- **Galería de tiro** (95): 60 s de dianas que se mueven, combo y récord, desde la portada o el menú del visor.
+- **Granadas** (56): 3 por oleada. PC: tecla **G**. Teléfono: botón GRANADA. Visor: dos toques al agarre quitan el seguro; suelta el agarre para lanzar.
+- **Escudo de energía** en la mano libre (55, visor): aprieta el agarre con la mano frente a la cara.
+- **Rifle a dos manos** (53, visor): agarra con la otra mano frente a un arma larga.
+- **Rifle de precisión** (66, arma 10, tecla 0): mira con zoom con clic derecho o **C**; en el teléfono, botón MIRA; en el visor la lente aumenta de verdad.
+- **Palancas** en la arena (57): BOMBARDEO y REFLECTORES (+30% de daño a los iluminados).
+- **Peligros** (68): transformador que descarga, alarmas de auto que distraen (+40% de daño) y una grúa con bloque que barre.
+- **Objetivos de oleada** (60): defender el generador, desactivar 3 bombas o capturar una zona.
+- **Enemigos nuevos** (67): divisor, ingeniero (construye torretas) e imitador (parece caja).
+- **Jefe del Tianguis** (98): El Mercader, en la oleada 10 de esa arena. **Jefe secreto** (62): Omega, si ganas sin continuar.
+- Historia por radio entre oleadas (61) y **créditos finales** con el equipo al ganar (99).
+
+### Accesibilidad y opciones (MÁS OPCIONES)
+- Subtítulos (79), modos para daltonismo (80), **VR con una mano** (81), campo de visión y mira en PC (82), 90 Hz en Quest 3 (58), apuntar con el giroscopio del teléfono (92), eco por arena y sonidos tapados por paredes (77, 78).
+- **Modo foto** (83), **grabar los últimos 30 s** (86), **tarjeta de resultado** para compartir (85) y **maestría por arma** con colores desbloqueables (96).
+- **Marcador en línea** (87) con filtro de nombres, usando tu propia hoja de Google: instrucciones en `tools/marcador.gs`.
+
+### Pendiente
+- **Realidad aumentada en Android** (93) se deja para después: hay que probarla en un teléfono real antes de activarla.
 
 ## Novedades (versión 4.7)
 

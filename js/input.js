@@ -155,6 +155,7 @@ export class Input {
     if (this.pressed(B.dash)) s.dash = true; if (this.pressed(B.vent)) s.vent = true; if (this.pressed(B.slowmo)) s.slowmo = true; if (this.pressed(B.pulse)) s.pulse = true;
     const esc = this.pressed('Escape'), p = this.pressed(B.pause); if (esc || p) s.pause = true;
     for (let i = 0; i < 9; i++) if (this.pressed('Digit' + (i + 1)) || this.pressed('Numpad' + (i + 1))) { s.pick = i; s.weapon = i; }
+    if (this.pressed('Digit0') || this.pressed('Numpad0')) { s.pick = 9; s.weapon = 9; }                  // décima arma (rifle de precisión)
     if (this.wheel) { s.cycle[1] = this.wheel > 0 ? 1 : -1; this.wheel = 0; }
     if (this.pressed(B.next)) s.cycle[1] = 1; if (this.pressed(B.prev)) s.cycle[1] = -1;
     if (this.pressed(B.mute) && G.audio.toggleMute() && G.voice) G.voice.stop();            // al silenciar también calla la voz
@@ -205,6 +206,16 @@ export class Input {
       const sx = ax.length >= 4 ? ax[2] : ax[0] || 0, sy = ax.length >= 4 ? ax[3] : ax[1] || 0;
       const b4 = !!(b[4] && b[4].pressed), b5 = !!(b[5] && b[5].pressed), k4 = name === 'left' ? 'x' : 'a', k5 = name === 'left' ? 'y' : 'b', e4 = b4 && !pv[k4], e5 = b5 && !pv[k5]; pv[k4] = b4; pv[k5] = b5;
       s.stickClick[hi] = !!(b[3] && b[3].pressed); if (s.stickClick[hi] && !pv.stick[hi]) s.cycle[hi] = 1; pv.stick[hi] = s.stickClick[hi];   // clic en la palanca: cambia el arma de esa mano
+      if (G.settings.oneHand && name === (lefty ? 'left' : 'right')) {      // 81 · UNA MANO: todo en un control (palanca: caminar adelante/atrás y girar)
+        s.move.z = Math.abs(sy) > DEAD ? sy : 0; s.sprint = sy < -0.93;
+        if (G.settings.smoothTurn) { const a = Math.abs(sx), v = a > 0.25 ? Math.pow((a - 0.25) / 0.75, 1.35) : 0; s.turnSmooth = Math.sign(sx) * v; }
+        else { if (!this.snapLatch && Math.abs(sx) > 0.7) { s.turnSnap = sx > 0 ? -1 : 1; this.snapLatch = true; } else if (Math.abs(sx) < 0.3) this.snapLatch = false; }
+        // A / X: esquivar (sostenido 0.6 s: ventilar) · B / Y: tiempo bala (sostenido 0.8 s: pausa) · clic de palanca sostenido 0.5 s: pulso
+        if (b4) { this.oh4 = (this.oh4 || 0) + dt; if (this.oh4 >= 0.6 && !this.oh4L) { this.oh4L = true; s.vent = true; } } else { if (this.oh4 > 0 && this.oh4 < 0.6) s.dash = true; this.oh4 = 0; this.oh4L = false; }
+        if (b5) { this.oh5 = (this.oh5 || 0) + dt; if (this.oh5 >= 0.8 && !this.oh5L) { this.oh5L = true; s.pause = true; } } else { if (this.oh5 > 0 && this.oh5 < 0.8) s.slowmo = true; this.oh5 = 0; this.oh5L = false; }
+        if (s.stickClick[hi]) { this.ohS = (this.ohS || 0) + dt; s.cycle[hi] = 0; if (this.ohS >= 0.5 && !this.ohSL) { this.ohSL = true; s.pulse = true; } } else { if (this.ohS > 0 && this.ohS < 0.5) s.cycle[hi] = 1; this.ohS = 0; this.ohSL = false; }
+        continue;
+      }
       if (name === moveHand) {                                               // mano de movimiento: palanca = caminar (a fondo = correr) · botón inferior = ventilar · superior = pausa
         s.move.x = Math.abs(sx) > DEAD ? sx : 0; s.move.z = Math.abs(sy) > DEAD ? sy : 0;
         if (e4) s.vent = true; if (e5) s.pause = true; s.sprint = Math.hypot(sx, sy) > 0.93;
