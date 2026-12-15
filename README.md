@@ -16,7 +16,7 @@ Docente: M.T.I. Luis Alejandro Santana Valadez.
 
 La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges una de **4 arenas** (Patio, Azotea, Estacionamiento o Tianguis nocturno) y con **un arma en cada mano** debes sobrevivir a **20 oleadas**: usa el entorno (agarra y lanza pelotas, cajas y barriles explosivos, revienta autos y vidrios), esquiva, ralentiza el tiempo, suelta el **PULSO** y derrota a **4 mini jefes** y **8 jefes distintos**. Las armas nuevas se desbloquean por oleada y se mejoran en el **taller**. Al ganar puedes seguir en **modo infinito**; también hay un modo **JEFES SEGUIDOS** contra el reloj.
 
-> **Versión 4.6.0.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 4.6](#novedades-versión-46), [Novedades 4.5](#novedades-versión-45), [Novedades 4.4](#novedades-versión-44), [Novedades 4.3](#novedades-versión-43), [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
+> **Versión 4.6.1.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 4.6](#novedades-versión-46), [Novedades 4.5](#novedades-versión-45), [Novedades 4.4](#novedades-versión-44), [Novedades 4.3](#novedades-versión-43), [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
 
 - **12 tipos de enemigos** que van apareciendo conforme avanzan las oleadas:
 
@@ -216,6 +216,11 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 - **Micro pausa en golpes críticos:** al acertar en un punto débil el juego se detiene unas centésimas de segundo (más larga si es el golpe final) y el control vibra más fuerte. Hay un tiempo mínimo entre pausas para que las armas rápidas no traben la partida; en VR la pausa es más corta.
 - **Piezas que salen volando:** al morir, cada máquina suelta placas de su color con los bordes al rojo vivo, lanzadas hacia donde iba el golpe; las medusas y el fantasma sueltan gotas de plasma. Un remate a la cabeza la lanza por los aires.
 - En *AJUSTES* está **Impacto de golpes: FUERTE / SUAVE**. SUAVE quita la micro pausa y reduce el empuje, el tambaleo y las piezas, para quien se marea o prefiere menos movimiento.
+
+### Arreglos 4.6.1
+- En el **bestiario**, el Enjambre, la Legión y el Kraken ya se ven armados (antes aparecían como un solo punto o con los tentáculos guardados).
+- La **torreta del taller** ya no da un salto brusco al fijar un blanco después de estar vigilando.
+- La estela de la espada ya no crea objetos nuevos en cada cuadro (un poco menos de trabajo para el visor).
 
 ## Novedades (versión 4.5)
 

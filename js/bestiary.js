@@ -64,7 +64,7 @@ export class Bestiary {
     const n0 = G.scene.children.length; let g = null; this.building = true;
     try {
       const e = b.k === 'boss' ? E.make('boss', 0, { kind: b.id }) : E.make(b.k === 'mini' ? MINIS[b.id].base : b.id, 0, {});
-      if (e) { if (b.k === 'mini') makeMini(G, e, b.id); g = e.group; g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.updateMatrixWorld(true); }
+      if (e) { if (b.k === 'mini') makeMini(G, e, b.id); g = e.group; g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); this.showcase(e, b.id); g.updateMatrixWorld(true); }
     } catch (err) { g = null; G.report && G.report('bestiario', err); }
     finally {
       this.building = false;
@@ -77,6 +77,20 @@ export class Bestiary {
     }
     if (b.k !== 'boss' || g) this.cache[b.id] = g;                                                  // (un jefe que aún no se descarga se vuelve a intentar)
     return g;
+  }
+
+  // pose de exhibición para los modelos que se arman cuadro a cuadro: sin esto, los drones (enjambre, Legión) quedan
+  // amontonados en el centro y el Kraken queda enterrado sin tentáculos
+  showcase(e, id) {
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), eu = new THREE.Euler();
+    const cloud = (inst, n, Rr, k) => { for (let i = 0; i < n; i++) { const y = 1 - (2 * (i + 0.5)) / n, r = Math.sqrt(1 - y * y), a = i * 2.39996; p.set(Math.cos(a) * r * Rr, y * Rr * 0.7, Math.sin(a) * r * Rr); q.setFromEuler(eu.set(0, -a, 0)); m.compose(p, q, sc.setScalar(k)); inst.setMatrixAt(i, m); } inst.instanceMatrix.needsUpdate = true; };
+    if (id === 'swarm' && e.inst) cloud(e.inst, e.n, 1.5, 1.2);
+    else if (id === 'legion' && e.inst) { cloud(e.inst, e.inst.count, 3.2, 1.5); if (e.coreG) e.coreG.scale.setScalar(1); }
+    else if (id === 'kraken' && e.parts && e.pose && e.draw && e.headG) {
+      const G = this.G, h0 = G.head.clone(); G.head.set(0, 1.6, -14); e.age = 1.2; e.headG.position.y = -0.6;
+      try { e.parts.slice(0, 4).forEach((pt, i) => { const a = -Math.PI / 2 + (i - 1.5) * 0.9; pt.on = true; pt.dead = false; pt.st = 'idle'; pt.e = 1; pt.bx = Math.cos(a) * 6; pt.bz = Math.sin(a) * 6; pt.tip = null; e.pose(pt, 1); }); e.draw(); }
+      finally { G.head.copy(h0); }
+    }
   }
 
   // otro modelo en el mismo visor (APARIENCIA)

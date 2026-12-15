@@ -36,10 +36,13 @@ class Trail {
     this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 17; this.mesh.name = 'estela_espada'; scene.add(this.mesh);
   }
-  push(a, b, k, t) { this.pts.unshift({ a: a.clone(), b: b.clone(), k, t }); if (this.pts.length > this.N) this.pts.length = this.N; }
-  clear() { this.pts.length = 0; this.mesh.geometry.setDrawRange(0, 0); this.mesh.visible = false; }
+  push(a, b, k, t) {   // reutiliza los puntos que caducan en vez de crear vectores nuevos en cada cuadro
+    const P = this.pts.length >= this.N ? this.pts.pop() : (this.free && this.free.pop()) || { a: new THREE.Vector3(), b: new THREE.Vector3() };
+    P.a.copy(a); P.b.copy(b); P.k = k; P.t = t; this.pts.unshift(P);
+  }
+  clear() { (this.free || (this.free = [])).push(...this.pts); this.pts.length = 0; this.mesh.geometry.setDrawRange(0, 0); this.mesh.visible = false; }
   update(t) {
-    while (this.pts.length && t - this.pts[this.pts.length - 1].t > this.life) this.pts.pop();
+    while (this.pts.length && t - this.pts[this.pts.length - 1].t > this.life) (this.free || (this.free = [])).push(this.pts.pop());
     const n = this.pts.length, g = this.mesh.geometry; this.mesh.visible = n >= 2; if (n < 2) { g.setDrawRange(0, 0); return; }
     const c = this.color;
     for (let i = 0; i < n; i++) {

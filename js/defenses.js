@@ -92,7 +92,7 @@ export class Defenses {
           G.bolts.fire(muz, _d, muz.clone(), COLOR, 1, 1, { wid: 'turret', dmg: 12 + 1.1 * Math.min(G.wave, 30), speed: 70, range: RANGE + 4, pierce: 0, noAssist: true, small: true, auto: true });
           G.fx.flare(muz, 0.7, COLOR, 0.06); G.audio.play('turret', { pos: muz, vol: 0.35, pitch: 1.5 });
         }
-      } else d.head.rotation.y += dt * 0.6;                                                                   // vigila girando despacio
+      } else { d.yaw += dt * 0.6; d.head.rotation.y = d.yaw - d.rot; }                                         // vigila girando despacio (y sigue de ahí al ver un blanco)
     }
   }
 }
