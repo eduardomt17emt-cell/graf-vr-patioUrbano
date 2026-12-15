@@ -54,7 +54,7 @@ export class Pickups {
   drop(e, p) {
     const G = this.G, hpLow = 1 - G.player.hp / G.player.hpMax;
     // chatarra (siempre): repartida en 1–6 piezas
-    let sc = (SCRAP[e.type] || 2) * (e.elite ? 2 : 1) * (e.weak ? 0.34 : 1) * (e.mini ? 8 : 1); sc = Math.max(1, Math.round(sc)); const pieces = Math.min(6, Math.max(1, Math.round(sc / 4)));
+    let sc = (SCRAP[e.type] || 2) * (e.elite ? 2 : 1) * (e.weak ? 0.34 : 1) * (e.mini ? 8 : 1) * (G.scrapMult || 1); sc = Math.max(1, Math.round(sc)); const pieces = Math.min(6, Math.max(1, Math.round(sc / 4)));
     for (let k = 0; k < pieces; k++) this.spawn('scrap', p, Math.round(sc / pieces) || 1);
     if (e.type === 'boss') { for (const k of ['health', 'health', 'shield', 'coolant', 'energy', 'ammo']) this.spawn(k, p); return; }
     if (e.mini) { for (const k of ['health', 'shield', 'energy', 'coolant']) this.spawn(k, p); if (G.weapons.hasAmmoWeapons()) this.spawn('ammo', p); return; }          // MINI JEFE: premio asegurado
@@ -68,7 +68,7 @@ export class Pickups {
   spawn(kind, p, value = 1) {
     if (kind === 'health' && this.G.mods && this.G.mods.has('nomed')) { kind = 'scrap'; value = 6; }             // modificador SIN BOTIQUINES: chatarra en su lugar
     const slots = this.pool.filter((s) => s.k === kind && !s.on);
-    if (!slots.length) { if (kind === 'scrap') this.G.scrap += value; return; }                       // sin espacio: la chatarra se suma directo
+    if (!slots.length) { if (kind === 'scrap') { this.G.scrap += value; this.G.scrapEarned = (this.G.scrapEarned || 0) + value; } return; }                       // sin espacio: la chatarra se suma directo
     const slot = slots[0]; slot.on = true;
     const it = { kind, slot, value, x: p.x, y: Math.max(0.5, p.y), z: p.z, vx: R.range(-1.6, 1.6), vy: R.range(2.2, 4), vz: R.range(-1.6, 1.6), age: 0, life: kind === 'scrap' ? 24 : 16, spin: R.range(0, TAU) };
     this.items.push(it); this._rebuild();
@@ -81,7 +81,7 @@ export class Pickups {
     if (it.kind === 'health') { P.heal(28); G.audio.play('heal', { vol: 0.9 }); }
     else if (it.kind === 'coolant') { G.weapons.coolDown(); G.audio.play('vent', { vol: 0.7 }); }
     else if (it.kind === 'shield') { P.addShield(45); G.audio.play('pickup', { vol: 0.9 }); }
-    else if (it.kind === 'scrap') { G.scrap += it.value; G.audio.play('scrap', { vol: 0.6 }); G.fx.popup('+' + it.value, _h, t.col, 0.6); this._hide(it); it.dead = true; G.input.hapticBoth(0.15, 25); return; }
+    else if (it.kind === 'scrap') { G.scrap += it.value; G.scrapEarned = (G.scrapEarned || 0) + it.value; G.audio.play('scrap', { vol: 0.6 }); G.fx.popup('+' + it.value, _h, t.col, 0.6); this._hide(it); it.dead = true; G.input.hapticBoth(0.15, 25); return; }
     else if (it.kind === 'ammo') { const got = G.weapons.ammoBox(); G.audio.play('equip', { vol: 0.8 }); if (!got) G.weapons.coolDown(); }
     else { P.energy = Math.min(100, P.energy + 55); G.audio.play('pickup', { vol: 0.9, pitch: 1.3 }); }
     G.fx.popup(t.label, _h, t.col, 0.85); G.fx.ring(_h, 0.2, 1.6, t.glow, 0.4); G.fx.sparks(_h, 10, { speed: 3, color: t.glow, size: 0.05, life: 0.5, grav: 0 });

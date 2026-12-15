@@ -109,12 +109,13 @@ export class VRUI {
     if (def.badges) { const B = str(def.badges); L.badges = { y, items: B }; y += Math.ceil(B.length / 2) * 118 + 6; }
     if (def.rows) { const R = str(def.rows); L.rows = { y, R }; y += 42 * (Math.max(1, R.data.length) + 1) + 12; }
     if (def.cards && def.cards.length) { const n = def.cards.length, gap = n > 3 ? 14 : 22, cw = Math.min(300, Math.floor((W - 56 - (n - 1) * gap) / n)), x0 = (W - (n * cw + (n - 1) * gap)) / 2, ch = def.cardH || 380; def.cards.forEach((cd, i) => { const b = { x: x0 + i * (cw + gap), y, w: cw, h: ch, card: cd, i, onClick: cd.onClick, small: n > 3 }; boxes.push(b); }); y += ch + 20; }
-    const items = (def.items || []).filter((it) => !it.input), grid = !!def.grid;
+    const items = (def.items || []).filter((it) => !it.input && it.vr !== false), grid = !!def.grid;
+    const rows = grid ? Math.ceil(items.length / 2) : items.length, gap = grid ? 12 : 14, fit = rows ? Math.floor((944 - y) / rows) - gap : 99;   // si no caben, los botones se hacen más bajos
     items.forEach((it, k) => {
-      const col = grid ? k % 2 : 0, cw = grid ? 452 : 560, x0 = grid ? 48 + col * 476 : (W - 560) / 2, bh = grid ? 72 : 80;
+      const col = grid ? k % 2 : 0, cw = grid ? 452 : 560, x0 = grid ? 48 + col * 476 : (W - 560) / 2, bh = Math.max(54, Math.min(grid ? 72 : 80, fit));
       if (it.dec) { const bw = grid ? 70 : 96; boxes.push({ x: x0, y, w: bw, h: bh, onClick: () => { it.dec(); this.dirty = true; this.ui.refresh(); }, step: '−' }); boxes.push({ x: x0 + cw - bw, y, w: bw, h: bh, onClick: () => { it.inc(); this.dirty = true; this.ui.refresh(); }, step: '+' }); L.items.push({ y, h: bh, label: str(it.label), step: true, x0, cw }); }
       else { const b = { x: x0, y, w: cw, h: bh, onClick: it.onClick, label: str(it.label), primary: !!it.primary, dim: !!it.dim, item: it }; boxes.push(b); }
-      if (!grid || col === 1 || k === items.length - 1) y += bh + (grid ? 12 : 14);
+      if (!grid || col === 1 || k === items.length - 1) y += bh + gap;
     });
     this.L = L; this.boxes = boxes; this.layoutDef = def;
   }

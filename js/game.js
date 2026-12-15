@@ -33,8 +33,10 @@ import { WEAPONS, WBY, WORKSHOP, shopInfo } from './arsenal.js';
 import { fmt } from './hudutil.js';
 import { Bestiary, BEASTS } from './bestiary.js';
 import { MODS, MOD_BY, modMult, modNames, weekly as weeklyChallenge, weeklyBoard, weeklySubmit } from './mods.js';
+import { Legacy } from './legacy.js';
+import { encodeRun, decodeRun, pretty, clean as cleanCode, CODE_LEN, ALPHABET, codeStore, codeSave, newSeed } from './share.js';
 
-const SKEY = 'patioUrbanoVR_ajustes';
+const SKEY = 'patioUrbanoVR_ajustes', PENDING = 'patioUrbano.retoPendiente';
 const _p = new THREE.Vector3(), _d = new THREE.Vector3(), _u = new THREE.Vector3(), _q = new THREE.Quaternion(), _z = new THREE.Vector3();
 const LETTERS = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ0123456789';
 const cleanIni = (v) => (String(v || '').toUpperCase().replace(/[^A-ZÑ0-9]/g, '') + '').slice(0, 3);
@@ -90,7 +92,7 @@ export function createGame(base) {
   G.pickups = new Pickups(G);
   G.score = new Score(G);
   G.stats = new RunStats(G);
-  G.progress = new Progress(G); G.missions = new Missions(G); G.weapons.applySkin();
+  G.progress = new Progress(G); G.legacy = new Legacy(G); G.missions = new Missions(G); G.weapons.applySkin();
   G.ui = new UI(G);
 
   const cover = document.getElementById('cover'), BLANK = G.input._blank(); BLANK.lookDX = BLANK.lookDY = 0;
@@ -116,13 +118,16 @@ export function createGame(base) {
   /* ───── partida ───── */
   const prepare = () => { G.tutorial.stop(); G.enemies.clearAll(); G.bolts.clear(); G.pickups.clear(); G.physics.reset(); G.destruct.reset(); G.fx.debris.clear(); G.events.reset(); G.defenses.reset(); G.atmos.clearWeather(); G.timeScale = 1; G.hitstop = 0; G.time = 0; G.cine = 0; G.fx.hurt = 0; G.fx.shakeAmt = 0; G.ui.hideMenu(); G.ui.bossBar(false); };
   // arranca una partida: desde la oleada 1, desde un punto guardado (continuar) o con una preparación (demostración)
-  function beginRun({ wave = 1, picks = [], endless = false, demo = false, cp = null, tutorial = false, boss = null, mini = null, rush = false, weekly = false } = {}) {
+  function beginRun({ wave = 1, picks = [], endless = false, demo = false, cp = null, tutorial = false, boss = null, mini = null, rush = false, weekly = false, chal = null } = {}) {
     prepare(); G.player.reset(); G.weapons.resetUpgrades(); G.abilities.reset(); G.score.reset(); G.upgrades = {}; G.picks = []; G.enemies.resetCounters(); G._shown = null;
-    G.demo = demo; G.endless = endless; G.miniFirst = !!mini; G.rush = !!rush; G.rushT = 0; if (rush) G.checkpoint = null; G.stats.reset(); G.progress.resetRun(); endCache = null; lastEntry = null; G.scrap = 0; G.hpMult = 1; G.enemyDmg = 1; G.scoreMultE = 1;
+    G.demo = demo; G.endless = endless; G.miniFirst = !!mini; G.rush = !!rush; G.rushT = 0; if (rush) G.checkpoint = null; G.stats.reset(); G.progress.resetRun(); endCache = null; lastEntry = null; G.scrap = 0; G.scrapEarned = 0; G.scrapBanked = 0; G.hpMult = 1; G.enemyDmg = 1; G.scoreMultE = 1;
     if (G.missions.day !== today()) G.missions.load(); if (!cp) G.missions.c0 = G.missions.count;      // para decir al final cuántas misiones cumpliste en esta partida
     // jefes de esta partida: en cada nivel se alternan el clásico y el nuevo respecto a la partida anterior (la primera vez salen los nuevos)
     let bp = cp && cp.bp ? cp.bp.slice() : null;
     const wk = cp ? (cp.weekly && cp.weekly === weeklyChallenge().id ? weeklyChallenge() : null) : weekly && !demo && !rush ? weeklyChallenge() : null; G.weekly = wk;
+    const ch = cp ? cp.chal || null : !demo && !rush && !wk ? chal : null; G.chal = ch;                                   // reto con código: mismas oleadas, jefes y modificadores que la partida de quien te lo pasó
+    G.runSeed = cp && cp.seed != null ? cp.seed : ch ? ch.seed : !demo && !rush && !wk ? newSeed() : null;               // semilla de las oleadas (para poder compartir la partida)
+    if (!bp && ch) bp = ch.bp.slice();
     if (!bp && wk) bp = [0, 1, 2, 3].map((i) => (wk.seed >>> (i + 3)) & 1);                                   // reto semanal: los mismos jefes toda la semana
     if (!bp) { let last = null; try { last = JSON.parse(localStorage.getItem(BKEY)); } catch (e) { /* sin datos */ } bp = Array.isArray(last) && last.length === 4 ? last.map((v) => (v ? 0 : 1)) : [1, 1, 1, 1]; if (!demo && !rush) try { localStorage.setItem(BKEY, JSON.stringify(bp)); } catch (e) { /* sin almacenamiento */ } }
     if (boss) { const a = BOSS_ALT.indexOf(boss), c = BOSS_ORDER.indexOf(boss); if (a >= 0) bp[a] = 1; if (c >= 0) bp[c] = 0; }
@@ -133,8 +138,9 @@ export function createGame(base) {
     if (cp) { G.rerolls = cp.rerolls; Object.assign(G.score, cp.score); G.player.stats = { ...cp.stats }; G.stats.restore(cp.rs); Object.assign(G.progress.run, cp.prog || {}); G.weapons.restore(cp.weap); G.scrap = cp.scrap || 0; G.player.heal(999); G.player.addShield(40); G.continues++; }
     else { G.rerolls = 2 + Math.floor((wave - 1) / 5); G.continues = 0; startedAt = G.rtime; if (wave > 1) { G.player.heal(999); G.player.addShield(60); } }
     if (rush) { G.rerolls = 3; G.scrap = 150; }                                                                 // JEFES SEGUIDOS: todas las armas, chatarra para el taller
+    G.legacy.apply({ demo, weekly: !!wk, chal: !!ch, cp, tutorial });                                         // mejoras permanentes (ver legacy.js)
     G.weapons.applySkin();
-    applyMods(cp ? cp.mods || [] : wk ? wk.mods : demo || rush || tutorial ? [] : G.settings.mods || []);
+    applyMods(cp ? cp.mods || [] : wk ? wk.mods : ch ? ch.mods : demo || rush || tutorial ? [] : G.settings.mods || []);
     G.state = 'playing'; newRecord = false; G.audio.setMusic('calm', 1.2);
     if (tutorial) { G.waves.reset(); G.tutorial.start(() => { G.stats.reset(); startedAt = G.rtime; G.waves.start(1); }); }          // primero el tutorial; al terminar empieza la oleada 1
     else G.waves.start(wave);
@@ -152,9 +158,9 @@ export function createGame(base) {
   G.shotgunOnly = () => { const W = G.weapons; W.unlocked = new Set(['shotgun']); W.ammo.shotgun = WBY.shotgun.ammoMax; for (const w of W.w) W.setWeapon(w, 'shotgun'); if (W.hol) for (const h of W.hol) h.id = null; };
   G.mods = new Set(); G.modMult = 1; G.modTaken = 1;
   // la primera vez (en este navegador) se juega el tutorial antes de la oleada 1; también se puede pedir desde los menús
-  G.newGame = (o = {}) => o.rush ? beginRun({ wave: RUSH[0][1], rush: true }) : o.weekly ? beginRun({ weekly: true }) : beginRun({ tutorial: !!o.tutorial || (!Tutorial.done() && !params.has('test') && !((G.progress.tot.kills || 0) > 0)) });   // solo a quien nunca ha jugado
+  G.newGame = (o = {}) => o.rush ? beginRun({ wave: RUSH[0][1], rush: true }) : o.weekly ? beginRun({ weekly: true }) : o.chal ? beginRun({ chal: o.chal }) : beginRun({ tutorial: !!o.tutorial || (!Tutorial.done() && !params.has('test') && !((G.progress.tot.kills || 0) > 0)) });   // solo a quien nunca ha jugado
   // reiniciar la partida en el mismo modo (jefes seguidos o la misma demostración)
-  let lastDemo = null; G.restartRun = () => (G.demo && lastDemo ? G.startDemo(lastDemo) : G.newGame(G.rush ? { rush: true } : G.weekly ? { weekly: true } : {}));
+  let lastDemo = null; G.restartRun = () => (G.demo && lastDemo ? G.startDemo(lastDemo) : G.newGame(G.rush ? { rush: true } : G.weekly ? { weekly: true } : G.chal ? { chal: G.chal } : {}));
   G.startDemo = (d) => { lastDemo = d; G.audio.init(); cover.classList.add('gone'); document.body.classList.remove('covermenu'); beginRun({ wave: d.wave, endless: !!d.endless, demo: true, boss: d.boss || null, mini: d.mini || null, picks: DEMO_PICKS.slice(0, Math.min(DEMO_PICKS.length, Math.round(Math.min(d.wave, 24) * 0.7))) }); G.ui.toast('MODO DEMOSTRACIÓN', 2.0, 'No cuenta para récords ni logros'); };
   G.pause = (why = null) => { if (G.state !== 'playing') return; G.state = 'paused'; G.pauseWhy = why; pausedAt = G.rtime; dropHeld(); G.ui.showMenu(pauseMenu()); };
   // en VR no se puede seguir sin controles (si los soltaste, el visor cambia a tus manos): se avisa y la pausa sigue
@@ -178,7 +184,7 @@ export function createGame(base) {
   };
   // guarda el estado al EMPEZAR cada oleada (mejoras elegidas, puntaje y estadísticas) para poder continuar desde ahí si mueres
   G.saveCheckpoint = () => {
-    const S = G.score; G.checkpoint = { wave: G.wave, picks: [...G.picks], rerolls: G.rerolls, score: { value: S.value, kills: S.kills, headshots: S.headshots, thrown: S.thrown, bonus: S.bonus, maxCombo: S.maxCombo }, stats: { ...G.player.stats }, endless: G.endless, demo: G.demo, bp: G.bossPick, rs: G.stats.snapshot(), prog: { ...G.progress.run }, weap: G.weapons.snapshot(), scrap: G.scrap, mods: [...(G.mods || [])], weekly: G.weekly ? G.weekly.id : null };
+    const S = G.score; G.checkpoint = { wave: G.wave, picks: [...G.picks], rerolls: G.rerolls, score: { value: S.value, kills: S.kills, headshots: S.headshots, thrown: S.thrown, bonus: S.bonus, maxCombo: S.maxCombo }, stats: { ...G.player.stats }, endless: G.endless, demo: G.demo, bp: G.bossPick, rs: G.stats.snapshot(), prog: { ...G.progress.run }, weap: G.weapons.snapshot(), scrap: G.scrap, mods: [...(G.mods || [])], weekly: G.weekly ? G.weekly.id : null, seed: G.runSeed, chal: G.chal };
   };
   // continúa desde el inicio de la oleada donde caíste, con las mejoras que tenías en ese momento
   G.continueRun = () => { const cp = G.checkpoint; if (!cp) { G.newGame(); return; } const c = G.continues; beginRun({ wave: cp.wave, picks: cp.picks, endless: !!cp.endless, demo: !!cp.demo, cp }); G.continues = c + 1; };
@@ -357,6 +363,34 @@ export function createGame(base) {
     return { title: 'RETO SEMANAL', lines, items: [{ label: 'JUGAR EL RETO', primary: true, onClick: play }, back] };
   }
   function bestiaryMenu() { return G.bestiary.menu(back); }
+  function legacyMenu() { return G.legacy.menu(back); }
+  // RETO CON CÓDIGO: copia el código de tu última partida o escribe el de alguien más para jugar sus mismas oleadas
+  function codeMenu(play = (ch) => G.newGame({ chal: ch })) {
+    const st = codeStore(); let typed = st.typed || '', pos = 0, msg = '';
+    const keep = () => { const s2 = codeStore(); s2.typed = typed; codeSave(s2); };
+    const ch = () => decodeRun(typed), mine = st.mine;
+    const show = () => (typed + '·'.repeat(CODE_LEN)).slice(0, CODE_LEN).split('').map((c, i) => (i === pos ? '[' + c + ']' : c) + (i % 4 === 3 && i < CODE_LEN - 1 ? ' ' : '')).join('');
+    const setCh = (d) => { const t = (typed + '0'.repeat(CODE_LEN)).slice(0, CODE_LEN).split(''); const k = ALPHABET.indexOf(t[pos]); t[pos] = ALPHABET[(Math.max(0, k) + d + ALPHABET.length) % ALPHABET.length]; typed = t.join(''); keep(); };
+    const go = () => {
+      const c = ch(); if (!c) { msg = typed.length < CODE_LEN ? 'Al código le faltan ' + (CODE_LEN - typed.length) + ' caracteres.' : 'Ese código no es válido: revisa que esté bien escrito.'; G.audio.play('lock'); G.ui.refresh(); return; }
+      if (c.arena !== ARENA.id) { try { localStorage.setItem(PENDING, c.code); } catch (e) { /* sin almacenamiento */ } G.ui.toast('CARGANDO ' + c.arenaName, 3, 'El reto se juega en esa arena'); chooseArena(c.arena); return; }
+      play(c);
+    };
+    const info = () => { const c = ch(); if (!typed) return 'Escribe el código que te pasaron (14 caracteres; los guiones no importan).'; if (!c) return typed.length < CODE_LEN ? 'Faltan ' + (CODE_LEN - typed.length) + ' caracteres.' : 'Código no válido.';
+      return 'Reto: ' + c.arenaName + ' · ' + (c.mods.length ? modNames(c.mods) : 'sin modificadores') + ' · meta ' + fmt(c.score) + ' pts (oleada ' + c.wave + ')' + (c.arena !== ARENA.id ? ' · cambia de arena y recarga' : ''); };
+    const lines = [{ t: 'Cada partida usa una semilla: con el código, otra persona juega las mismas oleadas, jefes, eventos y modificadores, y al final ve si superó tu puntaje. Las mejoras permanentes no cuentan en estos retos.', cls: 'small' },
+      { t: mine ? 'Tu último código: ' + pretty(mine.c) + '  (' + mine.a + ' · ' + fmt(mine.s) + ' pts · oleada ' + mine.w + ')' : 'Termina una partida para tener tu código.', cls: mine ? 'big' : 'small' },
+      { t: () => (vrOn() ? 'Código: ' + show() : ''), cls: 'big', pc: false }, { t: () => msg || info(), cls: 'small' }];
+    for (const r of st.played.slice(0, 3)) lines.push({ t: (r.ok ? '✓ ' : '· ') + pretty(r.c) + ': ' + fmt(r.s) + ' de ' + fmt(r.goal) + ' pts · ' + r.d, cls: 'small' });
+    const items = [];
+    if (mine && !vrOn()) items.push({ label: 'COPIAR MI CÓDIGO', onClick: () => { const t = pretty(mine.c); try { navigator.clipboard.writeText(t).then(() => { msg = 'Copiado: ' + t; G.ui.refresh(); }, () => { msg = 'No se pudo copiar; escríbelo: ' + t; G.ui.refresh(); }); } catch (e) { msg = 'Tu código: ' + t; } } });
+    items.push({ input: true, label: 'Código de reto:', value: () => pretty(typed), max: CODE_LEN + 4, filter: (v) => v.toUpperCase(), onInput: (v) => { typed = cleanCode(v); msg = ''; keep(); G.ui.refresh(); const inp = G.ui.el.menu.querySelector('input'); if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } } });
+    items.push({ label: () => 'Posición  ' + (pos + 1) + ' / ' + CODE_LEN, vrOnly: true, dec: () => { pos = (pos - 1 + CODE_LEN) % CODE_LEN; }, inc: () => { pos = (pos + 1) % CODE_LEN; } });
+    items.push({ label: () => 'Carácter  ' + ((typed + '0'.repeat(CODE_LEN))[pos]), vrOnly: true, dec: () => { setCh(-1); msg = ''; }, inc: () => { setCh(1); msg = ''; } });
+    if (mine) items.push({ label: 'USAR MI CÓDIGO', onClick: () => { typed = mine.c; keep(); msg = 'Vas a jugar tu propia partida otra vez para mejorarla.'; } });
+    items.push({ label: 'JUGAR ESTE RETO', primary: true, onClick: go }, { label: 'BORRAR', onClick: () => { typed = ''; pos = 0; msg = ''; keep(); } }, back);
+    return { title: 'RETO CON CÓDIGO', grid: true, lines, items, foot: vrOn() ? 'Y para volver' : 'Esc para volver' };
+  }
   // APARIENCIA: colores de armas y guantes que se desbloquean con logros (se ven en las manos y en el visor)
   function looksMenu() {
     const S = G.settings, W = G.weapons, cur = (L, k) => L.find((s) => s.id === S[k]) || L[0];
@@ -387,7 +421,7 @@ export function createGame(base) {
       lines: [...ARENAS.map((a) => ({ t: a.name + ': ' + a.desc, cls: 'small' })), { t: 'Cambiar de arena recarga el juego' + (vrOn() ? ' y sale de VR: luego pulsa otra vez ENTRAR EN VR.' : '.'), cls: 'small warn' }],
       items: [...ARENAS.map((a) => ({ label: (a.id === ARENA.id ? '✓  ' : '') + a.name, primary: a.id === ARENA.id, onClick: () => { if (a.id === ARENA.id) G.ui.back(); else { G.ui.toast('CARGANDO ' + a.name, 3); chooseArena(a.id); } } })), back], foot: vrOn() ? 'Y para volver' : 'Esc para volver' };
   }
-  G.menus = { settingsMenu, achievementsMenu, topMenu, demoMenu, arenaMenu, missionsMenu, modsMenu, weeklyMenu, bestiaryMenu, titleMenu, looksMenu };
+  G.menus = { codeMenu, legacyMenu, settingsMenu, achievementsMenu, topMenu, demoMenu, arenaMenu, missionsMenu, modsMenu, weeklyMenu, bestiaryMenu, titleMenu, looksMenu };
   function pauseMenu() {
     const up = Object.entries(G.upgrades).filter(([, n]) => n > 0).map(([id, n]) => BY_ID[id].title + (n > 1 ? ' ×' + n : '')).join(' · ');
     const T = G.tutorial, where = T.on ? 'Tutorial · paso ' + clamp(T.i + 1, 1, T.STEPS.length) + ' de ' + T.STEPS.length : G.rush ? 'Jefes seguidos · jefe ' + Math.max(1, G.waves.rushI) + ' de ' + RUSH.length + ' · tiempo ' + fmtT(G.rushT) : 'Oleada ' + G.wave + ' · ' + fmt(G.score.value) + ' pts';
@@ -401,7 +435,7 @@ export function createGame(base) {
     const L = G.settings.lefty;
     return { title: 'PATIO URBANO VR', lines: [{ t: 'ASALTO NOCTURNO', cls: 'big' }, 'Gatillo: disparar · Grip: jalar, agarrar y lanzar objetos', L ? 'Palanca der.: moverte · Palanca izq.: girar' : 'Palanca izq.: moverte · Palanca der.: girar',
       (L ? 'X: esquivar · Y: tiempo bala · A: ventilar · B: pausa' : 'A: esquivar · B: tiempo bala · X: ventilar · Y: pausa') + ' · palanca de giro ↑: pulso', G.score.best ? 'Récord local: ' + fmt(G.score.best) + ' pts' : ''],
-      primary: () => G.newGame(), grid: true, items: [{ label: 'COMENZAR', primary: true, onClick: () => G.newGame() }, { label: 'TUTORIAL', onClick: () => G.newGame({ tutorial: true }) }, { label: 'RETO SEMANAL', onClick: () => G.ui.push(weeklyMenu()) }, { label: () => 'BESTIARIO  ' + G.bestiary.count() + '/' + BEASTS.length, onClick: () => G.ui.push(bestiaryMenu()) }, { label: 'APARIENCIA', onClick: () => G.ui.push(looksMenu()) }, { label: () => 'MODIFICADORES' + ((G.settings.mods || []).length ? ' ×' + modMult(G.settings.mods).toFixed(2) : ''), onClick: () => G.ui.push(modsMenu()) }, { label: 'JEFES SEGUIDOS', onClick: () => G.newGame({ rush: true }) }, { label: 'DEMOSTRACIÓN', onClick: () => G.ui.push(demoMenu()) }, { label: 'MISIONES ' + G.missions.count + '/3', onClick: () => G.ui.push(missionsMenu()) }, { label: 'ARENA: ' + ARENA.short, onClick: () => G.ui.push(arenaMenu()) },
+      primary: () => G.newGame(), grid: true, items: [{ label: 'COMENZAR', primary: true, onClick: () => G.newGame() }, { label: 'TUTORIAL', onClick: () => G.newGame({ tutorial: true }) }, { label: 'RETO SEMANAL', onClick: () => G.ui.push(weeklyMenu()) }, { label: () => 'BESTIARIO  ' + G.bestiary.count() + '/' + BEASTS.length, onClick: () => G.ui.push(bestiaryMenu()) }, { label: 'APARIENCIA', onClick: () => G.ui.push(looksMenu()) }, { label: 'RETO CON CÓDIGO', onClick: () => G.ui.push(codeMenu()) }, { label: () => 'MEJORAS PERMANENTES  ' + G.legacy.owned() + '/' + G.legacy.total(), onClick: () => G.ui.push(legacyMenu()) }, { label: () => 'MODIFICADORES' + ((G.settings.mods || []).length ? ' ×' + modMult(G.settings.mods).toFixed(2) : ''), onClick: () => G.ui.push(modsMenu()) }, { label: 'JEFES SEGUIDOS', onClick: () => G.newGame({ rush: true }) }, { label: 'DEMOSTRACIÓN', onClick: () => G.ui.push(demoMenu()) }, { label: 'MISIONES ' + G.missions.count + '/3', onClick: () => G.ui.push(missionsMenu()) }, { label: 'ARENA: ' + ARENA.short, onClick: () => G.ui.push(arenaMenu()) },
         { label: () => 'LOGROS  ' + G.progress.count() + '/' + ACHIEVEMENTS.length, onClick: () => G.ui.push(achievementsMenu()) }, { label: 'PUNTUACIONES', onClick: () => G.ui.push(topMenu()) },
         { label: 'AJUSTES', onClick: () => G.ui.push(settingsMenu()) }, { label: 'SALIR DE VR', onClick: () => { const s = renderer.xr.getSession(); if (s) s.end(); } }] };
   }
@@ -413,7 +447,17 @@ export function createGame(base) {
     let pos = 0, wpos = 0; if (G.weekly && !G.demo) { wpos = weeklySubmit(G.weekly.id, e); lastEntry = null; } else { pos = G.progress.submit(mode, e); lastEntry = pos ? { mode, e } : null; }
     const best = G.demo ? false : G.stats.commitBest({ score: Math.round(S.value), wave: G.wave, rank, acc, kills: S.kills, combo: S.maxCombo, time: Math.round(playTime), mode, date: e.d });
     G.progress.onRunEnd(win && !G.rush, rank); if (G.rush) G.progress.onRush(win);
-    return (endCache = { rank, acc, pos, wpos, mode, best, beaten });
+    // mejoras permanentes: la chatarra recogida pasa a la reserva (una sola vez aunque sigas en el infinito)
+    const banked = G.demo ? 0 : G.legacy.earn((G.scrapEarned || 0) - (G.scrapBanked || 0)); G.scrapBanked = G.scrapEarned || 0;
+    // código para retar a otros con esta misma partida (no en la demostración, jefes seguidos ni el reto semanal)
+    let code = null;
+    if (!G.demo && !G.rush && !G.weekly && G.runSeed != null && G.wave >= 1) {
+      code = encodeRun({ arena: ARENA.id, mods: [...(G.mods || [])], bp: G.bossPick, seed: G.runSeed, wave: G.wave, score: S.value });
+      const st = codeStore(); st.mine = { c: code, a: ARENA.short, s: Math.round(S.value), w: G.wave, d: e.d };
+      if (G.chal) { const rec = { c: G.chal.code, goal: G.chal.score, s: Math.round(S.value), w: G.wave, ok: S.value > G.chal.score, d: e.d }; if (G.chalLogged && st.played[0] && st.played[0].c === rec.c) st.played[0] = rec; else st.played.unshift(rec); st.played = st.played.slice(0, 5); G.chalLogged = true; }
+      codeSave(st);
+    }
+    return (endCache = { rank, acc, pos, wpos, mode, best, beaten, banked, code });
   }
   function endMenu(win) {
     const S = G.score, f = finishRun(win), cp = G.checkpoint, can = !win && !G.rush && cp && cp.wave >= 2;
@@ -421,16 +465,20 @@ export function createGame(base) {
     if (G.rush && !G.demo) { const L = G.progress.top.jefes || [], b = L.find((x) => x.w >= RUSH.length && x.t); if (b) lines.push({ t: 'Mejor tiempo (8 jefes): ' + fmtT(b.t) + ' · ' + b.n, cls: 'small' }); }
     if (G.weekly) lines.push({ t: 'Reto semanal (' + G.weekly.range + '): ' + (f.wpos ? 'puesto #' + f.wpos + ' en este dispositivo' : 'no entraste al top 10 de esta semana'), cls: 'small' });
     if (G.mods && G.mods.size) lines.push({ t: 'Modificadores: ' + modNames(G.mods) + ' · puntos ×' + G.modMult.toFixed(2), cls: 'small' });
-    lines.push({ t: 'Arena: ' + ARENA.name, cls: 'small' });
+    if (G.chal) lines.push({ t: S.value > G.chal.score ? '¡Superaste el reto con código! Meta ' + fmt(G.chal.score) + ' pts (oleada ' + G.chal.wave + ')' : 'Reto con código: la meta era ' + fmt(G.chal.score) + ' pts (oleada ' + G.chal.wave + '); te faltaron ' + fmt(Math.max(0, G.chal.score - Math.round(S.value))), cls: S.value > G.chal.score ? 'big' : 'small' });
+    if (f.code || f.banked) lines.push({ t: [f.code ? 'Tu código para retar a otros: ' + pretty(f.code) : '', f.banked ? 'reserva para mejoras permanentes +' + f.banked + ' (tienes ' + G.legacy.bank + ')' : ''].filter(Boolean).join(' · '), cls: 'small' });
+    lines.push({ t: 'Arena: ' + ARENA.name, cls: 'small', vr: false });
     if (G.demo) lines.push({ t: 'Modo demostración: no cuenta para récords, logros ni misiones.', cls: 'small' });
     else { const M = G.missions, md = M.count - (M.c0 || 0); lines.push({ t: 'Misiones de hoy: ' + M.count + ' de 3' + (md > 0 ? ' · cumpliste ' + md + ' en esta partida' : M.count < 3 ? ' · siguiente: ' + ((t) => t.charAt(0).toLowerCase() + t.slice(1))(M.list.find((m) => !m.done).text) : ' · ¡todas listas!'), cls: 'small' }); }
-    if (can) lines.push({ t: 'Puedes continuar desde el inicio de la oleada ' + cp.wave + ' con las mejoras que tenías en ese momento (tu puntaje vuelve al de entonces).', cls: 'small' });
+    if (can) lines.push({ t: 'Puedes continuar desde el inicio de la oleada ' + cp.wave + ' con las mejoras que tenías en ese momento (tu puntaje vuelve al de entonces).', cls: 'small', vr: false });
     const items = G.rush ? [{ label: win ? 'JUGAR OTRA VEZ' : 'REINTENTAR', primary: true, onClick: () => G.newGame({ rush: true }) }, { label: 'MENÚ PRINCIPAL', onClick: () => G.toMenu() }]
       : win ? [{ label: 'SEGUIR (MODO INFINITO)', primary: true, onClick: () => G.keepPlaying() }, { label: 'TERMINAR', onClick: () => G.toMenu() }]
       : can ? [{ label: 'CONTINUAR · OLEADA ' + cp.wave, primary: true, onClick: () => G.continueRun() }, { label: 'EMPEZAR DE CERO', onClick: () => G.restartRun() }]
         : [{ label: 'REINTENTAR', primary: true, onClick: () => G.restartRun() }, { label: 'MENÚ PRINCIPAL', onClick: () => G.toMenu() }];
     items.push({ label: 'ESTADÍSTICAS', onClick: () => G.ui.push(statsMenu()) });
     if (!G.demo) items.push({ label: 'MISIONES ' + G.missions.count + '/3', onClick: () => G.ui.push(missionsMenu()) });
+    if (f.code) items.push({ label: 'RETO CON CÓDIGO', vr: false, onClick: () => G.ui.push(codeMenu()) });                 // (en VR están en el menú principal)
+    if (!G.demo) items.push({ label: 'MEJORAS PERMANENTES', vr: false, onClick: () => G.ui.push(legacyMenu()) });
     if (can) items.push({ label: 'MENÚ PRINCIPAL', onClick: () => G.toMenu() }); else if (win && !G.rush) items.push({ label: 'JUGAR DE NUEVO', onClick: () => G.newGame() });
     if (lastEntry) { const le = lastEntry; items.push({ label: 'PUNTUACIONES', onClick: () => G.ui.push(topMenu(le.mode, le)) }, { label: () => 'INICIALES: ' + G.settings.initials, onClick: () => G.ui.push(initialsMenu(le)) }); }
     return { title: win ? (G.rush ? '¡JEFES SEGUIDOS COMPLETADO!' : '¡VICTORIA!') : 'FIN DE LA PARTIDA', primary: items[0].onClick, grid: true, foot: 'Tiempo ' + mmss(playTime) + ' · Récord local ' + fmt(S.best) + ' pts', lines,
@@ -471,6 +519,11 @@ export function createGame(base) {
     if ($('btnLooks')) $('btnLooks').onclick = () => openFromCover(wrap(looksMenu()));
     if ($('btnBeast')) $('btnBeast').onclick = () => openFromCover(wrap(bestiaryMenu()));
     if ($('btnMods')) $('btnMods').onclick = () => openFromCover(wrap(modsMenu()));
+    const playCode = (c) => { if ($('btnPC').disabled) return; G.ui.hideMenu(); start({ chal: c }); };
+    if ($('btnCode')) $('btnCode').onclick = () => openFromCover(wrap(codeMenu(playCode)));
+    if ($('btnLegacy')) $('btnLegacy').onclick = () => openFromCover(wrap(legacyMenu()));
+    let pend = null; try { pend = localStorage.getItem(PENDING); localStorage.removeItem(PENDING); } catch (e) { /* sin almacenamiento */ }      // venías de elegir un reto de otra arena
+    if (pend) { const st = codeStore(); st.typed = pend; codeSave(st); setTimeout(() => { if (G.state === 'menu' && !renderer.xr.isPresenting) openFromCover(wrap(codeMenu(playCode))); }, 300); }
     if ($('btnWeek')) $('btnWeek').onclick = () => openFromCover(wrap(weeklyMenu(() => { if ($('btnPC').disabled) return; G.ui.hideMenu(); start({ weekly: true }); })));
     const ini = $('iniIn'); if (ini) { ini.value = G.settings.initials; ini.oninput = () => { ini.value = cleanIni(ini.value); if (ini.value) { G.settings.initials = ini.value; saveSettings(); } }; }
   };

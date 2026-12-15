@@ -119,6 +119,7 @@ export class UI {
       b.onclick = () => { this.G.audio.play('click'); cd.onClick(); }; E.cards.appendChild(b);
     });
     for (const it of def.items || []) {
+      if (it.vrOnly) continue;                                                  // (solo en VR: en PC y teléfono se escribe en el campo de texto)
       if (it.dec) {
         const w = document.createElement('div'); w.className = 'mstep'; const lb = document.createElement('span'); lb.className = 'lbl'; lb.textContent = str(it.label);
         const m = document.createElement('button'), p = document.createElement('button'); m.className = p.className = 'mbtn'; m.textContent = '−'; p.textContent = '+';

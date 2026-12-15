@@ -90,7 +90,7 @@ export class Abilities {
 
   /* ───── PULSO ───── */
   addPulse(n) {
-    const G = this.G, P = G.player; if (!P.alive || G.state !== 'playing' || !(n > 0)) return; const was = P.pulse >= 100; P.pulse = Math.min(100, P.pulse + n);
+    const G = this.G, P = G.player; if (!P.alive || G.state !== 'playing' || !(n > 0)) return; n *= G.pulseMult || 1; const was = P.pulse >= 100; P.pulse = Math.min(100, P.pulse + n);
     if (!was && P.pulse >= 100) {
       G.audio.play('charge', { vol: 0.6, pitch: 1.6, dur: 0.35 }); G.input.hapticBoth(0.35, 70); if (G.voice) G.voice.say('Pulso listo', { key: 'pulse', cool: 40 });
       if (!this.pulseTip) { this.pulseTip = true; G.ui.hint('¡PULSO LISTO! ' + (G.renderer.xr.isPresenting ? 'Empuja hacia arriba la palanca de giro' : G.input.padActive ? 'Pulsa R3' : 'Pulsa ' + G.input.label('pulse')) + ' para aturdir y dañar a los enemigos cercanos', 4.2); }

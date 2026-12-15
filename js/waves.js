@@ -82,8 +82,8 @@ export class Waves {
 
   next() {
     if (this.G.rush) return this.nextRush();
-    const wk = this.G.weekly;
-    return wk ? withSeed(wk.seed * 131 + this.G.wave + 1, () => this._next()) : this._next();     // reto semanal: la misma oleada para todos esta semana
+    const G = this.G, sd = G.weekly ? G.weekly.seed : G.runSeed;
+    return sd != null ? withSeed(sd * 131 + G.wave + 1, () => this._next()) : this._next();     // reto semanal y retos con código: la misma oleada para todos (cada partida usa una semilla)
   }
   _next() {
     const G = this.G, n = ++G.wave;
