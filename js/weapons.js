@@ -237,7 +237,7 @@ export class Weapons {
 
   update(dt, rdt, s) {
     const G = this.G, vr = G.renderer.xr.isPresenting;
-    if (vr !== this.vr) this.mount(vr); else if (vr) this.attachVR_ifChanged();
+    if (vr !== this.vr) this.mount(vr); else if (vr && !G.arPhone) this.attachVR_ifChanged();
     this.ventCd = Math.max(0, this.ventCd - dt);
     if (G.mods && G.mods.has('shotgun')) this.ammo.shotgun = WBY.shotgun.ammoMax;                              // SOLO ESCOPETA: munición sin fin
     if (s.vent) this.vent();
