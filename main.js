@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { CFG, ARENAS, ARENA, chooseArena } from './js/config.js';
 import { buildWorld } from './js/world.js';
 
-export const VERSION = '4.7.2';
+export const VERSION = '4.7.3';
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const canvas = $('scene');
@@ -12,9 +12,9 @@ const isQuest = /OculusBrowser|Quest/i.test(navigator.userAgent);
 // teléfono o tableta (pantalla táctil, sin ser el visor): se destaca el botón JUGAR EN TELÉFONO y se carga más ligero
 const isPhone = !isQuest && (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)) || (matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches));
 if (isPhone) document.body.classList.add('isphone');
-// calidad: SIEMPRE arranca en ALTA; el jugador puede cambiarla desde Ajustes › Gráficos (se aplica al instante) o con ?q=baja
+// calidad: SIEMPRE arranca en ALTA (PC, VR y teléfono, sin ajuste automático); el jugador puede cambiarla desde Ajustes › Gráficos (se aplica al instante) o con ?q=baja
 const lowStart = /^baj|^low/i.test(params.get('q') || '');
-const quality = { tier: 'high', shadow: +(params.get('shadow') || 2048), aniso: 8, motes: 420, prMax: Math.min(window.devicePixelRatio || 1, isPhone ? 1.75 : 2), aa: isPhone ? params.get('aa') === '1' : params.get('aa') !== '0', decal: isQuest || lowStart || isPhone ? 2048 : 3072 };
+const quality = { tier: 'high', shadow: +(params.get('shadow') || 2048), aniso: 8, motes: 420, prMax: Math.min(window.devicePixelRatio || 1, 2), aa: params.get('aa') !== '0', decal: isQuest || lowStart || isPhone ? 2048 : 3072 };
 quality.pixelRatio = quality.prMax; quality.lowStart = lowStart;
 
 // barra de carga con porcentaje real (descargas en bytes + pasos de construcción)
