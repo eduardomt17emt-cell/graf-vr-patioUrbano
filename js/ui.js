@@ -165,7 +165,7 @@ export class UI {
     // logros: uno a la vez
     if (this.achT > 0) { if ((this.achT -= rdt) <= 0) E.ach.classList.remove('on'); }
     else if (this.achQ.length) { const a = this.achQ.shift(); this.achT = 3.4; E.ach.style.setProperty('--bc', a.c); E.ach.querySelector('.badge').textContent = a.g; E.ach.querySelector('strong').textContent = a.title; E.ach.querySelector('span').textContent = a.desc; E.ach.classList.remove('on'); void E.ach.offsetWidth; E.ach.classList.add('on'); this.vr.achievement(a); }
-    const showHud = !vr && G.state !== 'menu'; E.hud.classList.toggle('hidden', !showHud);
+    const showHud = (!vr || G.arPhone) && G.state !== 'menu'; E.hud.classList.toggle('hidden', !showHud);
     const nh = !!(G.mods && G.mods.has('nohud')) && G.state !== 'menu'; if (nh !== this._nh) { this._nh = nh; document.body.classList.toggle('nohud', nh); }   // modificador SIN HUD
     const pad = G.input.lastDevice === 'pad'; if (L.pad !== pad) { L.pad = pad; document.body.classList.toggle('pad', pad); }
     if (showHud) {

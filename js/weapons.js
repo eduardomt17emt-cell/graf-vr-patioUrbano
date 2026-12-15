@@ -216,6 +216,11 @@ export class Weapons {
     }
     if (vr) this.attachVR();
   }
+  mountAR() {                                                                    // realidad aumentada en el teléfono: el arma va pegada a la cámara (como en el teléfono normal)
+    const G = this.G; this.vr = true;
+    for (const w of this.w) { w.group.parent && w.group.parent.remove(w.group); w.glove.parent && w.glove.parent.remove(w.glove); w.glove.visible = false;
+      if (w.i === 1) { G.camera.add(w.group); w.group.position.copy(this.base[1]); w.group.rotation.set(0.02, 0.03, 0); w.group.visible = true; } else w.group.visible = false; }
+  }
   attachVR() {
     const G = this.G, inp = G.input;
     for (const w of this.w) {

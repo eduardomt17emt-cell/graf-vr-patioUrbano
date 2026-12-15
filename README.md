@@ -244,8 +244,10 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 - **Modo foto** (83), **grabar los últimos 30 s** (86), **tarjeta de resultado** para compartir (85) y **maestría por arma** con colores desbloqueables (96).
 - **Marcador en línea** (87) con filtro de nombres, usando tu propia hoja de Google: instrucciones en `tools/marcador.gs`.
 
-### Pendiente
-- **Realidad aumentada en Android** (93) se deja para después: hay que probarla en un teléfono real antes de activarla.
+### Realidad aumentada en Android (93, de prueba)
+- Viene **apagada**. En el teléfono: MÁS OPCIONES › *Realidad aumentada (Android, prueba)* = SÍ, y en la portada aparece **REALIDAD AUMENTADA** (solo en Chrome para Android con ARCore).
+- Ves tu cuarto con la cámara; los enemigos salen de portales a tu alrededor. Apuntas moviendo el teléfono, disparas con los botones de la pantalla y caminas de verdad para esquivar. **PAUSA** sale de la realidad aumentada y deja la partida en pausa.
+- El arco y la espada necesitan las dos manos del visor, así que en este modo conviene usar armas de fuego.
 
 ## Novedades (versión 4.7)
 

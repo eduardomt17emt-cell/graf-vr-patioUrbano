@@ -83,6 +83,8 @@ for (const arena of ARENAS) {
         }
         return { bad, errors: G.errors };
       });
+      const arBtn = await page.evaluate(() => { const b = document.getElementById('btnAR'); return { exists: !!b, hidden: !b || b.hidden, fn: typeof window.__game.startAR }; });
+      ok('botón de realidad aumentada oculto en PC', arBtn.exists && arBtn.hidden && arBtn.fn === 'function', JSON.stringify(arBtn));
       ok('botones de la portada abren sus menús', !menus.bad.length && menus.errors === 0, JSON.stringify(menus));
       // funciones nuevas (si existen)
       const extra = await page.evaluate(() => { const G = window.__game; return { errlog: !!(G.errLog), party: !!(G.party), breakT: !!(G.breaks) }; });
@@ -175,6 +177,21 @@ if (fs.existsSync(path.join(HERE, '.build', 'iwer.js'))) {
     const st = await page.evaluate(() => ({ state: window.__game.state, errors: window.__game.errors, quality: window.__game.settings.quality }));
     ok('visor: juega 6 s sin errores y sin bajar la calidad', st.errors === 0 && st.quality === 'alta', JSON.stringify(st));
     ok('visor: consola sin errores', !errs.length, errs.slice(0, 4).join(' || '));
+    // 93 · realidad aumentada del teléfono (el Quest simulado también da 'immersive-ar'): entra, dispara con el botón de la pantalla y sale con PAUSA
+    await page.evaluate(async () => { const s = window.__game.renderer.xr.getSession(); if (s) await s.end(); });
+    await page.waitForFunction(() => !window.__game.renderer.xr.isPresenting, null, { timeout: 15000 });
+    await page.evaluate(() => window.__game.startAR());
+    await page.waitForFunction(() => window.__game.renderer.xr.isPresenting && window.__game.arPhone, null, { timeout: 20000 });
+    await page.waitForTimeout(1000);
+    const ar0 = await page.evaluate(() => { const G = window.__game; G.godMode = true; G.input.touch.hold.fire = true; return G.player.stats.shots; });
+    const arS = await step(page, 240);
+    const ar = await page.evaluate(() => { const G = window.__game; G.input.touch.hold.fire = false; return { shots: G.player.stats.shots, gun: G.weapons.w[1].group.parent === G.camera, hud: !document.getElementById('hud').classList.contains('hidden'), mr: !!G.mr }; });
+    ok('teléfono AR: entra, el arma va en la cámara y el botón dispara', arS.errors === 0 && ar.gun && ar.mr && ar.shots > ar0, JSON.stringify({ ar0, ar, arS }));
+    await page.evaluate(() => { window.__game.input.touch.edge.pause = true; }); await step(page, 5);
+    await page.waitForFunction(() => !window.__game.renderer.xr.isPresenting, null, { timeout: 15000 });
+    const arEnd = await page.evaluate(() => ({ ar: !!window.__game.arPhone, state: window.__game.state, errors: window.__game.errors }));
+    ok('teléfono AR: PAUSA sale y deja la partida en pausa', !arEnd.ar && arEnd.state === 'paused' && arEnd.errors === 0, JSON.stringify(arEnd));
+    ok('teléfono AR: consola sin errores', !errs.length, errs.slice(0, 4).join(' || '));
   } catch (e) { ok('visor: la prueba terminó', false, e.message + ' ' + errs.slice(0, 3).join(' || ')); }
   await ctx.close();
 } else console.log('\n(sin Quest 3 simulado: falta tests/.build/iwer.js)');

@@ -38,7 +38,7 @@ export class Player {
       if (s.padLook) { const k = G.settings.padSens || 1; this.yaw -= s.padLook[0] * 3.0 * k * rdt; this.pitch = clamp(this.pitch - s.padLook[1] * 2.1 * k * rdt * (G.settings.invertY ? -1 : 1), -1.45, 1.45); }   // mando: palanca derecha
       rig.rotation.y = this.yaw; cam.rotation.x = this.pitch;
     } else {
-      rig.position.y = G.mr ? 0 : G.settings.heightOff || 0;                                             // modo sentado / ajuste de altura (en realidad mixta manda tu piso real)
+      rig.position.y = G.mr ? G.arFloorY || 0 : G.settings.heightOff || 0;                                             // modo sentado / ajuste de altura (en realidad mixta manda tu piso real)
       if (G.mr) { /* realidad mixta: tu cuarto no gira; te volteas con el cuerpo */ }
       else if (s.turnSnap) { this.rotateAroundHead(deg(G.settings.snapDeg || CFG.SNAP_DEG) * s.turnSnap); this.turnRate = 160; }
       if (s.turnSmooth && !G.mr) { const v = s.turnSmooth * (G.settings.turnSpeed || CFG.SMOOTH_TURN_DEG); this.rotateAroundHead(-deg(v) * rdt); this.turnRate = v; }

@@ -85,7 +85,11 @@ try {
     }).catch(() => { note.textContent = 'WebXR no disponible aquí'; });
     // realidad mixta (passthrough): solo aparece si el visor la soporta, como el Quest 3
     const mrb = $('btnMR');
-    if (mrb) { mrb.onclick = () => G.startMR(); navigator.xr.isSessionSupported('immersive-ar').then((ok) => { if (ok) mrb.hidden = false; }).catch(() => {}); }
+    if (mrb) { mrb.onclick = () => G.startMR(); navigator.xr.isSessionSupported('immersive-ar').then((ok) => { if (ok && !isPhone) mrb.hidden = false; }).catch(() => {}); }
+    // 93 · realidad aumentada en teléfonos Android: solo si la activas en MÁS OPCIONES (es de prueba)
+    const arb = $('btnAR'); let arOK = false;
+    G.refreshAR = () => { if (arb) arb.hidden = !(arOK && isPhone && G.settings.arPhone); };
+    if (arb) { arb.onclick = () => G.startAR(); navigator.xr.isSessionSupported('immersive-ar').then((ok) => { arOK = !!ok; G.refreshAR(); }).catch(() => {}); }
   } else note.textContent = 'WebXR no disponible en este navegador';
 
   progress(1, 'Listo'); msg.textContent = 'Listo · ' + (times.compilado / 1000).toFixed(1) + ' s'; document.querySelector('.ld-bar').classList.add('done');

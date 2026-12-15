@@ -115,7 +115,7 @@ export function createGame(base) {
   /* ───── enlaces que usan los demás módulos ───── */
   G.wantsLock = () => G.state === 'playing' && !renderer.xr.isPresenting && !G.touch;
   G.onLockLost = () => { if (G.state === 'playing' && !G.noLockNeeded) G.pause(); };
-  G.onControllerChange = () => { if (renderer.xr.isPresenting) { G.weapons.attachVR(); G.ui.vr.attachWrist(); } };
+  G.onControllerChange = () => { if (renderer.xr.isPresenting && !G.arPhone) { G.weapons.attachVR(); G.ui.vr.attachWrist(); } };
   G.onHoop = (pos) => {
     G.score.add(500, pos, '¡CANASTA!'); G.player.energy = Math.min(100, G.player.energy + 35); G.audio.play('hoop'); G.progress.onHoop();
     G.fx.ring(pos, 0.3, 3.2, [1, 0.8, 0.3], 0.6); G.fx.sparks(pos, 30, { speed: 6, color: [1, 0.85, 0.35], size: 0.08, life: 1.0, grav: 4 });
@@ -568,6 +568,20 @@ export function createGame(base) {
     } catch (e) { G.mrWant = false; if (note) note.textContent = 'No se pudo iniciar ' + (mr ? 'la realidad mixta' : 'VR') + ': ' + (e && e.message ? e.message : e); console.warn(e); }
   };
   G.startMR = () => G.startVR(true);
+  // 93 · REALIDAD AUMENTADA EN EL TELÉFONO (Android con ARCore): ves tu cuarto con la cámara, los enemigos salen de portales
+  // alrededor de ti y caminas de verdad. Apuntas moviendo el teléfono; los botones de la pantalla siguen funcionando.
+  G.startAR = async () => {
+    const note = document.getElementById('arNote');
+    try {
+      setTouch(true); G.audio.init(); G.arPhone = true; G.mrWant = true;
+      if (!G._arSel) { G._arSel = true; document.body.addEventListener('beforexrselect', (e) => e.preventDefault()); }   // un toque en los botones no cuenta como "toque en el cuarto"
+      const session = await navigator.xr.requestSession('immersive-ar', { optionalFeatures: ['local-floor', 'dom-overlay'], domOverlay: { root: document.body } });
+      const ef = session.enabledFeatures, floor = !ef || ef.includes('local-floor');
+      G.arFloorY = floor ? 0 : 1.3;                                                                  // sin piso conocido: se supone el teléfono a 1.3 m del suelo
+      renderer.xr.setReferenceSpaceType(floor ? 'local-floor' : 'local'); renderer.xr.setFramebufferScaleFactor(1);
+      await renderer.xr.setSession(session);
+    } catch (e) { G.arPhone = false; G.mrWant = false; if (note) note.textContent = 'No se pudo iniciar: ' + (e && e.message ? e.message : e); console.warn(e); }
+  };
   renderer.xr.addEventListener('sessionstart', () => {
     const ses = renderer.xr.getSession && renderer.xr.getSession();
     // pausa automática al abrir el menú del Quest o quitarte el visor (la sesión deja de estar "visible")
@@ -576,12 +590,17 @@ export function createGame(base) {
       if (vis !== 'visible' && G.state === 'playing') G.pause('system');
     });
     G.xrVisible = true; G.noCtrlT = 0; try { G.mrMode.set(!!G.mrWant); } catch (e) { G.report('realidad mixta', e); }
+    if (G.arPhone) {                                                                                  // teléfono en realidad aumentada: sin menús 3D; se juega con la pantalla
+      cover.classList.add('gone'); document.body.classList.remove('covermenu'); document.body.classList.add('inar'); G.weapons.mountAR(); G.ui.hideMenu();
+      if (G.state === 'menu') G.newGame(); else if (G.state === 'paused') G.resume();
+      G.ui.toast('REALIDAD AUMENTADA', 2.6, 'Apunta moviendo el teléfono · camina para esquivar'); return;
+    }
     const cur = G.ui.menu; cover.classList.add('gone'); document.body.classList.remove('covermenu'); G.weapons.mount(true); document.body.classList.add('invr');
     if (G.state === 'menu') { G.ui.hideMenu(); G.player.reset(); G.ui.showMenu(titleMenu()); }           // (antes también reiniciaba la vida y las mejoras si entrabas a VR con una partida en pausa)
     else if (G.state === 'paused') G.ui.showMenu(pauseMenu()); else if (cur) G.ui.showMenu(cur);
   });
   renderer.xr.addEventListener('sessionend', () => {
-    try { G.mrMode.set(false); } catch (e) { G.report('realidad mixta', e); } G.mrWant = false; document.body.classList.remove('invr'); G.weapons.mount(false); rig.position.y = 0; camera.position.set(0, CFG.EYE_H, 0); camera.quaternion.identity(); camera.rotation.set(0, 0, 0); camera.fov = 75; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+    try { G.mrMode.set(false); } catch (e) { G.report('realidad mixta', e); } G.mrWant = false; G.arPhone = false; G.arFloorY = 0; document.body.classList.remove('inar'); document.body.classList.remove('invr'); G.weapons.mount(false); rig.position.y = 0; camera.position.set(0, CFG.EYE_H, 0); camera.quaternion.identity(); camera.rotation.set(0, 0, 0); camera.fov = 75; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight); if (G.state === 'playing') G.pause(); else if (G.state === 'menu') { G.ui.hideMenu(); updateCover(); cover.classList.remove('gone'); } else if (G.ui.menu) G.ui.showMenu(G.ui.menu);
   });
   addEventListener('blur', () => { if (G.state === 'playing' && !renderer.xr.isPresenting && !G.noLockNeeded) G.pause(); });
@@ -619,6 +638,7 @@ export function createGame(base) {
     if (G.cine > 0) { G.cine -= rdt; if (G.cine <= 0 && G.state !== 'dying') G.timeScale = G.player.slow ? 0.38 : 1; }          // cámara lenta al caer el jefe
     if (hsCd > 0) hsCd -= rdt; const hs = G.hitstop > 0; if (hs) G.hitstop -= rdt;                // micro pausa de un golpe crítico (el mundo casi se detiene unos milisegundos)
     const gdt = live ? rdt * G.timeScale * (hs ? 0.05 : 1) : 0; if (live) G.time += gdt;
+    if (s.pause && G.arPhone) { s.pause = false; const ses = renderer.xr.getSession(); if (ses) ses.end(); }        // en realidad aumentada, PAUSA = salir al juego normal del teléfono (y queda en pausa)
     if (s.pause) {                                                                                  // Esc / P / botón de pausa: en un submenú, regresa
       if (G.ui.menuOpen && G.ui.stack.length) G.ui.back();
       else if (playing) G.pause(); else if (G.state === 'paused' && G.rtime - pausedAt > 0.4) G.resume(); else if (G.ui.menu && G.ui.menu.back) G.ui.back();

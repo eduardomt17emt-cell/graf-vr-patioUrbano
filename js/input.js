@@ -137,7 +137,7 @@ export class Input {
     const s = this.s = this._blank(), pv = this.prev;
     this.edgeNow = this.edgeAcc; this.edgeAcc = {};
     this.vr = this.G.renderer.xr.isPresenting;
-    if (this.vr) this._pollVR(dt, s); else this._pollDesktop(dt, s);
+    if (this.vr && this.G.arPhone) this._pollAR(dt, s); else if (this.vr) this._pollVR(dt, s); else this._pollDesktop(dt, s);
     // bordes de botones de agarre y gatillo
     for (let i = 0; i < 2; i++) { s.grabPressed[i] = s.grab[i] && !pv.grab[i]; s.grabReleased[i] = !s.grab[i] && pv.grab[i]; s.firePressed[i] = s.fire[i] && !pv.fire[i]; pv.grab[i] = s.grab[i]; pv.fire[i] = s.fire[i]; }
     return s;
@@ -188,6 +188,14 @@ export class Input {
     this.padPrev = gp.buttons.map((b) => !!(b && (b.pressed || b.value > 0.5)));
   }
 
+  // 93 · realidad aumentada en el teléfono: el propio teléfono es la "mano derecha" (apunta hacia donde ves) y los botones de la pantalla hacen el resto
+  _pollAR(dt, s) {
+    const G = this.G, cam = G.camera, L = this.hands[0], H = this.hands[1]; L.present = false; L.isHand = false; H.present = true; H.isHand = false;
+    cam.updateWorldMatrix(true, false); cam.getWorldQuaternion(H.quat); H.dir.set(0, 0, -1).applyQuaternion(H.quat); H.pos.set(0.12, -0.12, -0.3).applyMatrix4(cam.matrixWorld);
+    const hs = this.hist[1]; hs.push({ t: G.rtime, p: H.pos.clone() }); while (hs.length > 2 && G.rtime - hs[0].t > 0.1) hs.shift();
+    if (hs.length > 1) { const a = hs[0], b = hs[hs.length - 1]; H.vel.copy(b.p).sub(a.p).divideScalar(Math.max(1e-3, b.t - a.t)); } else H.vel.set(0, 0, 0);
+    this.touch.apply(s); s.lookDX = s.lookDY = 0;
+  }
   _pollVR(dt, s) {
     const G = this.G, pv = this.prev, lefty = !!G.settings.lefty, moveHand = lefty ? 'right' : 'left';
     for (const name of ['left', 'right']) {

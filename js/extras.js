@@ -10,7 +10,7 @@ import { ARENA, CFG } from './config.js';
 import { WEAPONS, WBY } from './arsenal.js';
 import { fmt } from './hudutil.js';
 
-export const EXTRA_DEF = { subs: false, cb: 'no', season: 'auto', fov: 75, xhair: 'cruz', xcolor: '#ffffff', oneHand: false, gyro: false, gyroInv: false, gyroSens: 1, hz: 0, breakMin: 0, turnMin: 0, post: true, occl: true, rec: false, mColor: {}, lbUrl: '' };
+export const EXTRA_DEF = { subs: false, cb: 'no', season: 'auto', fov: 75, xhair: 'cruz', xcolor: '#ffffff', oneHand: false, gyro: false, gyroInv: false, gyroSens: 1, hz: 0, breakMin: 0, turnMin: 0, post: true, occl: true, rec: false, mColor: {}, lbUrl: '', arPhone: false };
 export const TEAM = [['Martínez Trujillo Eduardo', '23200864'], ['Jiménez Oropeza Gamaliel', '23200855'], ['Chávez Tavera Avryl', '24200776']];
 
 const $ = (id) => document.getElementById(id);
@@ -399,6 +399,7 @@ export class Extras {
       a.push(tog('rec', 'Guardar los últimos 30 s (F8)', (on) => { try { g.capture.recorder(on); } catch (e) { g.report('grabación', e); } }));
     }
     if (phone) {
+      a.push(tog('arPhone', 'Realidad aumentada (Android, prueba)', () => { if (g.refreshAR) g.refreshAR(); }));
       a.push({ label: () => 'Apuntar con giroscopio  ' + (S.gyro ? 'SÍ' : 'NO'), onClick: () => this.gyroOn(!S.gyro) });
       if (S.gyro) { a.push({ label: () => 'Sensibilidad del giroscopio  ' + Math.round(S.gyroSens * 100) + '%', dec: () => { S.gyroSens = clamp(Math.round((S.gyroSens - 0.1) * 10) / 10, 0.3, 2.5); sv(); }, inc: () => { S.gyroSens = clamp(Math.round((S.gyroSens + 0.1) * 10) / 10, 0.3, 2.5); sv(); } }, tog('gyroInv', 'Invertir giroscopio vertical')); }
     }

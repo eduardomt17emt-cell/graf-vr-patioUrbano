@@ -105,8 +105,8 @@ export class Play2 {
     const sb = document.querySelector('.tb-scope'); if (sb) sb.style.display = G.touch && hold === 'sniper' && G.state === 'playing' ? 'flex' : 'none';
     if (G.state !== 'playing') return;
     // 56 · granadas en PC y teléfono
-    if (!vr && (s.nade || (!G.touch && G.input.pressed('KeyG')))) this.throwDesk();
-    if (vr) this.vrHands(dt, s);
+    if ((!vr || G.arPhone) && (s.nade || (!G.touch && G.input.pressed('KeyG')))) this.throwDesk();
+    if (vr && !G.arPhone) this.vrHands(dt, s);
   }
 
   vrHands(dt, s) {
