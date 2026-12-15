@@ -593,6 +593,42 @@ export function makeMarketDecal(size, px, AR, { gates = [], stalls = [], kiosk =
   return tex(c, { wrap: false, aniso: 16 });
 }
 
+/* ───────────────────────── Patio ferroviario: balasto bajo las vías, tornamesa, rayas de seguridad, cruces peatonales y chatarra ───────────────────────── */
+export function makeYardDecal(size, px, AR, { gates = [], tracks = [], turn = [0, -4], cars = [] } = {}) {
+  const [c, x] = mk(px, px), S = px / size, r = seeded(91), K = (AR / 21) ** 2, F = floorKit(x, S, px, r, AR, K), { X, Z } = F;
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  F.stains(110, [14, 10, 6]);
+  // balasto: franja de grava oscura con piedritas bajo cada vía, y orillas con hierba seca
+  for (const [z, L] of tracks) {
+    const g = x.createLinearGradient(0, Z(z - 1.9), 0, Z(z + 1.9)); g.addColorStop(0, 'rgba(40,34,28,0)'); g.addColorStop(0.18, 'rgba(40,34,28,0.62)'); g.addColorStop(0.82, 'rgba(40,34,28,0.62)'); g.addColorStop(1, 'rgba(40,34,28,0)');
+    x.fillStyle = g; x.fillRect(X(-L), Z(z - 1.9), 2 * L * S, 3.8 * S);
+    for (let i = 0; i < Math.round(L * 60); i++) { const gx = r.range(-L, L), gz = z + r.range(-1.6, 1.6); x.fillStyle = r() < 0.5 ? `rgba(150,140,128,${r.range(0.25, 0.55)})` : `rgba(12,10,8,${r.range(0.25, 0.5)})`; x.fillRect(X(gx), Z(gz), r.range(0.04, 0.12) * S, r.range(0.04, 0.1) * S); }
+    x.strokeStyle = 'rgba(110,120,60,0.28)'; x.lineWidth = 0.05 * S;
+    for (let i = 0; i < Math.round(L * 8); i++) { const gx = r.range(-L, L), gz = z + (r() < 0.5 ? -1 : 1) * r.range(1.6, 2.2); x.beginPath(); x.moveTo(X(gx), Z(gz)); x.lineTo(X(gx + r.range(-0.15, 0.15)), Z(gz - r.range(0.15, 0.35))); x.stroke(); }
+    // franja amarilla de seguridad a los lados de la vía
+    x.strokeStyle = 'rgba(232,184,30,0.5)'; x.lineWidth = 0.12 * S; x.setLineDash([1.2 * S, 0.8 * S]);
+    for (const s of [-1, 1]) { x.beginPath(); x.moveTo(X(-L + 1), Z(z + s * 2.4)); x.lineTo(X(L - 1), Z(z + s * 2.4)); x.stroke(); }
+    x.setLineDash([]);
+    // cruces peatonales (cebra) cada 18 m
+    for (let cx = -L + 9; cx < L - 6; cx += 18) for (let k = -4; k <= 4; k++) { x.fillStyle = 'rgba(235,235,240,0.32)'; x.fillRect(X(cx + k * 0.5), Z(z - 2.2), 0.28 * S, 0.5 * S); x.fillRect(X(cx + k * 0.5), Z(z + 1.7), 0.28 * S, 0.5 * S); }
+  }
+  // tornamesa: foso circular con riel de giro y marcas de grados
+  const [tx, tz] = turn;
+  x.fillStyle = 'rgba(16,14,12,0.55)'; x.beginPath(); x.arc(X(tx), Z(tz), 5.9 * S, 0, TAU); x.fill();
+  x.strokeStyle = 'rgba(232,184,30,0.7)'; x.lineWidth = 0.2 * S; x.beginPath(); x.arc(X(tx), Z(tz), 6.1 * S, 0, TAU); x.stroke();
+  x.strokeStyle = 'rgba(235,235,240,0.5)'; x.lineWidth = 0.06 * S;
+  for (let k = 0; k < 36; k++) { const a = k / 36 * TAU, r1 = k % 3 ? 6.3 : 6.6; x.beginPath(); x.moveTo(X(tx + Math.cos(a) * 6.15), Z(tz + Math.sin(a) * 6.15)); x.lineTo(X(tx + Math.cos(a) * r1), Z(tz + Math.sin(a) * r1)); x.stroke(); }
+  // óxido y aceite bajo los vagones parados
+  for (const [cx, cz] of cars) for (let k = 0; k < 6; k++) { const rad = r.range(0.4, 1.3), ox = cx + r.range(-4, 4), oz = cz + r.range(-1.2, 1.2), g = x.createRadialGradient(X(ox), Z(oz), 0, X(ox), Z(oz), rad * S); g.addColorStop(0, 'rgba(70,30,10,0.38)'); g.addColorStop(1, 'rgba(70,30,10,0)'); x.fillStyle = g; x.beginPath(); x.arc(X(ox), Z(oz), rad * S, 0, TAU); x.fill(); }
+  // tornillos, placas y pedazos de chatarra tirados
+  for (let i = 0; i < Math.round(900 * K); i++) { const cx = r.range(-AR, AR), cz = r.range(-AR, AR); if (Math.hypot(cx, cz) > AR - 0.6) continue; x.fillStyle = `rgba(${r() < 0.5 ? '120,70,40' : '30,32,36'},${r.range(0.3, 0.6)})`; x.save(); x.translate(X(cx), Z(cz)); x.rotate(r.range(0, 3)); x.fillRect(0, 0, r.range(0.05, 0.22) * S, r.range(0.04, 0.1) * S); x.restore(); }
+  F.text('PATIO DE MANIOBRAS 7', 0, 9.2, 1.0, 'rgba(255,224,170,0.55)');
+  F.text('NO CRUZAR CON TREN EN MOVIMIENTO', 0, 10.4, 0.36, 'rgba(255,190,110,0.65)', 0, 700);
+  F.gateLanes(gates); F.edge();
+  F.wear(9000);
+  return tex(c, { wrap: false, aniso: 16 });
+}
+
 /* ───────────────────────── Ciudad de noche vista desde arriba (calles con luces) ───────────────────────── */
 export function makeCityGround(px = 1024) {
   const [c, x] = mk(px, px), r = seeded(808), B = px / 8;

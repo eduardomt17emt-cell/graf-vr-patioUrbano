@@ -14,9 +14,9 @@ Docente: M.T.I. Luis Alejandro Santana Valadez.
 
 ## ¿De qué trata?
 
-La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges una de **4 arenas** (Patio, Azotea, Estacionamiento o Tianguis nocturno) y con **un arma en cada mano** debes sobrevivir a **20 oleadas**: usa el entorno (agarra y lanza pelotas, cajas y barriles explosivos, revienta autos y vidrios), esquiva, ralentiza el tiempo, suelta el **PULSO** y derrota a **4 mini jefes** y **8 jefes distintos**. Las armas nuevas se desbloquean por oleada y se mejoran en el **taller**. Al ganar puedes seguir en **modo infinito**; también hay un modo **JEFES SEGUIDOS** contra el reloj.
+La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges una de **5 arenas** (Patio, Azotea, Estacionamiento, Tianguis nocturno o Patio ferroviario) y con **un arma en cada mano** debes sobrevivir a **20 oleadas**: usa el entorno (agarra y lanza pelotas, cajas y barriles explosivos, revienta autos y vidrios), esquiva, ralentiza el tiempo, suelta el **PULSO** y derrota a **4 mini jefes** y **8 jefes distintos**. Las armas nuevas se desbloquean por oleada y se mejoran en el **taller**. Al ganar puedes seguir en **modo infinito**; también hay un modo **JEFES SEGUIDOS** contra el reloj.
 
-> **Versión 4.7.1.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 4.7](#novedades-versión-47), [Novedades 4.6](#novedades-versión-46), [Novedades 4.5](#novedades-versión-45), [Novedades 4.4](#novedades-versión-44), [Novedades 4.3](#novedades-versión-43), [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
+> **Versión 4.7.2.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 4.7](#novedades-versión-47), [Novedades 4.6](#novedades-versión-46), [Novedades 4.5](#novedades-versión-45), [Novedades 4.4](#novedades-versión-44), [Novedades 4.3](#novedades-versión-43), [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
 
 - **12 tipos de enemigos** que van apareciendo conforme avanzan las oleadas:
 
@@ -49,7 +49,7 @@ La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges
 - **PULSO:** un medidor que se llena con tus bajas (más con combo, críticos, élites y mini jefes) y al recibir daño. Lleno, suelta una onda que daña, **aturde** a los enemigos cercanos, borra sus proyectiles y empuja los objetos.
 - **JEFES SEGUIDOS:** los 8 jefes uno tras otro, con mejoras y taller entre peleas; el reloj solo corre durante las peleas y hay tabla de mejores tiempos.
 - **Balas que se ven volar:** cada disparo es un proyectil de plasma real (95 m/s) con cabeza brillante y estela; con el *tiempo bala* se ven avanzar despacio. En VR cada pistola proyecta una mira láser tenue. Hay ayuda de puntería que adelanta el disparo hacia donde estará el enemigo.
-- **4 arenas** (ver [Arenas](#arenas)): el **Patio** (104 m de diámetro), la **Azotea** (80 m), el **Estacionamiento** (92 m) y el **Tianguis nocturno** (88 m), cada una con seis compuertas. El radar de la muñeca y del HUD cubre 48 m.
+- **5 arenas** (ver [Arenas](#arenas)): el **Patio** (104 m de diámetro), la **Azotea** (80 m), el **Estacionamiento** (92 m), el **Tianguis nocturno** (88 m) y el **Patio ferroviario** (96 m), cada una con seis compuertas. El radar de la muñeca y del HUD cubre 48 m.
 - **39 mejoras con rareza** (común, rara, épica y legendaria): tras cada oleada eliges **1 de 4 cartas** y tienes relanzamientos (+1 tras cada jefe). Hay mejoras de armas (perforante, explosiva, incendiaria, arco voltaico, cañón múltiple…), defensa (escudo, regeneración, vampirismo, armadura reactiva, *Segundo aliento* que te revive una vez), movimiento (esquiva eléctrica), tiempo (concentración), física (granada improvisada) y habilidades automáticas (**dron de combate**, **campo de plasma**, **rayo orbital**).
 - **Continuar donde caíste:** si mueres en la oleada N puedes **retomar desde el inicio de la oleada N** (con tus mejoras y tu puntaje de ese momento) o **empezar desde cero**.
 - **Efectos:** explosiones con onda de choque en el piso y escombros, columnas de luz cuando aparece un enemigo, rayos de los jefes y cámara lenta cuando cae un jefe.
@@ -145,9 +145,9 @@ graf-vr-patioUrbano/
 ├── main.js           arranque: renderer WebXR, barra de carga real, mundo, juego, versión y aviso de versión nueva
 ├── sw.js · manifest.webmanifest   funcionamiento sin internet (PWA) e instalación
 ├── js/               módulos del juego
-│   ├── config.js     parámetros y las 4 arenas (radio, muro, inicio y compuertas de cada una)
+│   ├── config.js     parámetros y las 5 arenas (radio, muro, inicio y compuertas de cada una)
 │   ├── world.js      lo común a las arenas: cielo, luces, piso PBR, portales, límite invisible, choques y rayos
-│   ├── arena_patio.js · arena_azotea.js · arena_estacionamiento.js · arena_tianguis.js cada arena (solo se descarga la elegida)
+│   ├── arena_patio.js · arena_azotea.js · arena_estacionamiento.js · arena_tianguis.js · arena_ferroviario.js cada arena (solo se descarga la elegida)
 │   ├── arenakit.js   piezas compartidas: muro, edificios, autos, barreras, bancas, lámparas, vidrios, letreros
 │   ├── destruct.js   autos con vida (humo, explosión y casco) y vidrios que se rompen
 │   ├── atmos.js      hora del día, lluvia, niebla, relámpagos y apagón (con linterna)
@@ -215,6 +215,7 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 - **Reto con código** (botón *RETO CON CÓDIGO* en la portada o en el menú de VR): cada partida usa una semilla, así que al terminar recibes un código de 14 caracteres (por ejemplo `D485-7G1G-H270-4H`) con la arena, los modificadores, los jefes, la oleada y tu puntaje. Quien lo escribe juega las mismas oleadas, jefes, eventos y clima, y al final ve si superó tu puntaje. Si el reto es de otra arena, el juego la carga solo. En PC y teléfono se escribe o se pega el código y se puede copiar el tuyo; en VR se elige carácter por carácter. Las letras que se confunden no se usan (O cuenta como 0, I y L como 1).
 - **Mejoras permanentes** (botón *MEJORAS PERMANENTES*): al terminar cada partida, la chatarra que juntaste pasa a tu reserva, aunque la hayas gastado en el taller. Con ella compras ventajas pequeñas que duran entre partidas: *vida extra*, *escudo inicial*, *calibre* (más daño), *recolector* (más chatarra), *pulso rápido* y *relanzamientos*. No cuentan en el reto semanal, en los retos con código ni en la demostración, y se pueden apagar.
 - **Fantasma de tu mejor partida**: el juego guarda por dónde te moviste en tu mejor partida de cada arena (normal y modo jefes) y en la siguiente la ves como una silueta azul translúcida con la etiqueta *TU MEJOR*. Al empezar cada oleada te dice cuántos puntos llevaba el fantasma en ese momento y te avisa cuando lo superas. Se apaga en *Ajustes → Fantasma de tu mejor partida*; no aparece en la demostración, en realidad mixta ni al continuar desde una oleada.
+- **Quinta arena: Patio ferroviario** (ver [Arenas](#arenas)). También se arregló el texto de la misión diaria de arena, que en el Tianguis decía "el Estacionamiento".
 - En VR, los menús con muchos botones (como el de fin de partida) ahora hacen los botones más bajos para que todos quepan en el panel.
 
 ## Novedades (versión 4.6)
@@ -303,6 +304,7 @@ Se elige en la portada (también mientras carga), en el menú de VR o en Ajustes
 | **Azotea** (40 m) | Techo de un rascacielos: pretil con barandal de vidrio y el vacío alrededor, helipuerto, cuartos de máquinas, tinacos, antenas con balizas, paneles solares, aires acondicionados con ventilador, terraza con vidrios rompibles y viento (rachas visibles, manga de viento y sonido) |
 | **Estacionamiento** (46 m) | Último piso a cielo abierto: cajones numerados, 15 autos destructibles, columnas con tubos fluorescentes, rampas, torres de elevadores, casetas con pluma y la calle 14 m abajo |
 | **Tianguis nocturno** (44 m) | Plaza de adoquín con un mercado de noche: tres anillos de puestos con lonas de colores, series de foquitos y papel picado, kiosco al centro, carritos de comida, bancas y las casas de la colonia alrededor. Su piso lleva adoquín, huellas numeradas de los puestos y confeti; su cielo, un resplandor rosado de las luces del mercado; su límite, un barandal con malla y riel rosa y cian |
+| **Patio ferroviario** (48 m) | Patio de maniobras de carga (versión 4.7): cuatro vías con durmientes, vagones de caja y tanques que sirven de cubierta, una locomotora con el faro encendido, dos carros de vía que van y vienen, una grúa de pórtico con gancho que cruza el patio, tornamesa giratoria al centro, semáforos de vía, reflectores, topes y bodegas alrededor con un tanque de agua elevado. Su piso lleva balasto bajo las vías, rayas de seguridad, cruces peatonales y la tornamesa pintada; su límite es malla ciclónica con riel ámbar y verde |
 
 ### Combate
 - **Armas por oleada** (pistola, espada de energía en la 2, escopeta en la 3, lanzadiscos en la 5, rifle de ráfaga en la 6, arco de energía en la 8, lanzagranadas en la 10, lanzallamas en la 12 y arma de rayos en la 14), cada una con sonido, fogonazo, retroceso y vibración propios. En VR cada mano lleva su arma.
