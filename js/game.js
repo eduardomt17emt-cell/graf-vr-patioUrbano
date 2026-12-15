@@ -62,10 +62,10 @@ export function createGame(base) {
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (e) { /* sin almacenamiento */ }
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);   // en Windows el ratón no tiene la aceleración del trackpad de Mac: sensibilidad base mayor
   const DEF = { sens: isMac ? 0.0022 : 0.0042, sensY: 0, invertY: false, smoothTurn: true, turnSpeed: 120, snapDeg: 30, volume: 0.9, music: 0.55, sfx: 1, haptics: 1, fps: false,
-    vignette: 'suave', stance: 'pie', heightOff: 0, lefty: false, initials: 'JUG', keys: {}, padSens: 1, musicMode: 'dinamica', voice: true, autoGfx: true, calm: false, touchSens: 1, aimAssist: true, holsters: true, teleport: false, mods: [], skinW: 'std', skinG: 'clasico', impact: 'fuerte', ghost: true };
+    vignette: 'suave', stance: 'pie', heightOff: 0, lefty: false, initials: 'JUG', keys: {}, padSens: 1, musicMode: 'dinamica', voice: true, autoGfx: false, calm: false, touchSens: 1, aimAssist: true, holsters: true, teleport: false, mods: [], skinW: 'std', skinG: 'clasico', impact: 'fuerte', ghost: true };
   if (saved.turnPref) saved.smoothTurn = saved.turnPref === 'smooth';                                    // ajustes de versiones anteriores
   // gráficos (no se guardan: siempre abre en ALTA): resolución, sombras, partículas, clima y reflejos
-  const GFX_ALTA = { quality: 'alta', res: 1, shadows: 'alta', particles: 'high', weather: true, reflections: true, vrScale: CFG.VR_SCALE };
+  const GFX_ALTA = { autoGfx: false, quality: 'alta', res: 1, shadows: 'alta', particles: 'high', weather: true, reflections: true, vrScale: CFG.VR_SCALE };
   G.settings = { ...DEF, ...Object.fromEntries(Object.entries(saved).filter(([k]) => k in DEF)), ...GFX_ALTA };
   G.settings.keys = { ...DEFAULT_KEYS, ...(saved.keys && typeof saved.keys === 'object' ? saved.keys : {}) };       // teclas reasignadas (se completan con las de fábrica)
   const NOSAVE = new Set(Object.keys(GFX_ALTA));
@@ -274,7 +274,7 @@ export function createGame(base) {
     a.push({ label: () => 'Ajuste automático  ' + (S.autoGfx ? 'SÍ' : 'NO'), onClick: () => { S.autoGfx = !S.autoGfx; saveSettings(); } });
     if (!vr) a.push({ label: () => 'Suavizado  ' + (Q.aa === false ? 'NO' : 'SÍ') + ' (recarga)', onClick: () => { const u = new URL(location.href); u.searchParams.set('aa', Q.aa === false ? '1' : '0'); location.href = u.toString(); } });
     a.push(back);
-    return { title: 'GRÁFICOS', grid: true, lines: [{ t: (vr ? '* La resolución de VR se aplica la próxima vez que entres a VR. ' : 'El suavizado de bordes cambia al recargar la página. ') + 'Nada de esto se guarda: el juego siempre abre en ALTA. El ajuste automático baja la calidad si el juego va lento' + (G.perf.steps ? ' (ya bajó ' + G.perf.steps + (G.perf.steps > 1 ? ' pasos)' : ' paso)') : '') + '.', cls: 'small' }], items: a, foot: vr ? 'Y para volver' : 'Esc para volver' };
+    return { title: 'GRÁFICOS', grid: true, lines: [{ t: (vr ? '* La resolución de VR se aplica la próxima vez que entres a VR. ' : 'El suavizado de bordes cambia al recargar la página. ') + 'Nada de esto se guarda: el juego siempre abre en ALTA (PC, VR y teléfono) y solo cambia si tú la bajas. El ajuste automático viene apagado; si lo enciendes, baja la calidad cuando el juego va lento' + (G.perf.steps ? ' (ya bajó ' + G.perf.steps + (G.perf.steps > 1 ? ' pasos)' : ' paso)') : '') + '.', cls: 'small' }], items: a, foot: vr ? 'Y para volver' : 'Esc para volver' };
   }
   // Controles de PC: sensibilidad horizontal y vertical por separado, invertir Y, mando de consola y teclas reasignables
   const sx = (v) => (v / 0.0022).toFixed(1) + '×';
@@ -541,7 +541,7 @@ export function createGame(base) {
     setTouch(true); G.audio.init(); document.body.classList.remove('covermenu');
     try { const de = document.documentElement, fs = de.requestFullscreen || de.webkitRequestFullscreen; if (fs && !document.fullscreenElement) await Promise.resolve(fs.call(de, { navigationUI: 'hide' })).catch(() => {}); } catch (e) { /* opcional */ }
     try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* opcional (iPhone no lo permite) */ }
-    if (!G.phoneGfx && G.settings.quality === 'alta') { G.phoneGfx = true; G.setQuality('baja'); Object.assign(G.settings, { quality: 'personal', weather: true, shadows: G.isPhone ? 'no' : 'media' }); G.applyGfx(); }   // un teléfono no aguanta la calidad ALTA (se puede subir en Ajustes)
+    // el teléfono también empieza en ALTA: la calidad solo baja si el jugador la cambia en Ajustes › Gráficos
     cover.classList.add('gone'); G.newGame(o);
   };
   G.startVR = async (mr = false) => {

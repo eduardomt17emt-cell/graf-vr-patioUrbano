@@ -1,0 +1,165 @@
+// run.mjs — pruebas automáticas del juego (las corre GitHub en cada cambio, ver .github/workflows/pruebas.yml).
+// Abre el juego en Chromium sin ventana y revisa tres formas de jugar:
+//   · ESCRITORIO: las 5 arenas, los 8 jefes, oleadas fuertes, menús nuevos y que no aparezca ningún error.
+//   · TELÉFONO: controles táctiles y que la barra de armas no quede debajo de los botones.
+//   · VISOR: un Meta Quest 3 simulado (IWER) entra a VR, dispara con el gatillo y abre el menú.
+// Se corre con:  node tests/run.mjs        (desde la carpeta del repositorio)
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..'), OUT = path.join(HERE, 'out');
+const require = createRequire(path.join(HERE, 'package.json'));
+const { chromium, devices } = require('playwright');
+fs.mkdirSync(OUT, { recursive: true });
+
+/* ───── servidor local de archivos ───── */
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.hdr': 'application/octet-stream', '.svg': 'image/svg+xml' };
+const server = http.createServer((req, res) => {
+  const u = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  let f = path.join(ROOT, u === '/' ? 'index.html' : u);
+  if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
+  let body = fs.readFileSync(f);
+  // para el visor simulado: el Quest 3 de prueba se instala antes de que cargue el juego
+  if (u === '/' && /xr=1/.test(req.url)) body = Buffer.from(String(body).replace('<script type="importmap">', '<script type="module" src="/tests/.build/iwer.js"></script>\n  <script type="importmap">'));
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(body);
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const BASE = 'http://127.0.0.1:' + server.address().port + '/';
+
+/* ───── utilidades ───── */
+const results = []; let failed = 0;
+const gh = !!process.env.GITHUB_ACTIONS;
+function ok(name, pass, info = '') {
+  results.push({ name, pass, info }); if (!pass) failed++;
+  console.log((pass ? '  ✔ ' : '  ✘ ') + name + (info ? '  — ' + info : ''));
+  if (!pass && gh) console.log('::error title=' + name.replace(/[:,\n]/g, ' ') + '::' + String(info || 'falló').replace(/\n/g, ' ').slice(0, 900));
+}
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+
+async function open(ctxOpts, query, label) {
+  const ctx = await browser.newContext(ctxOpts), page = await ctx.newPage(), errs = [];
+  page.on('pageerror', (e) => errs.push('pageerror: ' + (e.stack || e.message).split('\n').slice(0, 3).join(' | ')));
+  page.on('console', (m) => { const t = m.text(); if (m.type() === 'error' && !/favicon|404|net::ERR|AudioContext|speechSynthesis/i.test(t)) errs.push('console: ' + t.slice(0, 300)); if (m.type() === 'warning' && /se ignoró un error/.test(t)) errs.push('game: ' + t.slice(0, 300)); });
+  await page.goto(BASE + '?test&nosw' + (query ? '&' + query : ''), { waitUntil: 'load' });
+  await page.waitForFunction(() => window.__ready || window.__error, null, { timeout: 120000 });
+  const e = await page.evaluate(() => window.__error || null);
+  ok(label + ': carga', !e, e || '');
+  return { ctx, page, errs };
+}
+// avanza la partida N cuadros de dt segundos (sin esperar al reloj real)
+const step = (page, n, dt = 1 / 30) => page.evaluate(([n, dt]) => { const G = window.__game; for (let i = 0; i < n; i++) { G.tick(dt); if (i % 15 === 0) G.render(); } return { state: G.state, wave: G.wave, errors: G.errors, hp: G.player.hp }; }, [n, dt]);
+const errCount = (page) => page.evaluate(() => window.__game.errors || 0);
+const shot = (page, name) => page.screenshot({ path: path.join(OUT, name + '.png') }).catch(() => {});
+
+/* ════════ 1) ESCRITORIO ════════ */
+const ARENAS = ['patio', 'azotea', 'estacionamiento', 'tianguis', 'ferroviario'];
+for (const arena of ARENAS) {
+  console.log('\nESCRITORIO · ' + arena);
+  const { ctx, page, errs } = await open({ viewport: { width: 1280, height: 720 } }, 'arena=' + arena, 'Escritorio ' + arena);
+  try {
+    const q = await page.evaluate(() => { const S = window.__game.settings; return { q: S.quality, auto: S.autoGfx, sh: S.shadows }; });
+    ok(arena + ': empieza en calidad ALTA y sin ajuste automático', q.q === 'alta' && q.auto === false && q.sh === 'alta', JSON.stringify(q));
+    await page.evaluate(() => { const G = window.__game; G.godMode = true; G.startPC(); G.input.keys.add('KeyW'); G.input.mouse.left = true; });
+    let r = await step(page, 900);
+    ok(arena + ': oleadas 1 y 2 sin errores', r.errors === 0 && r.state !== 'menu', JSON.stringify(r));
+    if (arena === 'patio') {
+      // todos los jefes (cada uno 40 s de pelea con disparos)
+      for (const boss of ['titan', 'cerbero', 'goliat', 'legion', 'matriarca', 'fenix', 'leviatan', 'kraken']) {
+        await page.evaluate((b) => { const G = window.__game; const W = { titan: 5, cerbero: 5, goliat: 10, legion: 10, matriarca: 15, fenix: 15, leviatan: 20, kraken: 20 }[b]; G.startDemo({ wave: W, boss: b }); G.input.mouse.left = true; }, boss);
+        r = await step(page, 1200);
+        ok('jefe ' + boss + ' sin errores', r.errors === 0, JSON.stringify(r));
+      }
+      await page.evaluate(() => window.__game.startDemo({ wave: 30, endless: true }));
+      r = await step(page, 900); ok('infinito oleada 30 (2 jefes) sin errores', r.errors === 0, JSON.stringify(r));
+      await shot(page, 'escritorio_patio');
+      // menús de la portada y de pausa (se abren y se cierran todos los botones)
+      const menus = await page.evaluate(() => {
+        const G = window.__game, bad = []; G.toMenu();
+        for (const id of [...document.querySelectorAll('#cover .cta2 button')].map((b) => b.id)) {
+          try { document.getElementById(id).click(); G.render(); G.ui.hideMenu && G.ui.hideMenu(); } catch (e) { bad.push(id + ': ' + e.message); }
+        }
+        return { bad, errors: G.errors };
+      });
+      ok('botones de la portada abren sus menús', !menus.bad.length && menus.errors === 0, JSON.stringify(menus));
+      // funciones nuevas (si existen)
+      const extra = await page.evaluate(() => { const G = window.__game; return { errlog: !!(G.errLog), party: !!(G.party), breakT: !!(G.breaks) }; });
+      ok('visor de errores, modo fiesta y descansos presentes', extra.errlog && extra.party && extra.breakT, JSON.stringify(extra));
+    }
+    ok(arena + ': consola sin errores', !errs.length, errs.slice(0, 4).join(' || '));
+    if (arena !== 'patio') await shot(page, 'escritorio_' + arena);
+  } catch (e) { ok(arena + ': la prueba terminó', false, e.message); }
+  await ctx.close();
+}
+
+/* ════════ 2) TELÉFONO ════════ */
+for (const dev of ['Pixel 7 landscape', 'iPhone 13 landscape']) {
+  console.log('\nTELÉFONO · ' + dev);
+  const d = devices[dev] || devices['Pixel 5 landscape'];
+  const { ctx, page, errs } = await open({ ...d }, '', 'Teléfono ' + dev);
+  try {
+    await page.evaluate(() => { const G = window.__game; G.godMode = true; return G.startPhone(); });
+    await page.evaluate(() => { const G = window.__game, Wp = G.weapons; for (const id of ['sword', 'shotgun', 'disc', 'rifle', 'bow', 'launcher', 'flamer', 'ray']) try { Wp.unlock ? Wp.unlock(id) : Wp.unlocked.add(id); } catch (e) { Wp.unlocked.add(id); } });
+    await step(page, 120);
+    await page.waitForTimeout(1500);
+    const q = await page.evaluate(() => window.__game.settings.quality);
+    ok(dev + ': el teléfono empieza en calidad ALTA', q === 'alta', q);
+    const lay = await page.evaluate(() => {
+      const R = (el) => el.getBoundingClientRect(), hit = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+      const ws = [...document.querySelectorAll('#wbar > div')].map((d) => ({ t: d.textContent, r: R(d) })), bs = [...document.querySelectorAll('#touch.show .tbtn')].map((b) => ({ t: b.dataset.a, r: R(b) }));
+      const over = []; for (const w of ws) for (const b of bs) if (hit(w.r, b.r)) over.push(w.t + ' bajo ' + b.t);
+      const out = ws.filter((w) => w.r.left < 0 || w.r.right > innerWidth + 1 || w.r.bottom > innerHeight + 1).map((w) => w.t);
+      return { n: ws.length, nb: bs.length, over, out, w: innerWidth, h: innerHeight };
+    });
+    ok(dev + ': barra de armas sin chocar con los botones', lay.n === 9 && lay.nb >= 7 && !lay.over.length && !lay.out.length, JSON.stringify(lay));
+    // tocar el arma 9 la elige
+    const picked = await page.evaluate(async () => { const d = document.querySelectorAll('#wbar > div')[8], r = d.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    await page.touchscreen.tap(picked[0], picked[1]); await step(page, 10); await page.waitForTimeout(300); await step(page, 10);
+    const wid = await page.evaluate(() => window.__game.weapons.w[1].wid);
+    ok(dev + ': tocar un arma en la barra la elige', wid === 'ray', wid);
+    await shot(page, 'telefono_' + dev.split(' ')[0]);
+    const r = await step(page, 600); ok(dev + ': se juega sin errores', r.errors === 0, JSON.stringify(r));
+    ok(dev + ': consola sin errores', !errs.length, errs.slice(0, 4).join(' || '));
+  } catch (e) { ok(dev + ': la prueba terminó', false, e.message); }
+  await ctx.close();
+}
+
+/* ════════ 3) VISOR SIMULADO (Quest 3) ════════ */
+if (fs.existsSync(path.join(HERE, '.build', 'iwer.js'))) {
+  console.log('\nVISOR · Quest 3 simulado');
+  const { ctx, page, errs } = await open({ viewport: { width: 1280, height: 720 } }, 'xr=1', 'Visor');
+  try {
+    const sup = await page.evaluate(() => navigator.xr && navigator.xr.isSessionSupported('immersive-vr'));
+    ok('visor: el navegador ve un Quest 3', !!sup, String(sup));
+    await page.click('#btnVR', { timeout: 15000 }).catch(() => page.evaluate(() => window.__game.startVR()));
+    await page.waitForFunction(() => window.__game.renderer.xr.isPresenting, null, { timeout: 20000 });
+    ok('visor: entra a VR', true);
+    await page.waitForTimeout(1500);
+    const q = await page.evaluate(() => ({ q: window.__game.settings.quality, auto: window.__game.settings.autoGfx }));
+    ok('visor: calidad ALTA y sin ajuste automático', q.q === 'alta' && !q.auto, JSON.stringify(q));
+    // empezar partida y disparar con el gatillo derecho
+    await page.evaluate(() => { const G = window.__game; G.godMode = true; if (G.state === 'menu') G.newGame(); });
+    await page.waitForTimeout(800);
+    const before = await page.evaluate(() => window.__game.player.stats.shots || 0);
+    await page.evaluate(() => { const c = window.__xrDevice.controllers.right; c.updateButtonValue('trigger', 1); });
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => { const c = window.__xrDevice.controllers.right; c.updateButtonValue('trigger', 0); });
+    const after = await page.evaluate(() => window.__game.player.stats.shots || 0);
+    ok('visor: el gatillo dispara', after > before, before + ' → ' + after);
+    await page.waitForTimeout(6000);
+    const st = await page.evaluate(() => ({ state: window.__game.state, errors: window.__game.errors, quality: window.__game.settings.quality }));
+    ok('visor: juega 6 s sin errores y sin bajar la calidad', st.errors === 0 && st.quality === 'alta', JSON.stringify(st));
+    ok('visor: consola sin errores', !errs.length, errs.slice(0, 4).join(' || '));
+  } catch (e) { ok('visor: la prueba terminó', false, e.message + ' ' + errs.slice(0, 3).join(' || ')); }
+  await ctx.close();
+} else console.log('\n(sin Quest 3 simulado: falta tests/.build/iwer.js)');
+
+await browser.close(); server.close();
+const sum = '### Pruebas del juego\n\n' + results.map((r) => (r.pass ? '✅ ' : '❌ ') + r.name + (r.info && !r.pass ? ' — `' + r.info.slice(0, 300) + '`' : '')).join('\n') + '\n\n**' + (results.length - failed) + ' de ' + results.length + ' pasaron.**\n';
+if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, sum);
+fs.writeFileSync(path.join(OUT, 'resumen.md'), sum);
+console.log('\n' + (results.length - failed) + ' de ' + results.length + ' pruebas pasaron.');
+if (gh) console.log('::notice title=Resultado::' + (results.length - failed) + ' de ' + results.length + ' pruebas pasaron');
+process.exit(failed ? 1 : 0);

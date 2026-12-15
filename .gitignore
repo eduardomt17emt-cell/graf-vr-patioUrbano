@@ -1,1 +1,5 @@
 .DS_Store
+tests/node_modules/
+tests/.build/
+tests/out/
+tests/package-lock.json

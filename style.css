@@ -255,7 +255,7 @@ body.isphone .cta .btn.phone { order: -1; }                       /* en un telé
 #touch { position: fixed; inset: 0; z-index: 20; display: none; pointer-events: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #touch.show { display: block; }
 #touch .tzone, #touch .tbtn { pointer-events: auto; }
-#touch .tzone { position: absolute; top: 0; bottom: 46px; touch-action: none; }   /* (abajo queda libre la barra de armas, que se toca) */
+#touch .tzone { position: absolute; top: 0; bottom: var(--wbh, 46px); touch-action: none; }   /* (abajo queda libre la barra de armas, que se toca) */
 #tLeft { left: 0; width: 45%; } #tRight { right: 0; width: 55%; }
 #tStick { position: absolute; width: 132px; height: 132px; margin: -66px 0 0 -66px; border-radius: 50%; border: 2px solid rgba(140, 210, 255, .45); background: rgba(10, 30, 60, .25); display: none; pointer-events: none; }
 #tStick.on { display: block; } #tStick.run { border-color: rgba(255, 190, 90, .8); }
@@ -285,9 +285,12 @@ body.touchmode #hudBL kbd, body.touchmode #hudBR kbd { display: none; }
 body.touchmode #hudBR { display: flex; right: calc(12px + env(safe-area-inset-right)); top: 74px; bottom: auto; width: 170px; gap: 5px; transform: scale(.8); transform-origin: top right; }
 body.touchmode #hudBR .mini { display: none; }
 body.touchmode #radar { top: auto; right: auto; left: calc(12px + env(safe-area-inset-left)); bottom: 12px; width: 84px; height: 84px; opacity: .8; }
-body.touchmode #wbar { bottom: 6px; pointer-events: auto; gap: 4px; touch-action: none; }
+/* barra de armas en el teléfono: vive entre el radar (izquierda) y los botones (derecha); si no cabe, se acomoda en dos filas hacia arriba */
+body.touchmode #wbar { bottom: 6px; left: calc(108px + env(safe-area-inset-left)); right: calc(284px + env(safe-area-inset-right)); transform: none; flex-wrap: wrap-reverse; justify-content: center; align-content: flex-start; pointer-events: auto; gap: 4px; touch-action: none; }
 body.touchmode #hud { touch-action: none; }
-body.touchmode #wbar div { min-width: 56px; padding: 6px 6px 5px; font-size: 10px; }
+body.touchmode #wbar div { min-width: 0; flex: 0 1 auto; padding: 6px 6px 5px; font-size: 10px; }
+body.touchmode #wbar div small { font-size: 10px; }
+body.touchmode #wbar div span { font-size: 0; } body.touchmode #wbar div span::before { content: attr(data-tag); font-size: 11px; }   /* en el teléfono, nombre corto (PIS, ESP, RAY…) */
 body.touchmode #wbar div kbd { display: none; }
 body.touchmode #hint { bottom: 24%; font-size: 13px; max-width: 60vw; }
 body.touchmode #toast b { font-size: clamp(22px, 5vw, 40px); }

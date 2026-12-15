@@ -1,0 +1,1 @@
+{ "name": "patio-urbano-pruebas", "private": true, "type": "module", "dependencies": { "playwright": "^1.49.0", "iwer": "^2.0.0", "esbuild": "^0.24.0" } }

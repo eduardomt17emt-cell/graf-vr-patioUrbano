@@ -77,7 +77,10 @@ export class Touch {
     addEventListener('resize', () => this.layout()); this.layout();
   }
   radius() { return Math.max(42, Math.min(70, Math.min(innerWidth, innerHeight) * 0.13)); }
-  layout() { if (!this.built) return; this.portrait = innerHeight > innerWidth * 1.05; document.body.classList.toggle('tportrait', this.on && this.portrait); }
+  layout() {
+    if (!this.built) return; this.portrait = innerHeight > innerWidth * 1.05; document.body.classList.toggle('tportrait', this.on && this.portrait);
+    const wb = document.getElementById('wbar'); if (wb && this.root) { const h = wb.offsetHeight; this.root.style.setProperty('--wbh', (h ? h + 10 : 46) + 'px'); }   // las zonas de apuntar terminan arriba de la barra de armas
+  }
 
   enable(on) {
     this.on = !!on; if (on) this.build();
@@ -116,6 +119,7 @@ export class Touch {
   // los controles solo se ven durante la partida (en los menús se usan los botones normales)
   update() {
     if (!this.on || !this.root) return; const show = this.G.state === 'playing' && !(this.G.ui && this.G.ui.menuOpen);
-    if (show !== this.shown) { this.shown = show; this.root.classList.toggle('show', show); if (!show) this.reset(); }
+    if (show !== this.shown) { this.shown = show; this.root.classList.toggle('show', show); if (!show) this.reset(); else this.layout(); }
+    if (show && (this._lt = (this._lt || 0) + 1) % 60 === 0) this.layout();          // la barra crece al desbloquear armas
   }
 }
