@@ -16,7 +16,7 @@ Docente: M.T.I. Luis Alejandro Santana Valadez.
 
 La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges una de **4 arenas** (Patio, Azotea, Estacionamiento o Tianguis nocturno) y con **un arma en cada mano** debes sobrevivir a **20 oleadas**: usa el entorno (agarra y lanza pelotas, cajas y barriles explosivos, revienta autos y vidrios), esquiva, ralentiza el tiempo, suelta el **PULSO** y derrota a **4 mini jefes** y **8 jefes distintos**. Las armas nuevas se desbloquean por oleada y se mejoran en el **taller**. Al ganar puedes seguir en **modo infinito**; también hay un modo **JEFES SEGUIDOS** contra el reloj.
 
-> **Versión 4.7.0.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 4.7](#novedades-versión-47), [Novedades 4.6](#novedades-versión-46), [Novedades 4.5](#novedades-versión-45), [Novedades 4.4](#novedades-versión-44), [Novedades 4.3](#novedades-versión-43), [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
+> **Versión 4.7.1.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 4.7](#novedades-versión-47), [Novedades 4.6](#novedades-versión-46), [Novedades 4.5](#novedades-versión-45), [Novedades 4.4](#novedades-versión-44), [Novedades 4.3](#novedades-versión-43), [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
 
 - **12 tipos de enemigos** que van apareciendo conforme avanzan las oleadas:
 
@@ -214,6 +214,7 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 ### Rejugar y retar
 - **Reto con código** (botón *RETO CON CÓDIGO* en la portada o en el menú de VR): cada partida usa una semilla, así que al terminar recibes un código de 14 caracteres (por ejemplo `D485-7G1G-H270-4H`) con la arena, los modificadores, los jefes, la oleada y tu puntaje. Quien lo escribe juega las mismas oleadas, jefes, eventos y clima, y al final ve si superó tu puntaje. Si el reto es de otra arena, el juego la carga solo. En PC y teléfono se escribe o se pega el código y se puede copiar el tuyo; en VR se elige carácter por carácter. Las letras que se confunden no se usan (O cuenta como 0, I y L como 1).
 - **Mejoras permanentes** (botón *MEJORAS PERMANENTES*): al terminar cada partida, la chatarra que juntaste pasa a tu reserva, aunque la hayas gastado en el taller. Con ella compras ventajas pequeñas que duran entre partidas: *vida extra*, *escudo inicial*, *calibre* (más daño), *recolector* (más chatarra), *pulso rápido* y *relanzamientos*. No cuentan en el reto semanal, en los retos con código ni en la demostración, y se pueden apagar.
+- **Fantasma de tu mejor partida**: el juego guarda por dónde te moviste en tu mejor partida de cada arena (normal y modo jefes) y en la siguiente la ves como una silueta azul translúcida con la etiqueta *TU MEJOR*. Al empezar cada oleada te dice cuántos puntos llevaba el fantasma en ese momento y te avisa cuando lo superas. Se apaga en *Ajustes → Fantasma de tu mejor partida*; no aparece en la demostración, en realidad mixta ni al continuar desde una oleada.
 - En VR, los menús con muchos botones (como el de fin de partida) ahora hacen los botones más bajos para que todos quepan en el panel.
 
 ## Novedades (versión 4.6)

@@ -34,6 +34,7 @@ import { fmt } from './hudutil.js';
 import { Bestiary, BEASTS } from './bestiary.js';
 import { MODS, MOD_BY, modMult, modNames, weekly as weeklyChallenge, weeklyBoard, weeklySubmit } from './mods.js';
 import { Legacy } from './legacy.js';
+import { Ghost } from './ghost.js';
 import { encodeRun, decodeRun, pretty, clean as cleanCode, CODE_LEN, ALPHABET, codeStore, codeSave, newSeed } from './share.js';
 
 const SKEY = 'patioUrbanoVR_ajustes', PENDING = 'patioUrbano.retoPendiente';
@@ -61,7 +62,7 @@ export function createGame(base) {
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (e) { /* sin almacenamiento */ }
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);   // en Windows el ratón no tiene la aceleración del trackpad de Mac: sensibilidad base mayor
   const DEF = { sens: isMac ? 0.0022 : 0.0042, sensY: 0, invertY: false, smoothTurn: true, turnSpeed: 120, snapDeg: 30, volume: 0.9, music: 0.55, sfx: 1, haptics: 1, fps: false,
-    vignette: 'suave', stance: 'pie', heightOff: 0, lefty: false, initials: 'JUG', keys: {}, padSens: 1, musicMode: 'dinamica', voice: true, autoGfx: true, calm: false, touchSens: 1, aimAssist: true, holsters: true, teleport: false, mods: [], skinW: 'std', skinG: 'clasico', impact: 'fuerte' };
+    vignette: 'suave', stance: 'pie', heightOff: 0, lefty: false, initials: 'JUG', keys: {}, padSens: 1, musicMode: 'dinamica', voice: true, autoGfx: true, calm: false, touchSens: 1, aimAssist: true, holsters: true, teleport: false, mods: [], skinW: 'std', skinG: 'clasico', impact: 'fuerte', ghost: true };
   if (saved.turnPref) saved.smoothTurn = saved.turnPref === 'smooth';                                    // ajustes de versiones anteriores
   // gráficos (no se guardan: siempre abre en ALTA): resolución, sombras, partículas, clima y reflejos
   const GFX_ALTA = { quality: 'alta', res: 1, shadows: 'alta', particles: 'high', weather: true, reflections: true, vrScale: CFG.VR_SCALE };
@@ -92,7 +93,7 @@ export function createGame(base) {
   G.pickups = new Pickups(G);
   G.score = new Score(G);
   G.stats = new RunStats(G);
-  G.progress = new Progress(G); G.legacy = new Legacy(G); G.missions = new Missions(G); G.weapons.applySkin();
+  G.progress = new Progress(G); G.legacy = new Legacy(G); G.ghost = new Ghost(G); G.missions = new Missions(G); G.weapons.applySkin();
   G.ui = new UI(G);
 
   const cover = document.getElementById('cover'), BLANK = G.input._blank(); BLANK.lookDX = BLANK.lookDY = 0;
@@ -138,7 +139,8 @@ export function createGame(base) {
     if (cp) { G.rerolls = cp.rerolls; Object.assign(G.score, cp.score); G.player.stats = { ...cp.stats }; G.stats.restore(cp.rs); Object.assign(G.progress.run, cp.prog || {}); G.weapons.restore(cp.weap); G.scrap = cp.scrap || 0; G.player.heal(999); G.player.addShield(40); G.continues++; }
     else { G.rerolls = 2 + Math.floor((wave - 1) / 5); G.continues = 0; startedAt = G.rtime; if (wave > 1) { G.player.heal(999); G.player.addShield(60); } }
     if (rush) { G.rerolls = 3; G.scrap = 150; }                                                                 // JEFES SEGUIDOS: todas las armas, chatarra para el taller
-    G.legacy.apply({ demo, weekly: !!wk, chal: !!ch, cp, tutorial });                                         // mejoras permanentes (ver legacy.js)
+    G.legacy.apply({ demo, weekly: !!wk, chal: !!ch, cp, tutorial });
+    G.ghost.start({ demo, cp });                                                                             // fantasma de tu mejor partida (ver ghost.js)                                         // mejoras permanentes (ver legacy.js)
     G.weapons.applySkin();
     applyMods(cp ? cp.mods || [] : wk ? wk.mods : ch ? ch.mods : demo || rush || tutorial ? [] : G.settings.mods || []);
     G.state = 'playing'; newRecord = false; G.audio.setMusic('calm', 1.2);
@@ -171,7 +173,7 @@ export function createGame(base) {
     G.ui.hideMenu(); G.state = 'playing'; G.pauseWhy = null; if (!renderer.xr.isPresenting) G.input.lock();
   };
   G.toMenu = () => {
-    G.tutorial.stop(); G.voice.stop(); G.enemies.clearAll(); G.bolts.clear(); G.pickups.clear(); G.events.reset(); G.defenses.reset(); G.atmos.reset(); G.ui.bossBar(false); G.ui.hideMenu(); G.state = 'menu'; G.timeScale = 1; G.demo = false; G.audio.setMusic('off', 1.0); dropHeld();
+    G.tutorial.stop(); G.voice.stop(); G.ghost.stop(); G.enemies.clearAll(); G.bolts.clear(); G.pickups.clear(); G.events.reset(); G.defenses.reset(); G.atmos.reset(); G.ui.bossBar(false); G.ui.hideMenu(); G.state = 'menu'; G.timeScale = 1; G.demo = false; G.audio.setMusic('off', 1.0); dropHeld();
     if (renderer.xr.isPresenting) { G.player.reset(); G.ui.showMenu(titleMenu()); } else { updateCover(); cover.classList.remove('gone'); }
   };
   G.gameOver = () => {
@@ -238,6 +240,7 @@ export function createGame(base) {
     a.push({ label: () => 'GRÁFICOS…  ' + ({ alta: 'ALTA', baja: 'BAJA', personal: 'PERSONAL' }[S.quality]), onClick: () => G.ui.push(gfxMenu()) });
     a.push({ label: () => 'Reducir destellos  ' + (S.calm ? 'SÍ' : 'NO'), onClick: () => { S.calm = !S.calm; saveSettings(); G.ui.toast(S.calm ? 'DESTELLOS REDUCIDOS' : 'DESTELLOS NORMALES', 1.6, S.calm ? 'Menos fogonazos, relámpagos tenues y sin parpadeos' : ''); } });
     a.push({ label: () => 'Impacto de golpes  ' + (S.impact === 'suave' ? 'SUAVE' : 'FUERTE'), onClick: () => { S.impact = S.impact === 'suave' ? 'fuerte' : 'suave'; saveSettings(); G.ui.toast(S.impact === 'suave' ? 'IMPACTO SUAVE' : 'IMPACTO FUERTE', 1.6, S.impact === 'suave' ? 'Sin micro pausa en críticos, menos empuje y menos piezas' : 'Tambaleo, empuje, micro pausa en críticos y piezas al morir'); } });
+    a.push({ label: () => 'Fantasma de tu mejor partida  ' + (S.ghost !== false ? 'SÍ' : 'NO'), onClick: () => { S.ghost = S.ghost === false; saveSettings(); if (S.ghost === false) G.ghost.group.visible = false; } });
     a.push({ label: () => 'Medidor de FPS  ' + (S.fps ? 'SÍ' : 'NO') + (vrOn() ? '' : '  (F3)'), onClick: () => G.toggleFps() });
     a.push({ label: () => 'Iniciales  ' + S.initials, onClick: () => G.ui.push(initialsMenu()) });
     if (vrOn()) a.push({ label: 'COMODIDAD VR…', onClick: () => G.ui.push(comfortMenu()) });
@@ -448,6 +451,7 @@ export function createGame(base) {
     const best = G.demo ? false : G.stats.commitBest({ score: Math.round(S.value), wave: G.wave, rank, acc, kills: S.kills, combo: S.maxCombo, time: Math.round(playTime), mode, date: e.d });
     G.progress.onRunEnd(win && !G.rush, rank); if (G.rush) G.progress.onRush(win);
     // mejoras permanentes: la chatarra recogida pasa a la reserva (una sola vez aunque sigas en el infinito)
+    const ghostNew = G.demo ? false : G.ghost.commit(S.value, G.wave);
     const banked = G.demo ? 0 : G.legacy.earn((G.scrapEarned || 0) - (G.scrapBanked || 0)); G.scrapBanked = G.scrapEarned || 0;
     // código para retar a otros con esta misma partida (no en la demostración, jefes seguidos ni el reto semanal)
     let code = null;
@@ -457,7 +461,7 @@ export function createGame(base) {
       if (G.chal) { const rec = { c: G.chal.code, goal: G.chal.score, s: Math.round(S.value), w: G.wave, ok: S.value > G.chal.score, d: e.d }; if (G.chalLogged && st.played[0] && st.played[0].c === rec.c) st.played[0] = rec; else st.played.unshift(rec); st.played = st.played.slice(0, 5); G.chalLogged = true; }
       codeSave(st);
     }
-    return (endCache = { rank, acc, pos, wpos, mode, best, beaten, banked, code });
+    return (endCache = { rank, acc, pos, wpos, mode, best, beaten, banked, code, ghostNew });
   }
   function endMenu(win) {
     const S = G.score, f = finishRun(win), cp = G.checkpoint, can = !win && !G.rush && cp && cp.wave >= 2;
@@ -466,6 +470,7 @@ export function createGame(base) {
     if (G.weekly) lines.push({ t: 'Reto semanal (' + G.weekly.range + '): ' + (f.wpos ? 'puesto #' + f.wpos + ' en este dispositivo' : 'no entraste al top 10 de esta semana'), cls: 'small' });
     if (G.mods && G.mods.size) lines.push({ t: 'Modificadores: ' + modNames(G.mods) + ' · puntos ×' + G.modMult.toFixed(2), cls: 'small' });
     if (G.chal) lines.push({ t: S.value > G.chal.score ? '¡Superaste el reto con código! Meta ' + fmt(G.chal.score) + ' pts (oleada ' + G.chal.wave + ')' : 'Reto con código: la meta era ' + fmt(G.chal.score) + ' pts (oleada ' + G.chal.wave + '); te faltaron ' + fmt(Math.max(0, G.chal.score - Math.round(S.value))), cls: S.value > G.chal.score ? 'big' : 'small' });
+    if (f.ghostNew) lines.push({ t: 'Nuevo fantasma: tu siguiente partida en esta arena correrá contra esta.', cls: 'small' });
     if (f.code || f.banked) lines.push({ t: [f.code ? 'Tu código para retar a otros: ' + pretty(f.code) : '', f.banked ? 'reserva para mejoras permanentes +' + f.banked + ' (tienes ' + G.legacy.bank + ')' : ''].filter(Boolean).join(' · '), cls: 'small' });
     lines.push({ t: 'Arena: ' + ARENA.name, cls: 'small', vr: false });
     if (G.demo) lines.push({ t: 'Modo demostración: no cuenta para récords, logros ni misiones.', cls: 'small' });
@@ -638,6 +643,7 @@ export function createGame(base) {
     if (G.state === 'dying') { dyingT -= rdt; if (dyingT <= 0) { G.timeScale = 1; G.state = 'over'; playTime = G.rtime - startedAt; G.ui.showMenu(endMenu(false)); } }
     try { G.world.update(G.rtime, rdt, G.head, G.head); } catch (e) { G.report('escenario', e); }
     try { G.mrMode.update(rdt); } catch (e) { G.report('realidad mixta', e); }
+    try { G.ghost.update(rdt); } catch (e) { G.report('fantasma', e); }
     try { camera.getWorldDirection(_d); _u.set(0, 1, 0).applyQuaternion(camera.getWorldQuaternion(_q)); G.audio.listener(G.head, _d, _u); } catch (e) { G.report('sonido 3D', e); }
     try { G.ui.update(gdt, rdt, s); } catch (e) { G.report('interfaz', e); }
     try { musicTick(rdt); } catch (e) { G.report('música', e); }
