@@ -104,6 +104,13 @@ for (const arena of ARENAS) {
       }
       await page.evaluate(() => window.__game.startDemo({ wave: 30, endless: true }));
       r = await step(page, 900); ok('infinito oleada 30 (2 jefes) sin errores', r.errors === 0, JSON.stringify(r));
+      // 113 · cooperativo local: el jugador 2 maneja el dron con las flechas y ENTER
+      await page.evaluate(() => { const G = window.__game; G.startDemo({ wave: 3 }); G.coop.set(true); G.input.keys.add('ArrowUp'); G.input.keys.add('Enter'); G.input.keys.delete('KeyW'); G.input.mouse.left = false; window.__p0 = { x: G.coop.group.position.x, z: G.coop.group.position.z, hx: G.head.x, hz: G.head.z }; });
+      r = await step(page, 300);
+      const co = await page.evaluate(() => { const G = window.__game, C = G.coop, p = C.group.position, a = window.__p0; const moved = Math.hypot(p.x - a.x, p.z - a.z), p1 = Math.hypot(G.head.x - a.hx, G.head.z - a.hz);
+        C.hurt(999, true); const down = C.down > 0; for (let i = 0; i < 420; i++) G.tick(1 / 60); const back = C.down <= 0 && C.hp > 0;
+        G.input.keys.delete('ArrowUp'); G.input.keys.delete('Enter'); C.set(false); return { on: true, vis: C.group.visible, shots: C.stats.shots, moved: +moved.toFixed(1), p1: +p1.toFixed(2), down, back, hud: !!document.getElementById('coopHud'), errors: G.errors }; });
+      ok('cooperativo local: el dron se mueve, dispara, cae y regresa (el jugador 1 no se mueve con las flechas)', co.shots > 5 && co.moved > 2 && co.p1 < 1 && co.down && co.back && co.errors === 0, JSON.stringify({ ...co, ...r }));
       await shot(page, 'escritorio_patio');
       // menús de la portada y de pausa (se abren y se cierran todos los botones)
       const menus = await page.evaluate(() => {

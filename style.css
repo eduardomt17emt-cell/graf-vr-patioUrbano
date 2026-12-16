@@ -414,3 +414,9 @@ body.isphone .story .sradio { bottom: auto; top: 64px; max-width: 46vw; } body.i
 #tEditBar button { appearance: none; border: 1px solid rgba(150, 215, 255, .5); background: rgba(30, 60, 110, .7); color: #fff; font: 800 11px "Segoe UI", system-ui, sans-serif; padding: 8px 10px; border-radius: 10px; letter-spacing: .05em; }
 #tEditBar button.ok { background: #1f9d55; border-color: #7dffb0; }
 body.tedit #hud, body.tedit #menu { visibility: hidden; }
+
+/* 113 · jugador 2 (dron) */
+#coopHud { position: fixed; z-index: 12; left: calc(16px + env(safe-area-inset-left)); bottom: 120px; width: 220px; padding: 7px 10px; border-radius: 10px; background: rgba(6, 14, 30, .62); border: 1px solid rgba(255, 176, 74, .55); color: #dce8ff; font: 700 11px "Segoe UI", system-ui, sans-serif; pointer-events: none; }
+#coopHud b { color: #ffb04a; letter-spacing: .08em; font-size: 12px; } #coopHud i { display: block; height: 8px; margin: 5px 0 4px; background: rgba(255, 255, 255, .15); border-radius: 4px; overflow: hidden; }
+#coopHud s { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #3ee88a, #b6ff6a); transition: width .2s; } #coopHud.dn { border-color: #ff3d4a; } #coopHud[hidden] { display: none; }
+body.incut #coopHud, body.photomode #coopHud { display: none !important; }

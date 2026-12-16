@@ -169,8 +169,9 @@ export class Input {
 
   _pollDesktop(dt, s) {
     const K = this.keys, G = this.G, B = G.settings.keys || DEFAULT_KEYS, has = (a) => K.has(B[a]);
-    s.move.x = (has('right') || K.has('ArrowRight') ? 1 : 0) - (has('left') || K.has('ArrowLeft') ? 1 : 0);
-    s.move.z = (has('down') || K.has('ArrowDown') ? 1 : 0) - (has('up') || K.has('ArrowUp') ? 1 : 0);
+    const ar = !(this.G.coop && this.G.coop.on);                                  // 113 · con jugador 2, las flechas son suyas
+    s.move.x = (has('right') || (ar && K.has('ArrowRight')) ? 1 : 0) - (has('left') || (ar && K.has('ArrowLeft')) ? 1 : 0);
+    s.move.z = (has('down') || (ar && K.has('ArrowDown')) ? 1 : 0) - (has('up') || (ar && K.has('ArrowUp')) ? 1 : 0);
     s.sprint = has('sprint') || K.has('ShiftRight');
     this.pollPad(s);
     const locked = this.mouse.locked || G.noLockNeeded || this.padActive || G.touch;
@@ -191,7 +192,8 @@ export class Input {
   /* ───── mando de consola en PC (Xbox / PlayStation, mapeo estándar) ───── */
   pollPad(s) {
     if (!navigator.getGamepads) return; const pads = navigator.getGamepads(); let gp = null;
-    for (const p of pads) if (p && p.connected && p.buttons.length >= 12 && (p.mapping === 'standard' || !gp)) { gp = p; if (p.mapping === 'standard') break; }
+    const p2 = this.G.coop && this.G.coop.on ? this.G.coop.padIdx : -1;          // 113 · el mando del jugador 2 no mueve al jugador 1
+    for (const p of pads) if (p && p.connected && p.index !== p2 && p.buttons.length >= 12 && (p.mapping === 'standard' || !gp)) { gp = p; if (p.mapping === 'standard') break; }
     if (!gp) { this.padActive = false; return; }
     const bt = (i) => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5)), pv = this.padPrev, ed = (i) => bt(i) && !pv[i], ax = gp.axes;
     if (gp.buttons.some((b) => b && b.pressed) || ax.some((v) => Math.abs(v) > 0.35)) { this.lastDevice = 'pad'; this.padActive = true; this.padIdx = gp.index; this.padPS = /playstation|dualshock|dualsense|054c|sony/i.test(gp.id); }

@@ -40,6 +40,7 @@ import { Capture } from './capture.js';
 import { GfxFx } from './gfxfx.js';
 import { Play2 } from './play2.js';
 import { Story } from './story.js';
+import { Coop } from './coop.js';
 import { encodeRun, decodeRun, pretty, clean as cleanCode, CODE_LEN, ALPHABET, codeStore, codeSave, newSeed } from './share.js';
 
 const SKEY = 'patioUrbanoVR_ajustes', PENDING = 'patioUrbano.retoPendiente';
@@ -74,7 +75,7 @@ export function createGame(base) {
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (e) { /* sin almacenamiento */ }
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);   // en Windows el ratón no tiene la aceleración del trackpad de Mac: sensibilidad base mayor
   const DEF = { sens: isMac ? 0.0022 : 0.0042, sensY: 0, invertY: false, smoothTurn: true, turnSpeed: 120, snapDeg: 30, volume: 0.9, music: 0.55, sfx: 1, haptics: 1, vrMenu: 1.3, fps: false,
-    vignette: 'suave', stance: 'pie', heightOff: 0, lefty: false, initials: 'JUG', keys: {}, padSens: 1, musicMode: 'dinamica', voice: true, autoGfx: false, calm: false, touchSens: 1, touchLayout: {}, aimAssist: true, holsters: true, teleport: false, mods: [], skinW: 'std', skinG: 'clasico', impact: 'fuerte', ghost: true, ...EXTRA_DEF };
+    vignette: 'suave', stance: 'pie', heightOff: 0, lefty: false, initials: 'JUG', keys: {}, padSens: 1, musicMode: 'dinamica', voice: true, autoGfx: false, calm: false, touchSens: 1, touchLayout: {}, coop: false, aimAssist: true, holsters: true, teleport: false, mods: [], skinW: 'std', skinG: 'clasico', impact: 'fuerte', ghost: true, ...EXTRA_DEF };
   if (saved.turnPref) saved.smoothTurn = saved.turnPref === 'smooth';                                    // ajustes de versiones anteriores
   // gráficos (no se guardan: siempre abre en ALTA): resolución, sombras, partículas, clima y reflejos
   const GFX_ALTA = { autoGfx: false, quality: 'alta', res: 1, shadows: 'alta', particles: 'high', weather: true, reflections: true, vrScale: CFG.VR_SCALE };
@@ -111,7 +112,7 @@ export function createGame(base) {
 
   const cover = document.getElementById('cover'), BLANK = G.input._blank(); BLANK.lookDX = BLANK.lookDY = 0;
   new Play2(G);
-  G.story = new Story(G);                                                                    // 102 · MODO HISTORIA (ver story.js y storydata.js)
+  G.story = new Story(G); G.coop = new Coop(G);                                                                    // 102 · MODO HISTORIA (ver story.js y storydata.js)
   //, palancas, peligros, objetivos, granadas, escudo, dos manos y mira (ver play2.js)
   let pausedAt = 0, dyingT = 0, newRecord = false, startedAt = 0, playTime = 0, lastEntry = null, endCache = null;
 
@@ -130,7 +131,7 @@ export function createGame(base) {
   const prepare = () => { G.tutorial.stop(); G.enemies.clearAll(); G.bolts.clear(); G.pickups.clear(); G.physics.reset(); G.destruct.reset(); G.fx.debris.clear(); G.events.reset(); G.defenses.reset(); G.atmos.clearWeather(); G.timeScale = 1; G.hitstop = 0; G.time = 0; G.cine = 0; G.fx.hurt = 0; G.fx.shakeAmt = 0; G.ui.hideMenu(); G.ui.bossBar(false); };
   // arranca una partida: desde la oleada 1, desde un punto guardado (continuar) o con una preparación (demostración)
   function beginRun({ wave = 1, picks = [], endless = false, demo = false, cp = null, tutorial = false, boss = null, mini = null, rush = false, weekly = false, chal = null, story = false } = {}) {
-    if (!story && G.story) G.story.stop();
+    if (!story && G.story) G.story.stop(); if (G.coop) G.coop.reset();
     prepare(); G.extras.onRunStart(); G.gallery = null; G.secretDone = false; G.secretWon = false; if (G.play2) G.play2.onRunStart(); G.player.reset(); G.weapons.resetUpgrades(); G.abilities.reset(); G.score.reset(); G.upgrades = {}; G.picks = []; G.enemies.resetCounters(); G._shown = null;
     G.demo = demo; G.storyRun = !!story; G.endless = endless; G.miniFirst = !!mini; G.rush = !!rush; G.rushT = 0; if (rush) G.checkpoint = null; G.stats.reset(); G.progress.resetRun(); endCache = null; lastEntry = null; G.scrap = 0; G.scrapEarned = 0; G.scrapBanked = 0; G.hpMult = 1; G.enemyDmg = 1; G.scoreMultE = 1;
     if (G.missions.day !== today()) G.missions.load(); if (!cp) G.missions.c0 = G.missions.count;      // para decir al final cuántas misiones cumpliste en esta partida
@@ -250,6 +251,7 @@ export function createGame(base) {
     a.push(vol('volume', 'Volumen'), vol('music', 'Música'), vol('sfx', 'Efectos'));
     a.push({ label: () => 'Voz de avisos  ' + (S.voice ? 'SÍ' : 'NO') + (G.voice.available ? '' : ' (sin voz)'), onClick: () => { S.voice = !S.voice; saveSettings(); if (S.voice) G.voice.say('Avisos por voz activados', { urgent: true }); else G.voice.stop(); } });
     a.push({ label: () => 'Música de combate  ' + (S.musicMode === 'cancion' ? 'CANCIÓN' : 'DINÁMICA'), onClick: () => { S.musicMode = S.musicMode === 'cancion' ? 'dinamica' : 'cancion'; G.audio.dynMode = S.musicMode !== 'cancion'; G.audio.setMusic(G.audio.musicWant, 1.0); saveSettings(); } });
+    if (!G.touch) a.push({ label: () => 'Cooperativo local (jugador 2)  ' + (G.coop && G.coop.on ? 'SÍ' : 'NO'), onClick: () => G.coop.set(!G.coop.on) });
     a.push({ label: () => 'Tamaño de menús VR  ' + Math.round((S.vrMenu || 1.3) * 100) + '%', onClick: () => { const o = [1, 1.3, 1.6], k = o.indexOf(S.vrMenu); S.vrMenu = o[(k + 1) % o.length]; saveSettings(); if (G.ui.vr) G.ui.vr.applyScale(); } });
     a.push({ label: () => 'Vibración  ' + (S.haptics >= 1 ? '100%' : S.haptics > 0 ? '50%' : 'NO'), onClick: () => { S.haptics = S.haptics >= 1 ? 0.5 : S.haptics > 0 ? 0 : 1; saveSettings(); G.input.hapticBoth(0.6, 80); } });
     a.push({ label: 'ARENA: ' + ARENA.short + '…', onClick: () => G.ui.push(arenaMenu()) });
@@ -452,7 +454,7 @@ export function createGame(base) {
       : G.pauseWhy === 'system' ? [{ t: 'Pausa automática: abriste el menú del visor o te lo quitaste.', cls: 'small' }] : [];
     const def = { title: 'PAUSA', lines: [where + ' · ' + ARENA.name + (G.demo ? ' · DEMO' : ''), ...why, ...(up ? [{ t: 'Mejoras: ' + up, cls: 'small' }] : [])], primary: () => G.resume(), foot: vrOn() ? (G.settings.lefty ? 'Botón B para continuar' : 'Botón Y para continuar') : 'P o Esc para continuar',
       items: [{ label: 'CONTINUAR', primary: true, onClick: () => G.resume() }, ...(T.on ? [{ label: 'SALTAR TUTORIAL', onClick: () => { G.resume(); T.finish(true); } }] : []), { label: 'MISIONES ' + G.missions.count + '/3', onClick: () => G.ui.push(missionsMenu()) }, { label: 'AJUSTES', onClick: () => G.ui.push(settingsMenu()) }, { label: 'LOGROS', onClick: () => G.ui.push(achievementsMenu()) },
-        { label: 'PUNTUACIONES', onClick: () => G.ui.push(topMenu(G.rush ? 'jefes' : G.endless ? 'infinito' : 'normal')) }, { label: 'MODO FOTO', vr: false, onClick: () => G.capture.startPhoto() }, { label: 'REINICIAR PARTIDA', onClick: () => G.restartRun() }, { label: 'SALIR AL MENÚ', onClick: () => G.toMenu() }] };
+        { label: 'PUNTUACIONES', onClick: () => G.ui.push(topMenu(G.rush ? 'jefes' : G.endless ? 'infinito' : 'normal')) }, { label: 'MODO FOTO', vr: false, onClick: () => G.capture.startPhoto() }, ...(G.touch ? [] : [{ label: () => G.coop.on ? 'QUITAR JUGADOR 2' : 'AGREGAR JUGADOR 2 (DRON)', onClick: () => { G.coop.set(!G.coop.on); G.ui.refresh(); } }]), { label: 'REINICIAR PARTIDA', onClick: () => G.restartRun() }, { label: 'SALIR AL MENÚ', onClick: () => G.toMenu() }] };
     return G.story && G.story.active ? G.story.patchPause(def) : def;
   }
   function titleMenu() {
@@ -706,6 +708,7 @@ export function createGame(base) {
     try { G.extras.update(rdt, gdt, s); } catch (e) { G.report('extras', e); }
     try { G.play2.update(gdt); } catch (e) { G.report('juego 4.8', e); }
     try { G.story.update(rdt); } catch (e) { G.report('modo historia', e); }
+    try { G.coop.update(gdt, rdt); } catch (e) { G.report('jugador 2', e); }
     try { G.gfx.update(rdt, gdt); } catch (e) { G.report('gráficos 4.8', e); }
     if (G.state === 'photo') try { G.capture.photoStep(rdt); } catch (e) { G.report('modo foto', e); }
     if (G.world.wind) G.audio.wind(G.state === 'menu' ? 0.35 : G.state === 'paused' ? 0.18 : 0.55);         // azotea: viento constante con ráfagas
