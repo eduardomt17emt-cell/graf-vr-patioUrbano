@@ -119,7 +119,7 @@ export class Extras {
   /* ════════ 61 · radio entre oleadas ════════ */
   story() {
     const g = this.G, W = g.waves, nx = W._next.bind(W);
-    W._next = (...a) => { const r = nx(...a); try { if (!g.demo && !g.rush && !g.gallery && !g.tutorial.on && RADIO[g.wave]) setTimeout(() => { if (g.state === 'playing') this.radio(RADIO[g.wave]); }, 2600); } catch (e) { g.report('radio', e); } return r; };
+    W._next = (...a) => { const r = nx(...a); try { if (!g.demo && !g.rush && !g.gallery && !g.tutorial.on && !(g.story && g.story.active) && RADIO[g.wave]) setTimeout(() => { if (g.state === 'playing') this.radio(RADIO[g.wave]); }, 2600); } catch (e) { g.report('radio', e); } return r; };
   }
   radio(text) {
     const g = this.G; g.ui.hint('📻 CENTRAL: ' + text, 6); try { g.audio.play('ui'); } catch (e) { /* sin audio */ }

@@ -257,7 +257,7 @@ export class Play2 {
   /* ═════════════ 60 · objetivos ═════════════ */
   onWave() {
     const G = this.G, W = G.waves, n = G.wave; this.nadeN = 3; this.endObj(null);
-    if (G.demo || G.rush || G.gallery || G.endless || (G.tutorial && G.tutorial.on) || W.bossWave || n < 3 || n % 4 !== 3 || (G.events && G.events.cur === 'blitz')) return;
+    if (G.demo || G.rush || G.gallery || G.endless || (G.story && G.story.active) || (G.tutorial && G.tutorial.on) || W.bossWave || n < 3 || n % 4 !== 3 || (G.events && G.events.cur === 'blitz')) return;
     const kinds = ['gen', 'bombs', 'zone'], k = kinds[((n - 3) / 4) % 3 | 0];
     setTimeout(() => { if (G.state === 'playing' && G.wave === n && !this.obj) this.startObj(k, n); }, 3200);
   }

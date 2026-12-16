@@ -87,28 +87,31 @@ export class Waves {
     return sd != null ? withSeed(sd * 131 + G.wave + 1, () => this._next()) : this._next();     // reto semanal y retos con código: la misma oleada para todos (cada partida usa una semilla)
   }
   _next() {
-    const G = this.G, n = ++G.wave;
+    const G = this.G, n = ++G.wave, S = G.story && G.story.active ? G.story : null;            // S: modo historia (la misión decide jefe, evento y dificultad)
     const nw = WEAPONS.filter((W) => W.unlock === n && W.unlock > 1 && !G.weapons.unlocked.has(W.id));
     for (const W of nw) G.weapons.unlock(W.id, false, true);                                                    // armas nuevas por oleada (la voz las dice con la oleada)
     // modo infinito: cada oleada los enemigos tienen más vida y daño, y los puntos valen más
     const e = Math.max(0, n - FINAL_WAVE); G.hpMult = 1 + 0.07 * e; G.enemyDmg = 1 + 0.04 * e; G.scoreMultE = 1 + 0.1 * e;
+    if (S) { G.hpMult *= S.hpK(); G.enemyDmg *= S.diffK.dmg; G.scoreMultE *= S.diffK.score; }
     if (G.saveCheckpoint) G.saveCheckpoint();
     // jefe(s) de esta oleada (en el infinito: al azar, sin repetir el anterior; a veces con rasgo de élite)
     this.bossQ = []; this.bossElite = null; this.double = false;
-    if (n % 5 === 0 && G.events.cur !== 'blitz') { const bf = bossFor(n); if (bf.endless) { const pool = ALL_BOSSES.filter((k) => k !== this.lastBoss), k1 = R.pick(pool); this.bossQ.push(k1); if (bf.double) { this.double = true; this.bossQ.push(R.pick(pool.filter((k) => k !== k1))); } if (Math.random() < 0.55) this.bossElite = R.pick(['armored', 'regen', 'vamp', 'swift']); } else this.bossQ.push(bf.kind); this.lastBoss = this.bossQ[this.bossQ.length - 1]; }
-    const ev = G.events.pick(n);
+    if (S) { const b = S.bossFor(); if (b && n % 5 === 0) { this.bossQ.push(b); this.lastBoss = b; } }
+    else if (n % 5 === 0 && G.events.cur !== 'blitz') { const bf = bossFor(n); if (bf.endless) { const pool = ALL_BOSSES.filter((k) => k !== this.lastBoss), k1 = R.pick(pool); this.bossQ.push(k1); if (bf.double) { this.double = true; this.bossQ.push(R.pick(pool.filter((k) => k !== k1))); } if (Math.random() < 0.55) this.bossElite = R.pick(['armored', 'regen', 'vamp', 'swift']); } else this.bossQ.push(bf.kind); this.lastBoss = this.bossQ[this.bossQ.length - 1]; }
+    const ev = S ? S.eventFor() : G.events.pick(n);
     // mini jefe: oleadas 3, 8, 14 y 18; en el infinito, a veces (28%) en una oleada sin jefe ni RELÁMPAGO
-    this.miniId = ev === 'blitz' || n % 5 === 0 ? null : n <= FINAL_WAVE ? MINI_BY_WAVE[n] || null : Math.random() < 0.28 ? R.pick(Object.keys(MINIS)) : null;
+    this.miniId = ev === 'blitz' || n % 5 === 0 || (S && n > 14) ? null : n <= FINAL_WAVE ? MINI_BY_WAVE[n] || null : Math.random() < 0.28 ? R.pick(Object.keys(MINIS)) : null;
     this.queue = this.plan(n, ev); this.total = this.queue.length; this.bossWave = this.queue.includes('boss');
     G.enemies.prewarm([...new Set(this.queue.map((t) => (t === 'mini' ? MINIS[this.miniId].base : t)))], this.bossWave ? this.bossQ[0] || 'titan' : null); if (this.bossQ[1]) G.enemies.prewarm([], this.bossQ[1]); if (this.miniId) warmMinis(G);
     if (!this.bossWave && (n + 1) % 5 === 0) G.enemies.loadBosses().catch(() => {});                           // la oleada siguiente trae jefe: se descarga ya
-    this.phase = 'intro'; this.t = n === 1 ? 3.6 : 2.6; this.spawnT = 0; this.dmg0 = G.player.stats.dmgTaken;
+    this.phase = 'intro'; this.t = S ? 1.8 : n === 1 ? 3.6 : 2.6; this.spawnT = 0; this.dmg0 = G.player.stats.dmgTaken;
     G.audio.play('wave'); G.audio.setMusic('combat', 1.5); if (ev) G.events.begin(ev);
     // hora del día (atardecer → noche → noche cerrada → madrugada) y clima al azar (lluvia o niebla)
-    const tod = todFor(n), A = G.atmos, prevTod = A.want; A.setTime(tod); let wr = 0, wf = 0;
-    if (!ev && n % 5 && n >= 6 && G.settings.weather) { const r = Math.random(); if (r < 0.22) wr = 0.45; else if (r < 0.36) wf = 1; }
+    const tod = S ? S.ch.tod : todFor(n), A = G.atmos, prevTod = A.want; A.setTime(tod); let wr = S && S.ch.rain || 0, wf = 0;
+    if (!S && !ev && n % 5 && n >= 6 && G.settings.weather) { const r = Math.random(); if (r < 0.22) wr = 0.45; else if (r < 0.36) wf = 1; }
     this.weatherRain = wr; if (ev !== 'storm') A.setRain(wr); A.setFog(wf);
     const msg = tod !== prevTod && n > 1 ? { night: 'Cae la noche sobre la ciudad', deep: 'Noche cerrada: hay menos luz', dawn: 'Se acerca la madrugada', dusk: 'Atardece otra vez' }[tod] : '';
+    if (S) { S.waveIntro(n, ev ? EVENTS[ev].name : ''); if (ev) setTimeout(() => { if (G.state === 'playing' && G.wave === n) G.ui.hint(EVENTS[ev].hint, 5); }, 1500); return; }
     if (!ev && (msg || wr || wf)) setTimeout(() => { if (G.wave === n && G.state === 'playing') G.ui.hint([msg, wr ? 'Empieza a llover' : '', wf ? 'Niebla: poca visibilidad' : ''].filter(Boolean).join(' · '), 4); }, 2700);
     G.voice.say('Oleada ' + words(n) + (ev ? '. ' + cap(EVENTS[ev].name) : n === FINAL_WAVE && !this.bossWave ? '. Última oleada' : '') + (nw.length ? '. Nueva arma: ' + nw.map((W) => W.name.toLowerCase()).join(' y ') : ''), { urgent: true });
     G.ui.toast('OLEADA ' + n, 2.2, this.bossWave ? '¡Jefe en camino!' + (n > FINAL_WAVE ? ' · más fuerte' : '') : ev ? 'Evento: ' + EVENTS[ev].name : n === FINAL_WAVE ? 'Última oleada' : n > FINAL_WAVE ? 'Modo infinito · puntos ×' + G.scoreMultE.toFixed(1) : '');
@@ -189,7 +192,7 @@ export class Waves {
       if (!this.queue.length && !G.enemies.list.length && !G.events.pending()) this.clear();
       this.lastStand(dt);
     } else if (this.phase === 'clear') {
-      this.t -= dt; if (this.t <= 0) { this.phase = 'idle'; if (this.finished) G.victory(); else G.openUpgrade(); }
+      this.t -= dt; if (this.t <= 0) { this.phase = 'idle'; if (this.finished) G.victory(); else if (G.story && G.story.active) G.story.onStepClear(); else G.openUpgrade(); }
     }
   }
 
@@ -207,11 +210,12 @@ export class Waves {
   }
 
   clear() {
-    const G = this.G, n = G.wave; this.phase = 'clear'; this.t = 2.0; G.pickups.vacuum(); this.finished = G.rush ? this.rushI >= RUSH.length : n >= FINAL_WAVE && !G.endless;
+    const G = this.G, n = G.wave; this.phase = 'clear'; this.t = 2.0; G.pickups.vacuum(); this.finished = G.story && G.story.active ? false : G.rush ? this.rushI >= RUSH.length : n >= FINAL_WAVE && !G.endless;
     const perfect = G.player.stats.dmgTaken === this.dmg0, base = 250 * n;
     G.score.add(base, null, '', true); if (perfect) G.score.add(500, null, '', true); G.progress.onWaveClear(n, perfect);
     G.player.heal(G.rush ? 45 : 20); G.audio.play('clear'); G.audio.setMusic('calm', 2.0);
     if (G.rush) { G.voice.say(this.finished ? 'Todos los jefes derrotados' : 'Jefe derrotado'); G.ui.toast(this.finished ? '¡LOS 8 JEFES DERROTADOS!' : 'JEFE ' + this.rushI + ' / ' + RUSH.length + ' DERROTADO', 2.4, 'Tiempo ' + fmtT(G.rushT) + (perfect ? ' · SIN DAÑO +500' : '')); }
+    else if (G.story && G.story.active) { G.voice.say(this.bossWave ? 'Jefe derrotado' : 'Misión cumplida'); G.ui.toast(this.bossWave ? 'JEFE DERROTADO' : 'MISIÓN CUMPLIDA', 2.2, '+' + base + ' pts' + (perfect ? ' · SIN DAÑO +500' : '')); }
     else { G.voice.say(this.finished ? 'Zona asegurada' : perfect ? 'Oleada superada sin daño' : 'Oleada superada');
       G.ui.toast(this.finished ? '¡ZONA ASEGURADA!' : 'OLEADA ' + n + ' SUPERADA', 2.2, '+' + base + ' pts' + (perfect ? ' · SIN DAÑO +500' : '')); }
     if (this.bossWave) G.player.addShield(30);

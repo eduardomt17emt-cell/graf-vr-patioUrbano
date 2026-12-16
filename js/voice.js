@@ -17,13 +17,15 @@ export class Voice {
   get available() { return this.ok && !!this.voice; }
   // key + cool: no repetir el mismo aviso antes de "cool" segundos · urgent: corta lo que esté diciendo (si no, se forma en la fila)
   // hold: durante esos segundos ni un aviso urgente corta este; se dice después ("Tutorial completo" y luego "Oleada uno")
-  say(text, { key = null, cool = 0, urgent = false, hold = 0 } = {}) {
+  say(text, o = {}) { return this.speak(text, o); }
+  // speak: lo mismo que say, sin subtítulos (el modo historia muestra su propio texto) y con tono y velocidad por personaje
+  speak(text, { key = null, cool = 0, urgent = false, hold = 0, pitch = 0.92, rate = 1.06 } = {}) {
     const G = this.G; if (!this.available || !G.settings.voice || G.audio.muted) return false;
     const now = G.rtime || 0; if (key) { if (this.last[key] !== undefined && now - this.last[key] < cool) return false; this.last[key] = now; }
     try {
       if (urgent && now >= this.holdUntil) speechSynthesis.cancel();
       if (hold) this.holdUntil = now + hold;
-      const u = new SpeechSynthesisUtterance(text); u.voice = this.voice; u.lang = this.voice.lang; u.rate = 1.06; u.pitch = 0.92;
+      const u = new SpeechSynthesisUtterance(text); u.voice = this.voice; u.lang = this.voice.lang; u.rate = rate; u.pitch = pitch;
       const V = G.audio.vol || {}; u.volume = clamp((V.master ?? 1) * (V.sfx ?? 1), 0, 1); speechSynthesis.speak(u); this.lastText = text; return true;
     } catch (e) { return false; }
   }
