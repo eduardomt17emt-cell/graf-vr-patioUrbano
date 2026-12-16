@@ -74,7 +74,7 @@ export function createGame(base) {
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (e) { /* sin almacenamiento */ }
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);   // en Windows el ratón no tiene la aceleración del trackpad de Mac: sensibilidad base mayor
   const DEF = { sens: isMac ? 0.0022 : 0.0042, sensY: 0, invertY: false, smoothTurn: true, turnSpeed: 120, snapDeg: 30, volume: 0.9, music: 0.55, sfx: 1, haptics: 1, vrMenu: 1.3, fps: false,
-    vignette: 'suave', stance: 'pie', heightOff: 0, lefty: false, initials: 'JUG', keys: {}, padSens: 1, musicMode: 'dinamica', voice: true, autoGfx: false, calm: false, touchSens: 1, aimAssist: true, holsters: true, teleport: false, mods: [], skinW: 'std', skinG: 'clasico', impact: 'fuerte', ghost: true, ...EXTRA_DEF };
+    vignette: 'suave', stance: 'pie', heightOff: 0, lefty: false, initials: 'JUG', keys: {}, padSens: 1, musicMode: 'dinamica', voice: true, autoGfx: false, calm: false, touchSens: 1, touchLayout: {}, aimAssist: true, holsters: true, teleport: false, mods: [], skinW: 'std', skinG: 'clasico', impact: 'fuerte', ghost: true, ...EXTRA_DEF };
   if (saved.turnPref) saved.smoothTurn = saved.turnPref === 'smooth';                                    // ajustes de versiones anteriores
   // gráficos (no se guardan: siempre abre en ALTA): resolución, sombras, partículas, clima y reflejos
   const GFX_ALTA = { autoGfx: false, quality: 'alta', res: 1, shadows: 'alta', particles: 'high', weather: true, reflections: true, vrScale: CFG.VR_SCALE };
@@ -304,6 +304,7 @@ export function createGame(base) {
     a.push({ label: () => 'Mando: sensibilidad  ' + S.padSens.toFixed(1) + '×', dec: () => { S.padSens = clamp(Math.round((S.padSens - 0.1) * 10) / 10, 0.4, 2.5); saveSettings(); }, inc: () => { S.padSens = clamp(Math.round((S.padSens + 0.1) * 10) / 10, 0.4, 2.5); saveSettings(); } });
     a.push({ label: () => 'Teléfono: sensibilidad  ' + (S.touchSens || 1).toFixed(1) + '×', dec: () => { S.touchSens = clamp(Math.round(((S.touchSens || 1) - 0.1) * 10) / 10, 0.3, 3); saveSettings(); }, inc: () => { S.touchSens = clamp(Math.round(((S.touchSens || 1) + 0.1) * 10) / 10, 0.3, 3); saveSettings(); } });
     a.push({ label: () => 'Teléfono: ayuda de puntería  ' + (S.aimAssist !== false ? 'SÍ' : 'NO'), onClick: () => { S.aimAssist = S.aimAssist === false; saveSettings(); } });
+    if (G.touch) a.push({ label: 'ACOMODAR BOTONES DEL TELÉFONO…', onClick: () => G.input.touch.startEdit(() => G.ui.refresh()) });   // 108 · mover y cambiar de tamaño cada botón
     a.push({ label: 'CAMBIAR TECLAS…', onClick: () => G.ui.push(keysMenu()) });
     a.push({ label: 'RESTAURAR TODO', onClick: () => { Object.assign(S, { sens: DEF.sens, sensY: 0, invertY: false, padSens: 1, touchSens: 1, keys: { ...DEFAULT_KEYS } }); saveSettings(); G.ui.toast('CONTROLES DE FÁBRICA', 1.3); } }, back);
     return { title: 'CONTROLES', grid: true, items: a, foot: 'Esc para volver',

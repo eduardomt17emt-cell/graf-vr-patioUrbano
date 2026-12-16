@@ -245,6 +245,19 @@ for (const dev of ['Pixel 7 landscape', 'iPhone 13 landscape']) {
     ok(dev + ': tocar un arma en la barra la elige', wid === 'ray', wid);
     await shot(page, 'telefono_' + dev.split(' ')[0]);
     const r = await step(page, 600); ok(dev + ': se juega sin errores', r.errors === 0, JSON.stringify(r));
+    // 108 · acomodar botones: elegir DISPARAR, agrandarlo, moverlo con el dedo y guardar
+    const ed = await page.evaluate(() => {
+      const G = window.__game, T = G.input.touch; G.pause();
+      let done = false; T.startEdit(() => { done = true; });
+      const b = T.root.querySelector('.tb-fire'), r0 = b.getBoundingClientRect(); T.select(b); T.editCmd('plus'); T.editCmd('plus');
+      const ev = (t, x, y) => b.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 7, clientX: x, clientY: y }));
+      ev('pointerdown', r0.left + 30, r0.top + 30); ev('pointermove', r0.left - 30, r0.top - 10); ev('pointerup', r0.left - 30, r0.top - 10);
+      const L = G.settings.touchLayout.fire || {}; T.editCmd('ok');
+      const r1 = b.getBoundingClientRect(), saved = JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => /ajustes|settings/i.test(k)) || '{}') || '{}');
+      const out = { done, s: L.s, dx: L.dx, grew: r1.width > r0.width * 1.1, moved: r1.left < r0.left - 20, kept: !!(saved.touchLayout && saved.touchLayout.fire), bar: !!document.getElementById('tEditBar'), errors: G.errors };
+      G.settings.touchLayout = {}; T.applyLayout(); G.resume && G.resume(); return out;
+    });
+    ok(dev + ': acomodar botones (mover, agrandar y guardar)', ed.done && ed.s > 1.2 && ed.dx < -40 && ed.grew && ed.moved && !ed.bar && ed.errors === 0, JSON.stringify(ed));
     ok(dev + ': consola sin errores', !errs.length, errs.slice(0, 4).join(' || '));
   } catch (e) { ok(dev + ': la prueba terminó', false, e.message); }
   await ctx.close();

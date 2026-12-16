@@ -75,7 +75,65 @@ export class Touch {
     }, opt);
     // evita el zoom con doble toque y el menú del navegador al mantener presionado
     root.addEventListener('contextmenu', (e) => e.preventDefault());
-    addEventListener('resize', () => this.layout()); this.layout();
+    addEventListener('resize', () => this.layout()); this.layout(); this.applyLayout();
+  }
+
+  /* ════════ 108 · acomodo de botones: cada botón se puede mover y cambiar de tamaño (se guarda en los ajustes) ════════ */
+  saved() { const S = this.G.settings; if (!S.touchLayout || typeof S.touchLayout !== 'object') S.touchLayout = {}; return S.touchLayout; }
+  applyLayout() {
+    if (!this.root) return; const L = this.saved(), all = L._all || 1, op = L._op || 1;
+    for (const b of this.root.querySelectorAll('.tbtn')) { const o = L[b.dataset.a] || {}; b.style.setProperty('--dx', (o.dx || 0) + 'px'); b.style.setProperty('--dy', (o.dy || 0) + 'px'); b.style.setProperty('--s', String((o.s || 1) * all)); }
+    this.root.style.setProperty('--top', String(op));
+  }
+  startEdit(done) {
+    this.build(); if (this.editing) return; this.editing = true; this.editDone = done; this.sel = null; this.reset();
+    this.backup = JSON.stringify(this.saved());
+    document.body.classList.add('tedit'); this.root.classList.add('show', 'edit'); this.shown = true;
+    const bar = this.ebar = document.createElement('div'); bar.id = 'tEditBar';
+    bar.innerHTML = '<b id="teName">Toca un botón para elegirlo y arrástralo</b>'
+      + '<button data-e="minus">TAMAÑO −</button><button data-e="plus">TAMAÑO +</button><button data-e="op">TRANSPARENCIA</button>'
+      + '<button data-e="reset">RESTABLECER</button><button data-e="cancel">CANCELAR</button><button data-e="ok" class="ok">LISTO</button>';
+    document.body.appendChild(bar);
+    bar.addEventListener('pointerdown', (e) => { const k = e.target.closest('button') && e.target.closest('button').dataset.e; if (!k) return; e.preventDefault(); e.stopPropagation(); this.editCmd(k); });
+    const L = this.saved();
+    this.onEdDown = (e) => {
+      const b = e.target.closest && e.target.closest('#touch .tbtn'); if (!b || !this.editing) return; e.preventDefault(); e.stopImmediatePropagation();
+      const a = b.dataset.a, o = L[a] || (L[a] = { dx: 0, dy: 0, s: 1 }); this.select(b);
+      this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: o.dx || 0, dy: o.dy || 0, o, b }; try { b.setPointerCapture(e.pointerId); } catch (er) { /* */ }
+    };
+    this.onEdMove = (e) => {
+      const d = this.drag; if (!d || d.id !== e.pointerId) return; e.preventDefault(); e.stopImmediatePropagation();
+      const r = d.b.getBoundingClientRect(), nx = d.dx + e.clientX - d.x, ny = d.dy + e.clientY - d.y;
+      // no deja que el botón se salga de la pantalla
+      const cx = r.left - ((d.o.dx || 0) - nx), cy = r.top - ((d.o.dy || 0) - ny);
+      if (cx > 0 && cx + r.width < innerWidth) d.o.dx = Math.round(nx); if (cy > 40 && cy + r.height < innerHeight) d.o.dy = Math.round(ny);
+      this.applyLayout();
+    };
+    this.onEdUp = (e) => { if (this.drag && this.drag.id === e.pointerId) this.drag = null; };
+    this.root.addEventListener('pointerdown', this.onEdDown, { capture: true, passive: false });
+    this.root.addEventListener('pointermove', this.onEdMove, { capture: true, passive: false });
+    for (const ev of ['pointerup', 'pointercancel']) this.root.addEventListener(ev, this.onEdUp, { capture: true });
+  }
+  select(b) { for (const x of this.root.querySelectorAll('.tbtn.sel')) x.classList.remove('sel'); this.sel = b; if (b) b.classList.add('sel'); const n = document.getElementById('teName'); if (n) n.textContent = b ? b.textContent.replace(/\s+/g, ' ').trim() || 'PAUSA' : 'Toca un botón para elegirlo y arrástralo'; }
+  editCmd(k) {
+    const L = this.saved(), G = this.G;
+    if (k === 'minus' || k === 'plus') {
+      const f = k === 'plus' ? 1.12 : 1 / 1.12;
+      if (this.sel) { const o = L[this.sel.dataset.a] || (L[this.sel.dataset.a] = { dx: 0, dy: 0, s: 1 }); o.s = Math.max(0.6, Math.min(1.8, Math.round((o.s || 1) * f * 100) / 100)); }
+      else L._all = Math.max(0.7, Math.min(1.5, Math.round((L._all || 1) * f * 100) / 100));          // sin botón elegido: cambia todos
+      G.audio.play('ui');
+    } else if (k === 'op') { const o = [1, 0.75, 0.5], i = o.indexOf(L._op || 1); L._op = o[(i + 1) % o.length]; G.ui.toast('TRANSPARENCIA ' + Math.round((1 - L._op) * 100) + '%', 1); }
+    else if (k === 'reset') { for (const key of Object.keys(L)) delete L[key]; this.select(null); G.ui.toast('BOTONES COMO AL PRINCIPIO', 1.2); }
+    else if (k === 'cancel') { const old = JSON.parse(this.backup || '{}'); for (const key of Object.keys(L)) delete L[key]; Object.assign(L, old); this.endEdit(); return; }
+    else if (k === 'ok') { G.saveSettings && G.saveSettings(); G.audio.play('equip'); this.endEdit(); return; }
+    this.applyLayout();
+  }
+  endEdit() {
+    if (!this.editing) return; this.editing = false; this.drag = null; this.select(null);
+    this.root.removeEventListener('pointerdown', this.onEdDown, { capture: true }); this.root.removeEventListener('pointermove', this.onEdMove, { capture: true });
+    for (const ev of ['pointerup', 'pointercancel']) this.root.removeEventListener(ev, this.onEdUp, { capture: true });
+    if (this.ebar) { this.ebar.remove(); this.ebar = null; } document.body.classList.remove('tedit'); this.root.classList.remove('edit'); this.shown = null;
+    this.applyLayout(); const d = this.editDone; this.editDone = null; if (d) d();
   }
   radius() { return Math.max(42, Math.min(70, Math.min(innerWidth, innerHeight) * 0.13)); }
   layout() {
@@ -119,7 +177,7 @@ export class Touch {
   }
   // los controles solo se ven durante la partida (en los menús se usan los botones normales)
   update() {
-    if (!this.on || !this.root) return; const show = this.G.state === 'playing' && !(this.G.ui && this.G.ui.menuOpen);
+    if (!this.root || this.editing) return; if (!this.on) return; const show = this.G.state === 'playing' && !(this.G.ui && this.G.ui.menuOpen);
     if (show !== this.shown) { this.shown = show; this.root.classList.toggle('show', show); if (!show) this.reset(); else this.layout(); }
     if (show && (this._lt = (this._lt || 0) + 1) % 60 === 0) this.layout();          // la barra crece al desbloquear armas
   }

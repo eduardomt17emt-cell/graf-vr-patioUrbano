@@ -400,3 +400,17 @@ body.isphone .story .shelp { display: none; }
 .story .sradio b { display: block; font: 900 12px system-ui, sans-serif; letter-spacing: .18em; color: var(--pc); margin-bottom: 3px; }
 .story .sradio span { font: 600 15px/1.35 system-ui, sans-serif; color: #f0f6ff; }
 body.isphone .story .sradio { bottom: auto; top: 64px; max-width: 46vw; } body.isphone .story .sradio span { font-size: 13px; }
+
+/* 108 · acomodo de botones del teléfono */
+#touch .tbtn { transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(var(--s, 1)); opacity: var(--top, 1); transform-origin: center; }
+#touch .tbtn.down { transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(calc(var(--s, 1) * .94)); }
+#touch.edit { z-index: 40; background: rgba(0, 8, 20, .35); }
+#touch.edit .tzone { pointer-events: none; }
+#touch.edit .tbtn { opacity: 1; outline: 2px dashed rgba(255, 255, 255, .35); outline-offset: 3px; cursor: grab; }
+#touch.edit .tbtn.sel { outline: 3px solid #ffd27a; box-shadow: 0 0 22px rgba(255, 210, 122, .7); }
+#tEditBar { position: fixed; z-index: 41; left: 50%; top: calc(6px + env(safe-area-inset-top)); transform: translateX(-50%); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; max-width: 96vw;
+  padding: 7px 10px; border-radius: 14px; background: rgba(6, 16, 36, .92); border: 1px solid rgba(120, 200, 255, .4); font: 700 12px "Segoe UI", system-ui, sans-serif; color: #dce8ff; touch-action: none; }
+#tEditBar b { flex-basis: 100%; text-align: center; color: #ffd27a; letter-spacing: .04em; }
+#tEditBar button { appearance: none; border: 1px solid rgba(150, 215, 255, .5); background: rgba(30, 60, 110, .7); color: #fff; font: 800 11px "Segoe UI", system-ui, sans-serif; padding: 8px 10px; border-radius: 10px; letter-spacing: .05em; }
+#tEditBar button.ok { background: #1f9d55; border-color: #7dffb0; }
+body.tedit #hud, body.tedit #menu { visibility: hidden; }
