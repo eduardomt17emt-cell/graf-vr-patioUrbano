@@ -90,13 +90,15 @@ export class VRUI {
   yawNow() { this.G.camera.getWorldDirection(_v); return Math.atan2(_v.x, _v.z); }
 
   /* ───── menús ───── */
-  openMenu(def) { this.def = def; this.dirty = true; this.hover = -1; this.openT = 0; this.placePanel(true); }
+  // 111 · menús más grandes (ajuste 100 / 130 / 160 %) y un poco más cerca para leerlos sin esfuerzo
+  applyScale() { const k = (this.G.settings && this.G.settings.vrMenu) || 1.3; this.panel.scale.setScalar(k); this.panelDist = 1.6 + 0.25 * (k - 1); }
+  openMenu(def) { this.def = def; this.dirty = true; this.hover = -1; this.openT = 0; this.applyScale(); this.placePanel(true); }
   closeMenu() { this.def = null; this.panel.visible = false; for (const l of this.lasers) l.visible = false; for (const d of this.dots) d.visible = false; }
 
   placePanel(snap) {
     const G = this.G; G.camera.getWorldDirection(_v); _v.y = 0; if (_v.lengthSq() < 1e-4) _v.set(0, 0, -1); _v.normalize(); const yaw = Math.atan2(_v.x, _v.z);
     if (snap) this.panelYaw = yaw; else { let d = yaw - this.panelYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > 0.55) this.panelYaw += d * 0.08; }
-    const dir = _w.set(Math.sin(this.panelYaw), 0, Math.cos(this.panelYaw)); this.panel.position.set(G.head.x + dir.x * 1.7, clamp(G.head.y - 0.05, 0.9, 2.4), G.head.z + dir.z * 1.7);
+    const dir = _w.set(Math.sin(this.panelYaw), 0, Math.cos(this.panelYaw)); this.panel.position.set(G.head.x + dir.x * (this.panelDist || 1.7), clamp(G.head.y - 0.05, 0.9, 2.4), G.head.z + dir.z * (this.panelDist || 1.7));
     this.panel.rotation.set(0, this.panelYaw + Math.PI, 0);
   }
 
@@ -278,13 +280,13 @@ export class VRUI {
       _o.copy(H.pos).applyMatrix4(inv); _d.copy(H.dir).transformDirection(inv); let len = 3.0, hit = false, px = 0, py = 0;
       if (_d.z < -1e-4 || _d.z > 1e-4) {
         const t = -_o.z / _d.z;
-        if (t > 0.05 && t < 6) { const x = _o.x + _d.x * t, y = _o.y + _d.y * t; if (Math.abs(x) <= 0.8 && Math.abs(y) <= 0.75) { hit = true; len = t; px = (x / 1.6 + 0.5) * 1024; py = (0.5 - y / 1.5) * 960; } }
+        if (t > 0.05 && t < 6) { const x = _o.x + _d.x * t, y = _o.y + _d.y * t; if (Math.abs(x) <= 0.8 && Math.abs(y) <= 0.75) { hit = true; len = t * this.panel.scale.x; px = (x / 1.6 + 0.5) * 1024; py = (0.5 - y / 1.5) * 960; } }
       }
       laser.visible = true; laser.position.copy(H.pos); laser.quaternion.copy(H.quat); laser.scale.set(1, 1, len);
       dot.visible = hit; if (hit) { dot.position.copy(H.pos).addScaledVector(H.dir, len); let idx = -1; this.boxes.forEach((b, k) => { if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) idx = k; }); if (idx >= 0 && (newHover < 0 || s.fire[i])) { newHover = idx; hoverHand = i; } }
       if (hit && s.firePressed[i] && this.openT > 0.35) { const idx = this.boxes.findIndex((b) => px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h); if (idx >= 0) { G.audio.play('click'); G.input.haptic(i, 0.45, 40); this.boxes[idx].onClick(); this.dirty = true; return; } }
     }
-    if (newHover !== this.hover) { this.hover = newHover; this.dirty = true; if (newHover >= 0) { G.audio.play('ui', { vol: 0.35 }); G.input.haptic(hoverHand, 0.15, 15); } }
+    if (newHover !== this.hover) { this.hover = newHover; this.dirty = true; if (newHover >= 0) { G.audio.play('hover', { vol: 0.5, pitch: 0.9 + 0.04 * (newHover % 6) }); G.input.haptic(hoverHand, 0.2, 18); } }
   }
 }
 

@@ -22,6 +22,24 @@ const PAD_PS = { dash: '✕', vent: '○', slowmo: '□', next: '△', prev: 'L1
 const TOUCH_L = { dash: 'ESQUIVAR', vent: 'VENTILAR', slowmo: 'TIEMPO BALA', pulse: 'PULSO', grab: 'AGARRAR', fire: 'DISPARAR', next: 'ARMA', pause: '❚❚', ok: 'TOCA', back: 'VOLVER' };
 const dz = (v, d = 0.18) => (Math.abs(v) < d ? 0 : Math.sign(v) * (Math.abs(v) - d) / (1 - d));
 
+// 110 · perfiles de vibración por arma (cada una se siente distinta en los controles)
+const FEEL = {
+  pistol: { p: [[0.34, 26, 0]] },
+  pistolCharged: { p: [[0.25, 40, 0], [0.75, 55, 45]] },
+  shotgun: { p: [[1, 70, 0], [0.45, 55, 85]], off: [[0.45, 60, 10]] },
+  rifle: { p: [[0.5, 16, 0]] },
+  sniper: { p: [[1, 50, 0], [0.35, 140, 60]], off: [[0.55, 80, 15]] },
+  launcher: { p: [[0.9, 80, 0], [0.3, 70, 110]], off: [[0.4, 70, 20]] },
+  disc: { p: [[0.5, 35, 0], [0.3, 30, 50], [0.18, 30, 95]] },
+  flamer: { p: [[0.16, 60, 0]] },
+  ray: { p: [[0.22, 40, 0], [0.3, 40, 55]] },
+  bowDraw: { p: [[0.08, 30, 0]] },
+  swordSwing: { p: [[0.18, 35, 0]] },
+  swordHit: { p: [[0.85, 45, 0], [0.3, 50, 60]] },
+  equip: { p: [[0.3, 25, 0], [0.5, 30, 60]] },
+  empty: { p: [[0.12, 18, 0], [0.12, 18, 50]] },
+};
+
 export class Input {
   constructor(G) {
     this.G = G; const { renderer, rig } = G;
@@ -107,6 +125,12 @@ export class Input {
     } catch (e) { /* sin vibración */ }
   }
   hapticBoth(intensity, ms) { this.haptic(-1, intensity, ms); }
+  /* 110 · vibración propia de cada arma: [fuerza, ms, retraso] por pulso; "off" es el golpe en la otra mano (VR, armas pesadas) */
+  feel(i, id, k = 1) {
+    const F = FEEL[id]; if (!F) return this.haptic(i, 0.3 * k, 30);
+    this.pattern(i, F.p.map(([a, ms, d]) => [Math.min(1, a * k), ms, d]));
+    if (F.off && this.vr) this.pattern(1 - i, F.off.map(([a, ms, d]) => [Math.min(1, a * k), ms, d]));
+  }
   buzz(v, ms) {                                                               // vibración del teléfono (solo golpes fuertes y sin saturar)
     if (v < 0.3 || !navigator.vibrate) return; const now = performance.now(); if (now < (this.buzzUntil || 0)) return; this.buzzUntil = now + ms + 90;
     try { navigator.vibrate(Math.round(clamp(ms, 10, 300))); } catch (e) { /* sin vibración */ }

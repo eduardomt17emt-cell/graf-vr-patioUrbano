@@ -26,7 +26,7 @@ export const getBossPicks = () => PICK.slice();
 export const bossFor = (n) => {
   const i = Math.max(0, Math.round(n / 5) - 1), slot = i % 4;
   if (n <= FINAL_WAVE) return { kind: slot === 1 && ARENA.id === 'tianguis' && PICK[slot] ? 'mercader' : PICK[slot] ? BOSS_ALT[slot] : BOSS_ORDER[slot], tier: 1 };   // en el TIANGUIS, el jefe nuevo de la 10 es el MERCADER
-  const m = Math.round((n - FINAL_WAVE) / 5), b = 1 + 0.25 * m;
+  const m = Math.round((n - FINAL_WAVE) / 5), b = 1 + 0.18 * m + 0.04 * m * m;   // 112 · jefes 25 y 30 más llevaderos, después sube
   return { kind: null, tier: 1 + Math.floor(i / 4), hpBoost: b, dmgBoost: b, endless: true, double: n >= 30 && (n - FINAL_WAVE) % 10 === 0 };
 };
 // c = costo en puntos de presupuesto · from = oleada en la que aparece · w = peso al elegir · max = tope por oleada
@@ -61,7 +61,7 @@ export class Waves {
       add('medusa', Math.min(9, 2 + n)); if (n >= 2) add('mine', Math.min(8, n)); if (n >= 4) add('brute', Math.floor((n - 2) / 2)); if (n >= 3) add('turret', Math.min(3, Math.floor((n - 1) / 2)));
     } else if (n === 5) { add('boss', nb); add('medusa', 3); }
     else {
-      let B = (3.1 * n + 2) * (boss ? 0.5 : 1); const cnt = {}, un = Object.keys(TYPES).filter((k) => TYPES[k].from <= n), mx = (k) => TYPES[k].max + (n >= 15 && ['medic', 'sniper', 'artillery', 'turret'].includes(k) ? 1 : 0);
+      let B = (n <= FINAL_WAVE ? 3.1 * n + 2 : 3.1 * FINAL_WAVE + 2 + 1.9 * (n - FINAL_WAVE) + 0.08 * (n - FINAL_WAVE) ** 2) * (boss ? 0.5 : 1);   // 112 · después de la 20 el presupuesto crece más despacio const cnt = {}, un = Object.keys(TYPES).filter((k) => TYPES[k].from <= n), mx = (k) => TYPES[k].max + (n >= 15 && ['medic', 'sniper', 'artillery', 'turret'].includes(k) ? 1 : 0);
       if (boss) add('boss', nb); if (this.miniId) B -= 5;                                                    // el mini jefe ocupa parte del presupuesto
       const take = (k, m = 1) => { add(k, m); cnt[k] = (cnt[k] || 0) + m; B -= TYPES[k].c * m; };
       if (!boss) for (const k of un) if (TYPES[k].from === n) take(k, k === 'leaper' ? 2 : 1);          // presenta el enemigo nuevo
@@ -91,7 +91,8 @@ export class Waves {
     const nw = WEAPONS.filter((W) => W.unlock === n && W.unlock > 1 && !G.weapons.unlocked.has(W.id));
     for (const W of nw) G.weapons.unlock(W.id, false, true);                                                    // armas nuevas por oleada (la voz las dice con la oleada)
     // modo infinito: cada oleada los enemigos tienen más vida y daño, y los puntos valen más
-    const e = Math.max(0, n - FINAL_WAVE); G.hpMult = 1 + 0.07 * e; G.enemyDmg = 1 + 0.04 * e; G.scoreMultE = 1 + 0.1 * e;
+    const e = Math.max(0, n - FINAL_WAVE); G.hpMult = 1 + 0.04 * e + 0.002 * e * e; G.enemyDmg = 1 + 0.025 * e + 0.001 * e * e;   // 112 · curva suave en 21 a 30 (antes +7 % por oleada)
+ G.scoreMultE = 1 + 0.1 * e;
     if (S) { G.hpMult *= S.hpK(); G.enemyDmg *= S.diffK.dmg; G.scoreMultE *= S.diffK.score; }
     if (G.saveCheckpoint) G.saveCheckpoint();
     // jefe(s) de esta oleada (en el infinito: al azar, sin repetir el anterior; a veces con rasgo de élite)
@@ -213,7 +214,7 @@ export class Waves {
     const G = this.G, n = G.wave; this.phase = 'clear'; this.t = 2.0; G.pickups.vacuum(); this.finished = G.story && G.story.active ? false : G.rush ? this.rushI >= RUSH.length : n >= FINAL_WAVE && !G.endless;
     const perfect = G.player.stats.dmgTaken === this.dmg0, base = 250 * n;
     G.score.add(base, null, '', true); if (perfect) G.score.add(500, null, '', true); G.progress.onWaveClear(n, perfect);
-    G.player.heal(G.rush ? 45 : 20); G.audio.play('clear'); G.audio.setMusic('calm', 2.0);
+    G.player.heal(G.rush ? 45 : n > FINAL_WAVE ? 30 : 20);   // 112 · más curación entre oleadas largas G.audio.play('clear'); G.audio.setMusic('calm', 2.0);
     if (G.rush) { G.voice.say(this.finished ? 'Todos los jefes derrotados' : 'Jefe derrotado'); G.ui.toast(this.finished ? '¡LOS 8 JEFES DERROTADOS!' : 'JEFE ' + this.rushI + ' / ' + RUSH.length + ' DERROTADO', 2.4, 'Tiempo ' + fmtT(G.rushT) + (perfect ? ' · SIN DAÑO +500' : '')); }
     else if (G.story && G.story.active) { G.voice.say(this.bossWave ? 'Jefe derrotado' : 'Misión cumplida'); G.ui.toast(this.bossWave ? 'JEFE DERROTADO' : 'MISIÓN CUMPLIDA', 2.2, '+' + base + ' pts' + (perfect ? ' · SIN DAÑO +500' : '')); }
     else { G.voice.say(this.finished ? 'Zona asegurada' : perfect ? 'Oleada superada sin daño' : 'Oleada superada');

@@ -150,6 +150,7 @@ export class GameAudio {
       case 'clear': [440, 554, 659, 880, 1109].forEach((f, i) => { this._osc(d, 'triangle', f, f, t + i * 0.09, 0.5, 0.2 * vol); this._osc(d, 'sine', f * 2, f * 2, t + i * 0.09, 0.4, 0.06 * vol); }); break;
       case 'boss': for (let k = 0; k < 3; k++) { this._osc(d, 'sawtooth', 380, 720, t + k * 0.55, 0.5, 0.16 * vol); this._osc(d, 'sawtooth', 720, 380, t + k * 0.55 + 0.27, 0.27, 0.14 * vol); } break;
       case 'ui': o('sine', 880, 880, 0.05, 0.14); break;
+      case 'hover': o('triangle', 1180, 1480, 0.045, 0.2); o('sine', 2360, 2360, 0.03, 0.06); break;   // 111 · apuntar a una opción en VR
       case 'click': o('triangle', 520, 780, 0.09, 0.22); o('sine', 1040, 1560, 0.09, 0.1); break;
       case 'start': [262, 330, 392, 523].forEach((f, i) => this._osc(d, 'triangle', f, f, t + i * 0.08, 0.4, 0.22 * vol)); n('lowpass', 400, 2400, 0.7, 0.5, 0.2); break;
       case 'hoop': n('bandpass', 2600, 1800, 0.8, 0.34, 0.3, { a: 0.02 }); [988, 1318, 1568].forEach((f, i) => this._osc(d, 'sine', f, f, t + 0.05 + i * 0.07, 0.5, 0.18 * vol)); break;

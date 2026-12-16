@@ -183,7 +183,7 @@ export class Weapons {
   select(i, id) {
     const G = this.G; if (!this.usable(id)) { if (this.unlocked.has(id)) { G.audio.play('lock'); G.ui.toast('SIN MUNICIÓN', 0.8, WBY[id].name); } return false; }
     const ws = i < 0 ? this.w : [this.w[i]]; let ch = false; for (const w of ws) if (w.wid !== id) { this.setWeapon(w, id); ch = true; }
-    if (ch) { G.audio.play('equip', { vol: 0.6 }); G.input.haptic(i, 0.35, 40); } return ch;
+    if (ch) { G.audio.play('equip', { vol: 0.6 }); G.input.feel(i, 'equip'); } return ch;
   }
   cycle(i, dir = 1) {
     const cur = this.w[i < 0 ? 1 : i].wid; let k = WIDS.indexOf(cur);
@@ -404,7 +404,7 @@ export class Weapons {
     E.damage(e, dmg, p, { kind: 'bullet', zone: sph.zone, mult: sph.mult, weak: sph.weak, part: sph.part, dir, hand: w.i, wid: 'sword', melee: true });
     if (!e.dead && e.type !== 'boss' && !e.stunImmune) e.stun = Math.max(e.stun || 0, 0.12 + Math.min(0.25, sp * 0.02));            // tambaleo
     const c = WBY.sword.color; G.fx.sparks(p, 12, { speed: 5, color: [1, 0.85, 0.9], dir: dir, spread: 0.9, life: 0.35, size: 0.05, grav: 6 }); G.fx.flare(p, 0.7, c, 0.1, 3);
-    G.audio.play('saberHit', { pos: p, vol: 0.9 }); G.input.haptic(w.i, clamp(0.45 + sp * 0.06, 0.5, 1), 55);
+    G.audio.play('saberHit', { pos: p, vol: 0.9 }); G.input.feel(w.i, 'swordHit', clamp(0.6 + sp * 0.07, 0.6, 1.2));
   }
   // PC / teléfono: un tajo en abanico frente a la cámara
   swordSwing(w, S) {
@@ -512,7 +512,7 @@ export class Weapons {
     const muz = this.aim(i, _o, _d).clone(); this.spread(_d, 0.0025 + (w.heat / 100) * 0.011);
     // disparo cargado (taller): cada N tiros
     w.shots++; const charged = S.sp > 0 && w.shots % Math.max(2, 7 - S.sp) === 0;
-    G.audio.play(charged ? 'shootBig' : 'shoot', { pos: muz, vol: charged ? 0.8 : 0.85, pitch: i === 0 ? 0.9 : 1.0 }); G.input.haptic(i, charged ? 0.6 : 0.32, charged ? 50 : 28);
+    G.audio.play(charged ? 'shootBig' : 'shoot', { pos: muz, vol: charged ? 0.8 : 0.85, pitch: i === 0 ? 0.9 : 1.0 }); G.input.feel(i, charged ? 'pistolCharged' : 'pistol');
     const c = w.color; this.muzzleFx(muz, c, charged ? 0.6 : 0.34);
     G.bolts.fire(_o, _d, muz, c, i, charged ? 2.5 : 1, { wid: 'pistol', speed: S.speed, pierce: S.pierce, dmg: S.dmg, big: charged, boom: charged ? 1.6 : 0, boomDmg: 12 + 8 * S.sp });
     for (let k = 1; k <= G.perks.multishot; k++) {                                       // cañón múltiple (carta): balas extra con poca dispersión
@@ -523,7 +523,7 @@ export class Weapons {
   shotgun(w, S) {
     const G = this.G, i = w.i, W = WBY.shotgun; if (this.ammo.shotgun <= 0) return false; this.ammo.shotgun--;
     this.heatUp(w, W.heat); w.recoil = 1.4; w.glow = 1; const muz = this.aim(i, _o, _d).clone(), n = W.pellets + G.perks.multishot * 2; G.player.stats.shots++; G.stats.shot('shotgun', n);
-    G.audio.play('shotgun', { pos: muz, vol: 1 }); G.input.pattern(i, [[1, 70, 0], [0.4, 60, 80]]); this.muzzleFx(muz, W.color, 0.45); G.fx.puff(muz, 0.35, 0.6, [0.45, 0.45, 0.5], 0.3);
+    G.audio.play('shotgun', { pos: muz, vol: 1 }); G.input.feel(i, 'shotgun'); this.muzzleFx(muz, W.color, 0.45); G.fx.puff(muz, 0.35, 0.6, [0.45, 0.45, 0.5], 0.3);
     const up = Math.abs(_d.y) > 0.95 ? _c.set(1, 0, 0) : _c.set(0, 1, 0), rt = _t.crossVectors(_d, up).normalize(), u2 = _e.crossVectors(rt, _d).normalize();
     for (let k = 0; k < n; k++) {
       const a = Math.random() * Math.PI * 2, r = W.spread * Math.sqrt(Math.random());
@@ -536,7 +536,7 @@ export class Weapons {
     const G = this.G, i = w.i, W = WBY.rifle, S = this.stat('rifle'); if (this.ammo.rifle <= 0 || w.lock > 0 || w.venting > 0) { w.burst = 0; return; }
     this.ammo.rifle--; w.burst--; w.burstT = W.burstGap; this.heatUp(w, W.heat); w.recoil = 0.8; w.glow = 1; G.player.stats.shots++; G.stats.shot('rifle');
     const muz = this.aim(i, _o, _d).clone(); this.spread(_d, W.spread + (w.heat / 100) * 0.004);
-    G.audio.play('rifle', { pos: muz, vol: 0.8, pitch: 1 + 0.05 * w.burst }); G.input.haptic(i, 0.45, 22); this.muzzleFx(muz, W.color, 0.3);
+    G.audio.play('rifle', { pos: muz, vol: 0.8, pitch: 1 + 0.05 * w.burst }); G.input.feel(i, 'rifle'); this.muzzleFx(muz, W.color, 0.3);
     G.bolts.fire(_o, _d, muz, W.color, i, 1, { wid: 'rifle', speed: S.speed, range: S.range, pierce: S.pierce, dmg: S.dmg });
   }
   // 66 · RIFLE DE PRECISIÓN: un tiro lento, sin dispersión, que atraviesa a varios (con la mira, aún más preciso)
@@ -544,7 +544,7 @@ export class Weapons {
     const G = this.G, i = w.i, W = WBY.sniper; if (this.ammo.sniper <= 0) { G.audio.play('lock'); return false; }
     this.ammo.sniper--; this.heatUp(w, W.heat); w.recoil = 1.6; w.glow = 1; G.player.stats.shots++; G.stats.shot('sniper');
     const muz = this.aim(i, _o, _d).clone(); if (!G.zoomFov && !G.renderer.xr.isPresenting) this.spread(_d, 0.004);
-    G.audio.play('shootBig', { pos: muz, vol: 1, pitch: 0.55 }); G.input.haptic(i, 0.9, 60); this.muzzleFx(muz, W.color, 0.7); if (G.fx.shakeAmt !== undefined && !G.renderer.xr.isPresenting) G.fx.shakeAmt = Math.max(G.fx.shakeAmt, 0.05);
+    G.audio.play('shootBig', { pos: muz, vol: 1, pitch: 0.55 }); G.input.feel(i, 'sniper'); this.muzzleFx(muz, W.color, 0.7); if (G.fx.shakeAmt !== undefined && !G.renderer.xr.isPresenting) G.fx.shakeAmt = Math.max(G.fx.shakeAmt, 0.05);
     G.bolts.fire(_o, _d, muz, W.color, i, 1, { wid: 'sniper', speed: S.speed, range: S.range, pierce: S.pierce + 2, dmg: S.dmg, big: true, boom: S.sp ? 0.9 + 0.35 * S.sp : 0, boomDmg: 20 + 12 * S.sp, noAssist: !!G.zoomFov });
     return true;
   }
@@ -552,7 +552,7 @@ export class Weapons {
     const G = this.G, i = w.i, W = WBY.launcher; if (this.ammo.launcher <= 0) return false; this.ammo.launcher--;
     this.heatUp(w, W.heat); w.recoil = 1.5; w.glow = 1; G.player.stats.shots++; G.stats.shot('launcher');
     const muz = this.aim(i, _o, _d).clone(); this.spread(_d, W.spread); _d.y += 0.07; _d.normalize();                  // un poco hacia arriba: arco natural
-    G.audio.play('launcher', { pos: muz, vol: 1 }); G.input.pattern(i, [[0.85, 90, 0], [0.3, 60, 120]]); this.muzzleFx(muz, W.color, 0.42); G.fx.puff(muz, 0.5, 0.9, [0.4, 0.4, 0.44], 0.4);
+    G.audio.play('launcher', { pos: muz, vol: 1 }); G.input.feel(i, 'launcher'); this.muzzleFx(muz, W.color, 0.42); G.fx.puff(muz, 0.5, 0.9, [0.4, 0.4, 0.44], 0.4);
     G.bolts.fire(_o, _d, muz, W.color, i, 1, { wid: 'launcher', speed: S.speed, range: W.range, grav: W.grav, dmg: S.dmg, boom: S.radius, boomDmg: S.dmg, cluster: S.sp, noAssist: true, grenade: true });
     return true;
   }
@@ -561,7 +561,7 @@ export class Weapons {
     const G = this.G, i = w.i, W = WBY.disc; if (this.ammo.disc <= 0) return false; this.ammo.disc--;
     this.heatUp(w, W.heat); w.recoil = 1.1; w.glow = 1; G.player.stats.shots++; G.stats.shot('disc');
     const muz = this.aim(i, _o, _d).clone();
-    G.audio.play('disc', { pos: muz, vol: 0.9 }); G.input.pattern(i, [[0.55, 50, 0], [0.25, 40, 60]]); this.muzzleFx(muz, W.color, 0.38);
+    G.audio.play('disc', { pos: muz, vol: 0.9 }); G.input.feel(i, 'disc'); this.muzzleFx(muz, W.color, 0.38);
     G.bolts.fire(_o, _d, muz, W.color, i, 1, { wid: 'disc', speed: S.speed, range: S.range, pierce: S.pierce, dmg: S.dmg, bounce: S.bounce, home: S.sp * 1.6, disc: true });
     return true;
   }
@@ -578,7 +578,7 @@ export class Weapons {
       q.emit(muz.x, muz.y, muz.z, (_d.x + jx) * v, (_d.y + jy) * v, (_d.z + jz) * v, L / sp * R.range(0.8, 1.15), 0.12, R.range(0.7, 1.1), 1, hot ? 0.85 : 0.5, hot ? 0.4 : 0.12, 0.85, -2.5, 1.2, 0);
     }
     if (w.shots % 4 === 0) { _t.copy(muz).addScaledVector(_d, L * 0.9); G.fx.puff(_t, 0.5, 0.9, [0.2, 0.18, 0.17], 1.2); }
-    G.audio.play('flame', { pos: muz, vol: 0.6 }); if (w.shots % 3 === 0) G.input.haptic(i, 0.18, 45);
+    G.audio.play('flame', { pos: muz, vol: 0.6 }); if (w.shots % 3 === 0) G.input.feel(i, 'flamer');
     if (w.shots % 2 === 0) G.fx.lightFlash(_t.copy(muz).addScaledVector(_d, 1.5), W.color, 6, 0.08);
     // daño: enemigos dentro del cono y con línea de vista
     let hitAny = false;
@@ -602,7 +602,7 @@ export class Weapons {
     this.heatUp(w, W.heat); w.recoil = 0.25; w.glow = 1; w.ray = 0.14; G.player.stats.shots++; G.stats.shot('ray');
     this.aim(i, _o, _d); const vr = G.renderer.xr.isPresenting, tw = G.world.raycast(_o, _d, S.range, this._wo || (this._wo = {}));
     const he = E.raycast(_o, _d, tw >= 0 ? tw : S.range, null, vr ? 0.3 : 0.18); w.rayHits.length = 0;
-    G.audio.play('zap', { pos: _m, vol: 0.7 }); G.input.haptic(i, 0.24, 70);
+    G.audio.play('zap', { pos: _m, vol: 0.7 }); G.input.feel(i, 'ray');
     if (he && !he.e.isOrb) {
       const e = he.e; e.center(_c); G.player.stats.hits++; G.stats.hit('ray');
       E.damage(e, S.dmg, _c.clone(), { kind: 'bullet', zone: he.zone, mult: he.mult, part: he.part, dir: _d, hand: i, wid: 'ray' }); w.rayHits.push(e);

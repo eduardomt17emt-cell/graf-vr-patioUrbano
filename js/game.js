@@ -73,7 +73,7 @@ export function createGame(base) {
   /* ───── ajustes (se guardan en el navegador; la calidad gráfica NO: el juego siempre abre en ALTA) ───── */
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (e) { /* sin almacenamiento */ }
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);   // en Windows el ratón no tiene la aceleración del trackpad de Mac: sensibilidad base mayor
-  const DEF = { sens: isMac ? 0.0022 : 0.0042, sensY: 0, invertY: false, smoothTurn: true, turnSpeed: 120, snapDeg: 30, volume: 0.9, music: 0.55, sfx: 1, haptics: 1, fps: false,
+  const DEF = { sens: isMac ? 0.0022 : 0.0042, sensY: 0, invertY: false, smoothTurn: true, turnSpeed: 120, snapDeg: 30, volume: 0.9, music: 0.55, sfx: 1, haptics: 1, vrMenu: 1.3, fps: false,
     vignette: 'suave', stance: 'pie', heightOff: 0, lefty: false, initials: 'JUG', keys: {}, padSens: 1, musicMode: 'dinamica', voice: true, autoGfx: false, calm: false, touchSens: 1, aimAssist: true, holsters: true, teleport: false, mods: [], skinW: 'std', skinG: 'clasico', impact: 'fuerte', ghost: true, ...EXTRA_DEF };
   if (saved.turnPref) saved.smoothTurn = saved.turnPref === 'smooth';                                    // ajustes de versiones anteriores
   // gráficos (no se guardan: siempre abre en ALTA): resolución, sombras, partículas, clima y reflejos
@@ -250,6 +250,7 @@ export function createGame(base) {
     a.push(vol('volume', 'Volumen'), vol('music', 'Música'), vol('sfx', 'Efectos'));
     a.push({ label: () => 'Voz de avisos  ' + (S.voice ? 'SÍ' : 'NO') + (G.voice.available ? '' : ' (sin voz)'), onClick: () => { S.voice = !S.voice; saveSettings(); if (S.voice) G.voice.say('Avisos por voz activados', { urgent: true }); else G.voice.stop(); } });
     a.push({ label: () => 'Música de combate  ' + (S.musicMode === 'cancion' ? 'CANCIÓN' : 'DINÁMICA'), onClick: () => { S.musicMode = S.musicMode === 'cancion' ? 'dinamica' : 'cancion'; G.audio.dynMode = S.musicMode !== 'cancion'; G.audio.setMusic(G.audio.musicWant, 1.0); saveSettings(); } });
+    a.push({ label: () => 'Tamaño de menús VR  ' + Math.round((S.vrMenu || 1.3) * 100) + '%', onClick: () => { const o = [1, 1.3, 1.6], k = o.indexOf(S.vrMenu); S.vrMenu = o[(k + 1) % o.length]; saveSettings(); if (G.ui.vr) G.ui.vr.applyScale(); } });
     a.push({ label: () => 'Vibración  ' + (S.haptics >= 1 ? '100%' : S.haptics > 0 ? '50%' : 'NO'), onClick: () => { S.haptics = S.haptics >= 1 ? 0.5 : S.haptics > 0 ? 0 : 1; saveSettings(); G.input.hapticBoth(0.6, 80); } });
     a.push({ label: 'ARENA: ' + ARENA.short + '…', onClick: () => G.ui.push(arenaMenu()) });
     if (!vrOn()) a.push({ label: 'CONTROLES Y MANDO…', onClick: () => G.ui.push(controlsMenu()) });
