@@ -35,10 +35,10 @@ export async function buildWorld(ctx) {
   const rnd = seeded(1234);
   const arenaP = import('./arena_' + ARENA.id + '.js');                    // el módulo de la arena elegida se baja junto con las texturas
   // todas las descargas empiezan a la vez (antes iban una tras otra); el avance se mide en bytes
-  const NET = { 'assets/textures/sky/hora_azul_4k.jpg': 650519, 'assets/textures/ground/piso_color.jpg': 345869, 'assets/textures/ground/piso_normal.jpg': 384256, 'assets/textures/ground/piso_rugosidad.jpg': 244786, 'assets/hdr/hora_azul_1k.hdr': 1405996 }, got = {};
+  const NET = { 'assets/textures/sky/hora_azul_4k.webp': 334864, 'assets/textures/ground/piso_color.jpg': 345869, 'assets/textures/ground/piso_normal.jpg': 384256, 'assets/textures/ground/piso_rugosidad.webp': 166048, 'assets/hdr/hora_azul_512.hdr': 346724 }, got = {};
   const onBytes = (u, g, t) => { if (t) NET[u] = t; got[u] = g; const tot = Object.values(NET).reduce((a, b) => a + b, 0), have = Object.keys(NET).reduce((a, k) => a + Math.min(got[k] || 0, NET[k]), 0); const f = 0.6 * have / tot; progress(f, building ? null : 'Descargando texturas e iluminación…'); };
   let building = false;                                                       // (cuando empieza la construcción, las descargas que faltan solo mueven la barra)
-  const skyP = fetchTexture('assets/textures/sky/hora_azul_4k.jpg', onBytes), floorP = Promise.all(['piso_color', 'piso_normal', 'piso_rugosidad'].map((n) => fetchTexture('assets/textures/ground/' + n + '.jpg', onBytes)));
+  const skyP = fetchTexture('assets/textures/sky/hora_azul_4k.webp', onBytes), floorP = Promise.all(['piso_color.jpg', 'piso_normal.jpg', 'piso_rugosidad.webp'].map((n) => fetchTexture('assets/textures/ground/' + n, onBytes)));
 
   /* ───────────── Cielo (techo): foto 360° + estrellas + luna ───────────── */
   const skyTex = await skyP;
@@ -47,16 +47,20 @@ export async function buildWorld(ctx) {
   scene.add(sky.mesh); world.sky = sky;
 
   // Iluminación de ambiente (IBL) a partir del HDR liviano de la práctica 3D
-  const hdrPromise = new Promise((res) => {
-    new RGBELoader().load('assets/hdr/hora_azul_1k.hdr', (hdr) => { onBytes('assets/hdr/hora_azul_1k.hdr', NET['assets/hdr/hora_azul_1k.hdr'], 0);
+  // 107 · se baja primero el HDR de 512 (4 veces más liviano) para empezar antes; en computadora con calidad ALTA, después se cambia por el de 1k sin pausar
+  const H512 = 'assets/hdr/hora_azul_512.hdr', H1K = 'assets/hdr/hora_azul_1k.hdr';
+  const loadEnv = (url, track) => new Promise((res) => {
+    new RGBELoader().load(url, (hdr) => { if (track) onBytes(url, NET[url], 0);
       hdr.mapping = THREE.EquirectangularReflectionMapping;
-      const pm = new THREE.PMREMGenerator(renderer);
-      scene.environment = pm.fromEquirectangular(hdr).texture;
+      const pm = new THREE.PMREMGenerator(renderer), old = scene.environment;
+      scene.environment = pm.fromEquirectangular(hdr).texture; if (old && old !== scene.environment) old.dispose();
       scene.environmentRotation.set(0, SKY_YAW, 0);
       scene.environmentIntensity = 1.0;
       hdr.dispose(); pm.dispose(); world.hdrLoaded = true; res(true);
-    }, (e) => { if (e && e.loaded) onBytes('assets/hdr/hora_azul_1k.hdr', e.loaded, e.total || 0); }, () => res(false));
+    }, (e) => { if (track && e && e.loaded) onBytes(url, e.loaded, e.total || 0); }, () => res(false));
   });
+  const hdrPromise = loadEnv(H512, true);
+  world.upgradeEnv = () => { if (world.envHi) return; world.envHi = true; loadEnv(H1K, false); };
 
   const mod = await arenaP, ST = mod.STYLE || {};
   scene.fog = new THREE.FogExp2(0x103c6c, ST.fog || 0.0072);

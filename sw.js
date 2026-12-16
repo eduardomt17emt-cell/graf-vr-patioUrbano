@@ -12,7 +12,7 @@ const CORE = [
     'input', 'minis', 'missions', 'mr', 'defenses', 'mods', 'legacy', 'share', 'ghost', 'music', 'physics', 'pickups', 'player', 'progress', 'score', 'sky', 'stats', 'streaks', 'textures', 'touch', 'tutorial', 'ui', 'upgrades', 'util', 'voice', 'vrui', 'waves', 'weapons', 'world'].map((n) => 'js/' + n + '.js'),
 ];
 const ASSETS = [
-  'assets/textures/sky/hora_azul_4k.jpg', 'assets/textures/ground/piso_color.jpg', 'assets/textures/ground/piso_normal.jpg', 'assets/textures/ground/piso_rugosidad.jpg', 'assets/hdr/hora_azul_1k.hdr',
+  'assets/textures/sky/hora_azul_4k.webp', 'assets/textures/ground/piso_color.jpg', 'assets/textures/ground/piso_normal.jpg', 'assets/textures/ground/piso_rugosidad.webp', 'assets/hdr/hora_azul_512.hdr',
   'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/icon-maskable-512.png',
   'assets/audio/musica_calma.mp3', 'assets/audio/musica_combate.mp3',
 ];

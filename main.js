@@ -66,6 +66,8 @@ try {
   const G = createGame({ canvas, renderer, scene, camera, rig, world }); mark('juego');
   progress(0.97, 'Compilando sombreadores…'); await new Promise((r) => setTimeout(r, 0));
   try { renderer.compile(scene, camera); } catch (e) { /* opcional */ } mark('compilado');
+  // 107 · iluminación de 1k en computadora con calidad ALTA, ya con el juego abierto (no retrasa la carga)
+  if (!isPhone && !isQuest && world.upgradeEnv) setTimeout(() => { try { if (G.settings.quality !== 'baja') world.upgradeEnv(); } catch (e) { /* se queda la de 512 */ } }, 3500);
 
   /* herramientas de prueba (capturas y pruebas automáticas) */
   G.setView = (x, y, z, yawDeg, pitchDeg) => { G.freeCam = true; rig.position.set(x, 0, z); camera.position.set(0, y, 0); G.player.yaw = THREE.MathUtils.degToRad(yawDeg); G.player.pitch = THREE.MathUtils.degToRad(pitchDeg); rig.rotation.set(0, G.player.yaw, 0); camera.rotation.set(G.player.pitch, 0, 0); rig.updateMatrixWorld(true); };

@@ -26,7 +26,7 @@ export class GameAudio {
     this.rev = c.createConvolver(); this.rev.buffer = ir; this.revGain = c.createGain(); this.revGain.gain.value = 0.55; this.rev.connect(this.revGain); this.revGain.connect(comp);
     // música (streaming; se enruta por WebAudio para el crossfade)
     for (const [k, src] of [['calm', 'assets/audio/musica_calma.mp3'], ['combat', 'assets/audio/musica_combate.mp3']]) {
-      const a = new Audio(src); a.loop = true; a.preload = 'auto'; a.crossOrigin = 'anonymous';
+      const a = new Audio(src); a.loop = true; a.preload = k === 'calm' ? 'auto' : 'metadata';   // 107 · la música de combate se baja cuando hace falta a.crossOrigin = 'anonymous';
       const g = c.createGain(); g.gain.value = 0;
       try { c.createMediaElementSource(a).connect(g); g.connect(this.mus); } catch (e) { /* ya enlazado */ }
       this.music[k] = { a, g, playing: false };

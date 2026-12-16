@@ -61,7 +61,8 @@ export class Waves {
       add('medusa', Math.min(9, 2 + n)); if (n >= 2) add('mine', Math.min(8, n)); if (n >= 4) add('brute', Math.floor((n - 2) / 2)); if (n >= 3) add('turret', Math.min(3, Math.floor((n - 1) / 2)));
     } else if (n === 5) { add('boss', nb); add('medusa', 3); }
     else {
-      let B = (n <= FINAL_WAVE ? 3.1 * n + 2 : 3.1 * FINAL_WAVE + 2 + 1.9 * (n - FINAL_WAVE) + 0.08 * (n - FINAL_WAVE) ** 2) * (boss ? 0.5 : 1);   // 112 · después de la 20 el presupuesto crece más despacio const cnt = {}, un = Object.keys(TYPES).filter((k) => TYPES[k].from <= n), mx = (k) => TYPES[k].max + (n >= 15 && ['medic', 'sniper', 'artillery', 'turret'].includes(k) ? 1 : 0);
+      // 112 · después de la 20 el presupuesto crece más despacio
+      let B = (n <= FINAL_WAVE ? 3.1 * n + 2 : 3.1 * FINAL_WAVE + 2 + 1.9 * (n - FINAL_WAVE) + 0.08 * (n - FINAL_WAVE) ** 2) * (boss ? 0.5 : 1); const cnt = {}, un = Object.keys(TYPES).filter((k) => TYPES[k].from <= n), mx = (k) => TYPES[k].max + (n >= 15 && ['medic', 'sniper', 'artillery', 'turret'].includes(k) ? 1 : 0);
       if (boss) add('boss', nb); if (this.miniId) B -= 5;                                                    // el mini jefe ocupa parte del presupuesto
       const take = (k, m = 1) => { add(k, m); cnt[k] = (cnt[k] || 0) + m; B -= TYPES[k].c * m; };
       if (!boss) for (const k of un) if (TYPES[k].from === n) take(k, k === 'leaper' ? 2 : 1);          // presenta el enemigo nuevo

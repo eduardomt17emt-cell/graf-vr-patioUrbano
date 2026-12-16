@@ -187,7 +187,7 @@ graf-vr-patioUrbano/
 │   └── fx.js · billboards.js · textures.js · util.js   partículas, ondas de choque, escombros, relámpagos
 └── assets/
     ├── audio/        musica_calma.mp3 · musica_combate.mp3
-    ├── hdr/          hora_azul_1k.hdr (iluminación y reflejos)
+    ├── hdr/          hora_azul_512.hdr + hora_azul_1k.hdr (iluminación y reflejos)
     ├── textures/     sky/ (cielo 360°) · ground/ (piso: color, normal, rugosidad)
     ├── icons/        íconos de la app (PWA)
     └── libs/         three.module.min.js (r170) + addons · cannon-es.js
