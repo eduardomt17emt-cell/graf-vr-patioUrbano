@@ -201,6 +201,21 @@ for (const arena of ARENAS) {
   await ctx.close();
 }
 
+/* 105 · sombras de contacto (GTAO): se fuerzan con ?ao=1 porque en las pruebas van apagadas por lentitud */
+{
+  console.log('\nESCRITORIO · sombras de contacto');
+  const { ctx, page, errs } = await open({ viewport: { width: 960, height: 540 } }, 'ao=1', 'Sombras de contacto');
+  try {
+    await page.evaluate(() => { const G = window.__game; G.godMode = true; G.startPC(); });
+    const r = await step(page, 240);
+    const ao = await page.evaluate(() => { const g = window.__game.gfx; return { has: !!g.ao, on: !!(g.ao && g.ao.enabled), broken: !!g.postBroken }; });
+    ok('sombras de contacto activas en calidad ALTA y sin errores', r.errors === 0 && ao.has && ao.on && !ao.broken, JSON.stringify({ ...r, ...ao }));
+    await shot(page, 'sombras_contacto');
+  } catch (e) { ok('sombras de contacto', false, String(e)); }
+  if (errs.length) console.log(errs.slice(0, 5).join('\n'));
+  await ctx.close();
+}
+
 /* ════════ 2) TELÉFONO ════════ */
 for (const dev of ['Pixel 7 landscape', 'iPhone 13 landscape']) {
   console.log('\nTELÉFONO · ' + dev);

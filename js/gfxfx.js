@@ -13,6 +13,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { ARENA, CFG } from './config.js';
 import { merge, rod, sp } from './enemybase.js';
 
@@ -262,11 +263,13 @@ void main(){ vec2 d = vUv - 0.5; float r = length(d) * 2.0; if (r > 1.0 || vF <=
     try {
       if (!this.comp) {
         const c = this.comp = new EffectComposer(rd), gr = GRADE[ARENA.id] || GRADE.patio; c.addPass(new RenderPass(G.scene, G.camera));
+        // 105 · sombras de contacto (oclusión ambiental GTAO): oscurece rincones, bajo los autos, pies de muros y enemigos
+        try { const ao = this.ao = new GTAOPass(G.scene, G.camera, innerWidth, innerHeight); ao.updateGtaoMaterial({ radius: 0.55, distanceExponent: 1.4, thickness: 1.2, scale: 1, samples: 10, distanceFallOff: 1 }); ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 }); ao.blendIntensity = 0.8; c.addPass(ao); } catch (e) { this.ao = null; G.report('sombras de contacto', e); }
         this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), gr.bloom, 0.45, 0.82); c.addPass(this.bloom);
         const gp = this.grade = new ShaderPass(GradeShader); gp.uniforms.uTint.value.set(...gr.tint); gp.uniforms.uLift.value.set(...gr.lift); gp.uniforms.uSat.value = gr.sat; gp.uniforms.uVig.value = gr.vig; c.addPass(gp); c.addPass(new OutputPass());
       }
       const sz = rd.getSize(_v), pr = rd.getPixelRatio(); if (sz.x !== this.cw || sz.y !== this.ch || pr !== this.cpr) { this.cw = sz.x; this.ch = sz.y; this.cpr = pr; this.comp.setPixelRatio(pr); this.comp.setSize(sz.x, sz.y); }
-      this.bloom.strength = (GRADE[ARENA.id] || GRADE.patio).bloom * (G.settings.calm ? 0.4 : 1);
+      this.bloom.strength = (GRADE[ARENA.id] || GRADE.patio).bloom * (G.settings.calm ? 0.4 : 1); if (this.ao) this.ao.enabled = G.settings.ao !== false && (!navigator.webdriver || /[?&]ao=1/.test(location.search));   // (en las pruebas automáticas se apaga por lentitud del navegador sin GPU)
       this.comp.render();
     } catch (e) { this.postBroken = true; G.report('brillo de cine', e); rd.render(G.scene, G.camera); }
   }

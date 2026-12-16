@@ -10,7 +10,7 @@ import { ARENA, CFG } from './config.js';
 import { WEAPONS, WBY } from './arsenal.js';
 import { fmt } from './hudutil.js';
 
-export const EXTRA_DEF = { subs: false, cb: 'no', season: 'auto', fov: 75, xhair: 'cruz', xcolor: '#ffffff', oneHand: false, gyro: false, gyroInv: false, gyroSens: 1, hz: 0, breakMin: 0, turnMin: 0, post: true, occl: true, rec: false, mColor: {}, lbUrl: '', arPhone: false };
+export const EXTRA_DEF = { subs: false, cb: 'no', season: 'auto', fov: 75, xhair: 'cruz', xcolor: '#ffffff', oneHand: false, gyro: false, gyroInv: false, gyroSens: 1, hz: 0, breakMin: 0, turnMin: 0, ao: true, post: true, occl: true, rec: false, mColor: {}, lbUrl: '', arPhone: false };
 export const TEAM = [['Martínez Trujillo Eduardo', '23200864'], ['Jiménez Oropeza Gamaliel', '23200855'], ['Chávez Tavera Avryl', '24200776']];
 
 const $ = (id) => document.getElementById(id);
@@ -397,6 +397,7 @@ export class Extras {
       a.push({ label: () => 'Mira  ' + S.xhair.toUpperCase(), onClick: () => { S.xhair = cyc(['cruz', 'punto', 'circulo', 'no'], S.xhair); sv(); } });
       a.push({ label: () => 'Color de la mira  ' + ({ '#ffffff': 'BLANCO', '#4dff88': 'VERDE', '#ffe14d': 'AMARILLO', '#ff4df0': 'ROSA', '#4dd8ff': 'AZUL' }[S.xcolor] || S.xcolor), onClick: () => { S.xcolor = cyc(['#ffffff', '#4dff88', '#ffe14d', '#ff4df0', '#4dd8ff'], S.xcolor); sv(); } });
       a.push(tog('post', 'Brillo y color de cine (solo ALTA)'));
+      a.push(tog('ao', 'Sombras de contacto (solo ALTA)'));
       a.push(tog('rec', 'Guardar los últimos 30 s (F8)', (on) => { try { g.capture.recorder(on); } catch (e) { g.report('grabación', e); } }));
     }
     if (phone) {
