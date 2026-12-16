@@ -14,9 +14,9 @@ Docente: M.T.I. Luis Alejandro Santana Valadez.
 
 ## ¿De qué trata?
 
-La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges una de **5 arenas** (Patio, Azotea, Estacionamiento, Tianguis nocturno o Patio ferroviario) y con **un arma en cada mano** debes sobrevivir a **20 oleadas**: usa el entorno (agarra y lanza pelotas, cajas y barriles explosivos, revienta autos y vidrios), esquiva, ralentiza el tiempo, suelta el **PULSO** y derrota a **4 mini jefes** y **8 jefes distintos**. Las armas nuevas se desbloquean por oleada y se mejoran en el **taller**. Al ganar puedes seguir en **modo infinito**; también hay un modo **JEFES SEGUIDOS** contra el reloj.
+La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges una de **6 arenas** (Patio, Azotea, Estacionamiento, Tianguis nocturno, Patio ferroviario o Subestación eléctrica) y con **un arma en cada mano** debes sobrevivir a **20 oleadas**: usa el entorno (agarra y lanza pelotas, cajas y barriles explosivos, revienta autos y vidrios), esquiva, ralentiza el tiempo, suelta el **PULSO** y derrota a **4 mini jefes** y **8 jefes distintos**. Las armas nuevas se desbloquean por oleada y se mejoran en el **taller**. Al ganar puedes seguir en **modo infinito**; también hay un modo **JEFES SEGUIDOS** contra el reloj.
 
-> **Versión 4.8.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 4.8](#novedades-versión-48), [Novedades 4.7](#novedades-versión-47), [Novedades 4.6](#novedades-versión-46), [Novedades 4.5](#novedades-versión-45), [Novedades 4.4](#novedades-versión-44), [Novedades 4.3](#novedades-versión-43), [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
+> **Versión 5.0.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 5.0](#novedades-versión-50), [Novedades 4.8](#novedades-versión-48), [Novedades 4.7](#novedades-versión-47), [Novedades 4.6](#novedades-versión-46), [Novedades 4.5](#novedades-versión-45), [Novedades 4.4](#novedades-versión-44), [Novedades 4.3](#novedades-versión-43), [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
 
 - **12 tipos de enemigos** que van apareciendo conforme avanzan las oleadas:
 
@@ -49,7 +49,7 @@ La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges
 - **PULSO:** un medidor que se llena con tus bajas (más con combo, críticos, élites y mini jefes) y al recibir daño. Lleno, suelta una onda que daña, **aturde** a los enemigos cercanos, borra sus proyectiles y empuja los objetos.
 - **JEFES SEGUIDOS:** los 8 jefes uno tras otro, con mejoras y taller entre peleas; el reloj solo corre durante las peleas y hay tabla de mejores tiempos.
 - **Balas que se ven volar:** cada disparo es un proyectil de plasma real (95 m/s) con cabeza brillante y estela; con el *tiempo bala* se ven avanzar despacio. En VR cada pistola proyecta una mira láser tenue. Hay ayuda de puntería que adelanta el disparo hacia donde estará el enemigo.
-- **5 arenas** (ver [Arenas](#arenas)): el **Patio** (104 m de diámetro), la **Azotea** (80 m), el **Estacionamiento** (92 m), el **Tianguis nocturno** (88 m) y el **Patio ferroviario** (96 m), cada una con seis compuertas. El radar de la muñeca y del HUD cubre 48 m.
+- **6 arenas** (ver [Arenas](#arenas)): el **Patio** (104 m de diámetro), la **Azotea** (80 m), el **Estacionamiento** (92 m), el **Tianguis nocturno** (88 m), el **Patio ferroviario** (96 m) y la **Subestación eléctrica** (92 m), cada una con seis compuertas. El radar de la muñeca y del HUD cubre 48 m.
 - **39 mejoras con rareza** (común, rara, épica y legendaria): tras cada oleada eliges **1 de 4 cartas** y tienes relanzamientos (+1 tras cada jefe). Hay mejoras de armas (perforante, explosiva, incendiaria, arco voltaico, cañón múltiple…), defensa (escudo, regeneración, vampirismo, armadura reactiva, *Segundo aliento* que te revive una vez), movimiento (esquiva eléctrica), tiempo (concentración), física (granada improvisada) y habilidades automáticas (**dron de combate**, **campo de plasma**, **rayo orbital**).
 - **Continuar donde caíste:** si mueres en la oleada N puedes **retomar desde el inicio de la oleada N** (con tus mejoras y tu puntaje de ese momento) o **empezar desde cero**.
 - **Efectos:** explosiones con onda de choque en el piso y escombros, columnas de luz cuando aparece un enemigo, rayos de los jefes y cámara lenta cuando cae un jefe.
@@ -145,9 +145,11 @@ graf-vr-patioUrbano/
 ├── main.js           arranque: renderer WebXR, barra de carga real, mundo, juego, versión y aviso de versión nueva
 ├── sw.js · manifest.webmanifest   funcionamiento sin internet (PWA) e instalación
 ├── js/               módulos del juego
-│   ├── config.js     parámetros y las 5 arenas (radio, muro, inicio y compuertas de cada una)
+│   ├── story.js · storydata.js  modo historia (escenas, voces, capítulos y guion)
+│   ├── coop.js       cooperativo local: el dron del jugador 2
+│   ├── config.js     parámetros y las 6 arenas (radio, muro, inicio y compuertas de cada una)
 │   ├── world.js      lo común a las arenas: cielo, luces, piso PBR, portales, límite invisible, choques y rayos
-│   ├── arena_patio.js · arena_azotea.js · arena_estacionamiento.js · arena_tianguis.js · arena_ferroviario.js cada arena (solo se descarga la elegida)
+│   ├── arena_patio.js · arena_azotea.js · arena_estacionamiento.js · arena_tianguis.js · arena_ferroviario.js · arena_subestacion.js cada arena (solo se descarga la elegida)
 │   ├── arenakit.js   piezas compartidas: muro, edificios, autos, barreras, bancas, lámparas, vidrios, letreros
 │   ├── destruct.js   autos con vida (humo, explosión y casco) y vidrios que se rompen
 │   ├── atmos.js      hora del día, lluvia, niebla, relámpagos y apagón (con linterna)
@@ -208,6 +210,19 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 | Visión y 2 controles de mando | Visión estéreo WebXR (`immersive-vr`, piso local), locomoción por palanca, giro suave o por pasos, un arma por mano, agarre y lanzamiento, vibración distinta por arma |
 | Portada web | Título, instrucciones e integrantes en `index.html` |
 | Estructura `assets` y peso | Ver árbol anterior (≈ 10.2 MB) |
+
+## Novedades (versión 5.0)
+
+- **Modo historia: «La noche de las máquinas»** (botón MODO HISTORIA en la portada). Seis capítulos, uno por arena, con escenas de diálogo, retratos y voces para cada personaje (Rita en la central, el robot CHISPA, Don Manuel, la ingeniera Valeria Soto y OMEGA), cámara de cine en las escenas, tarjetas de título, radio durante las peleas, objetivos por oleada, 18 chips de datos escondidos, 3 estrellas por capítulo, puntos de control al morir, tres dificultades, un archivo con los chips encontrados, la lista de personajes y un final con créditos. En VR los diálogos salen en un panel frente a ti y avanzan con el gatillo.
+- **Sexta arena: Subestación eléctrica** (ver [Arenas](#arenas)).
+- **Cada botón de jugar solo aparece en su dispositivo**: JUGAR EN PC en la computadora, JUGAR EN TELÉFONO en el teléfono y VR solo en el visor (o en una computadora con un visor conectado). En el Quest, los modos de la portada entran directo a VR.
+- **Cooperativo local**: un segundo jugador maneja un dron de combate en la misma pantalla con las flechas y ENTER (SHIFT DER. para el impulso), o con un segundo mando (START para unirse, SELECT para salir). También funciona mientras alguien juega en VR con Quest Link. Se activa en la pausa o en Opciones.
+- **Vibración distinta para cada arma** en los controles de VR y en el mando: la escopeta da dos golpes y empuja la otra mano, el rifle de precisión pega fuerte y deja un temblor, los discos zumban, etc.
+- **Menús de VR más grandes** (tamaño 100, 130 o 160 % en Opciones) y con un sonido al apuntar a cada opción.
+- **Oleadas 21 a 30 más justas**: la vida y el daño de los enemigos suben más despacio, llegan menos a la vez, los jefes de la 25 y la 30 son más llevaderos y curas más al terminar cada oleada.
+- **Sombras de contacto** (oclusión ambiental) en calidad ALTA: rincones, bajos de autos y pies de muros se ven más reales. Se pueden apagar en Opciones.
+- **Carga más rápida**: el cielo y la textura de rugosidad del piso ahora son WebP, la iluminación empieza con un HDR de 512 (en computadora se cambia por el de 1k ya jugando) y la música de combate se descarga cuando hace falta. En total se bajan unos 1.4 MB menos antes de jugar.
+- **Teléfono: acomodar botones** (Opciones › Controles › ACOMODAR BOTONES DEL TELÉFONO): arrastra cada botón a donde lo quieras, cámbiale el tamaño o hazlos más transparentes. Se guarda.
 
 ## Novedades (versión 4.8)
 
@@ -345,6 +360,7 @@ Se elige en la portada (también mientras carga), en el menú de VR o en Ajustes
 | **Estacionamiento** (46 m) | Último piso a cielo abierto: cajones numerados, 15 autos destructibles, columnas con tubos fluorescentes, rampas, torres de elevadores, casetas con pluma y la calle 14 m abajo |
 | **Tianguis nocturno** (44 m) | Plaza de adoquín con un mercado de noche: tres anillos de puestos con lonas de colores, series de foquitos y papel picado, kiosco al centro, carritos de comida, bancas y las casas de la colonia alrededor. Su piso lleva adoquín, huellas numeradas de los puestos y confeti; su cielo, un resplandor rosado de las luces del mercado; su límite, un barandal con malla y riel rosa y cian |
 | **Patio ferroviario** (48 m) | Patio de maniobras de carga (versión 4.7): cuatro vías con durmientes, vagones de caja y tanques que sirven de cubierta, una locomotora con el faro encendido, dos carros de vía que van y vienen, una grúa de pórtico con gancho que cruza el patio, tornamesa giratoria al centro, semáforos de vía, reflectores, topes y bodegas alrededor con un tanque de agua elevado. Su piso lleva balasto bajo las vías, rayas de seguridad, cruces peatonales y la tornamesa pintada; su límite es malla ciclónica con riel ámbar y verde |
+| **Subestación eléctrica** (46 m) | Patio de alta tensión (versión 5.0): transformadores gigantes, pórticos con cables, arcos eléctricos que chisporrotean y un mástil al centro. Es donde termina el modo historia. |
 
 ### Combate
 - **Armas por oleada** (pistola, espada de energía en la 2, escopeta en la 3, lanzadiscos en la 5, rifle de ráfaga en la 6, arco de energía en la 8, lanzagranadas en la 10, lanzallamas en la 12 y arma de rayos en la 14), cada una con sonido, fogonazo, retroceso y vibración propios. En VR cada mano lleva su arma.

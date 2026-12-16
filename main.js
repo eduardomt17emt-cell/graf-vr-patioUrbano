@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { CFG, ARENAS, ARENA, chooseArena } from './js/config.js';
 import { buildWorld } from './js/world.js';
 
-export const VERSION = '4.8';
+export const VERSION = '5.0';
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const canvas = $('scene');
