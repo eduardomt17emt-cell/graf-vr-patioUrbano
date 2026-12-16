@@ -63,6 +63,12 @@ export function createGame(base) {
   Object.assign(G, { head: new THREE.Vector3(0, CFG.EYE_H, CFG.START[1]), _v1: new THREE.Vector3(), time: 0, rtime: 0, timeScale: 1, state: 'menu', wave: 0, upgrades: {},
     cine: 0, godMode: params.has('god'), noLockNeeded: params.has('test') || navigator.webdriver === true, demo: false, srcE: null, fpsText: '', scrap: 0, hpMult: 1, enemyDmg: 1, scoreMultE: 1 });
 
+  /* ───── protección: un error en una parte (un sonido, un enemigo, un efecto) no congela la partida ───── */
+  const errSeen = new Map(); G.errors = 0;
+  G.report = (where, e) => {
+    G.errors++; const k = where + ':' + (e && e.message); const n = (errSeen.get(k) || 0) + 1; errSeen.set(k, n);
+    if (n === 1 || n % 600 === 0) console.warn('[Patio Urbano] se ignoró un error en ' + where + (n > 1 ? ' (×' + n + ')' : '') + ':', e);
+  };   // (va antes de crear los módulos: el visor de errores 89 se engancha aquí)
   /* ───── ajustes (se guardan en el navegador; la calidad gráfica NO: el juego siempre abre en ALTA) ───── */
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (e) { /* sin almacenamiento */ }
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);   // en Windows el ratón no tiene la aceleración del trackpad de Mac: sensibilidad base mayor
@@ -103,12 +109,6 @@ export function createGame(base) {
   G.gfx = new GfxFx(G); new Capture(G); new Extras(G);                                       // funciones de la 4.8 (ver extras.js, capture.js y gfxfx.js)
 
   const cover = document.getElementById('cover'), BLANK = G.input._blank(); BLANK.lookDX = BLANK.lookDY = 0;
-  /* ───── protección: un error en una parte (un sonido, un enemigo, un efecto) no congela la partida ───── */
-  const errSeen = new Map(); G.errors = 0;
-  G.report = (where, e) => {
-    G.errors++; const k = where + ':' + (e && e.message); const n = (errSeen.get(k) || 0) + 1; errSeen.set(k, n);
-    if (n === 1 || n % 600 === 0) console.warn('[Patio Urbano] se ignoró un error en ' + where + (n > 1 ? ' (×' + n + ')' : '') + ':', e);
-  };
   new Play2(G);                                                                              // galería, palancas, peligros, objetivos, granadas, escudo, dos manos y mira (ver play2.js)
   let pausedAt = 0, dyingT = 0, newRecord = false, startedAt = 0, playTime = 0, lastEntry = null, endCache = null;
 
@@ -676,7 +676,7 @@ export function createGame(base) {
     }
     try { G.atmos.update(rdt, G.rtime); } catch (e) { G.report('clima', e); }
     try { G.fx.update(gdt, G.time); } catch (e) { G.report('efectos', e); }
-    if (!vr) { const k = G.fx.shakeAmt; camera.rotation.z = (Math.random() - 0.5) * k * 0.06; camera.position.x += (Math.random() - 0.5) * k * 0.05; camera.position.y += (Math.random() - 0.5) * k * 0.05; }
+    if (!vr && live) { const k = G.fx.shakeAmt; camera.rotation.z = (Math.random() - 0.5) * k * 0.06; camera.position.x += (Math.random() - 0.5) * k * 0.05; camera.position.y += (Math.random() - 0.5) * k * 0.05; }
     if (G.state === 'dying') { dyingT -= rdt; if (dyingT <= 0) { G.timeScale = 1; G.state = 'over'; playTime = G.rtime - startedAt; G.ui.showMenu(endMenu(false)); } }
     try { G.world.update(G.rtime, rdt, G.head, G.head); } catch (e) { G.report('escenario', e); }
     try { G.mrMode.update(rdt); } catch (e) { G.report('realidad mixta', e); }

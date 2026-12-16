@@ -3,7 +3,7 @@
 //   86 GRABACIÓN: guarda los últimos 30 segundos con F8 (dos grabadoras escalonadas de 60 s; se toma la que lleva más de 30 s)
 //   85 TARJETA DE RESULTADO: imagen de 1080×1350 con tu puntaje, para compartir o descargar
 import * as THREE from 'three';
-import { ARENA } from './config.js';
+import { ARENA, CFG } from './config.js';
 import { fmt } from './hudutil.js';
 import { TEAM } from './extras.js';
 
@@ -16,6 +16,8 @@ export class Capture {
     this.G = G; G.capture = this; this.photo = null; this.recs = [];
     addEventListener('keydown', (e) => this.key(e, true)); addEventListener('keyup', (e) => this.key(e, false));
     if (G.settings.rec && !G.isPhone) setTimeout(() => this.recorder(true), 1500);
+    G.renderer.xr.addEventListener('sessionstart', () => { if (this.recs.length) this.recorder(false); });             // en el visor la pantalla de la página no se dibuja: no se graba nada (y se ahorra trabajo)
+    G.renderer.xr.addEventListener('sessionend', () => { if (G.settings.rec && !G.isPhone) setTimeout(() => this.recorder(true), 500); });
   }
 
   /* ════════ 83 · modo foto ════════ */
@@ -42,7 +44,7 @@ export class Capture {
     const f = new THREE.Vector3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)), r = new THREE.Vector3(-f.z, 0, f.x);
     if (k.has('KeyW')) rig.position.addScaledVector(f, sp); if (k.has('KeyS')) rig.position.addScaledVector(f, -sp); if (k.has('KeyD')) rig.position.addScaledVector(r, sp); if (k.has('KeyA')) rig.position.addScaledVector(r, -sp);
     if (k.has('KeyE')) P.y = Math.min(30, P.y + sp); if (k.has('KeyQ')) P.y = Math.max(0.2, P.y - sp);
-    const lim = G.cfgR || 60, d = Math.hypot(rig.position.x, rig.position.z); if (d > lim) rig.position.multiplyScalar(lim / d);
+    const lim = CFG.ARENA_R + 6, d = Math.hypot(rig.position.x, rig.position.z); if (d > lim) rig.position.multiplyScalar(lim / d);
     camera.position.set(0, P.y, 0); camera.rotation.set(P.pitch, P.yaw, 0, 'YXZ'); rig.updateMatrixWorld(true);
   }
   savePhoto() {

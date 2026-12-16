@@ -65,6 +65,7 @@ export class Extras {
     this.playT = 0; this.turnT = 0; this.turnWarn = 0; this.breakAcc = 0; this.runId = 0; this.recordedRun = -1; this.perfTest = null; this.seenErr = false; this.audioDone = false;
     this.buildDom(); this.errorLog(); this.subtitles(); this.mastery(); this.story(); this.party(); this.breaks(); this.sound(); this.colorblind(); this.vrHooks();
     G.extras = this;
+    if (S.gyro) { const go = () => this.gyroOn(true); if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) addEventListener('pointerdown', go, { once: true }); else go(); }   // 92: el giroscopio guardado como SÍ vuelve a funcionar al abrir el juego (en iPhone, al primer toque)
   }
 
   /* ════════ DOM: subtítulos, reloj de turno, créditos ════════ */
@@ -85,7 +86,7 @@ export class Extras {
     log.add = (where, msg) => {
       const t = new Date(), e = { t: t.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), d: t.toLocaleDateString('es-MX'), w: String(where).slice(0, 40), m: String(msg || '').slice(0, 220), v: g.VERSION || '' };
       const last = log.list[0]; if (last && last.w === e.w && last.m === e.m) { last.n = (last.n || 1) + 1; last.t = e.t; } else log.list.unshift(e);
-      log.list = log.list.slice(0, 60); store.set('pu_errlog', log.list);
+      log.list = log.list.slice(0, 60); if (!log._st) log._st = setTimeout(() => { log._st = 0; store.set('pu_errlog', log.list); }, 1500);   // se guarda a lo más cada 1.5 s (un error que se repite cada cuadro no traba el juego)
       if (!G.seenErr) { G.seenErr = true; try { g.ui.hint('Se registró un error (el juego sigue). Míralo en Ajustes › Más opciones › Errores.', 4); } catch (er) { /* sin interfaz todavía */ } }
     };
     log.clear = () => { log.list = []; store.set('pu_errlog', []); };
@@ -130,7 +131,7 @@ export class Extras {
     const g = this.G, P = g.progress, on = P.onKill.bind(P); this.mk = store.get('pu_mastery', {});
     P.onKill = (e, info, wid) => {
       on(e, info, wid); if (!P.on || !wid || !WBY[wid]) return;
-      const before = this.level(wid); this.mk[wid] = (this.mk[wid] || 0) + 1; store.set('pu_mastery', this.mk);
+      const before = this.level(wid); this.mk[wid] = (this.mk[wid] || 0) + 1; if (!this._mkT) this._mkT = setTimeout(() => { this._mkT = 0; store.set('pu_mastery', this.mk); }, 2000);   // se guarda cada 2 s, no en cada baja
       const after = this.level(wid); if (after > before) { g.ui.toast('MAESTRÍA · ' + WBY[wid].name + ' NIVEL ' + after, 2.2, 'Nuevo color: ' + MCOLORS[after].name + ' (Ajustes › Más opciones › Maestría)'); g.audio.play('pickup'); }
     };
     const W = g.weapons, ap = W.applySkin.bind(W); W.applySkin = () => { ap(); this.applyMastery(); }; this.applyMastery();
@@ -264,7 +265,7 @@ export class Extras {
     const g = this.G, S = g.settings, playing = g.state === 'playing', vr = g.renderer.xr.isPresenting;
     if (!this.audioDone && g.audio.ok) this.arenaReverb();
     // 82: campo de visión en PC (el visor usa el de las lentes)
-    if (!vr && g.state !== 'menu') { const want = g.zoomFov || S.fov || 75; if (Math.abs(g.camera.fov - want) > 0.05) { g.camera.fov = g.zoomFov ? want : g.camera.fov + (want - g.camera.fov) * Math.min(1, rdt * 14); g.camera.updateProjectionMatrix(); } }
+    if (!vr && g.state !== 'menu' && g.state !== 'photo') { const want = g.zoomFov || S.fov || 75; if (Math.abs(g.camera.fov - want) > 0.05) { g.camera.fov = g.zoomFov ? want : g.camera.fov + (want - g.camera.fov) * Math.min(1, rdt * 14); g.camera.updateProjectionMatrix(); } }
     else if (!vr && g.state === 'menu' && g.camera.fov !== 75) { g.camera.fov = 75; g.camera.updateProjectionMatrix(); }
     // 100: descanso y turno
     if (playing && !this.perfTest) {

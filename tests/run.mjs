@@ -112,6 +112,49 @@ for (const arena of ARENAS) {
       // modo foto y tarjeta de resultado
       const ph = await page.evaluate(() => { const G = window.__game; G.toMenu(); return { cap: !!G.capture, gfx: !!G.gfx, errors: G.errors }; });
       ok('modo foto, tarjeta y efectos presentes', ph.cap && ph.gfx && ph.errors === 0, JSON.stringify(ph));
+      // revisión a fondo: cada arma dispara 3 s
+      await page.evaluate(() => { const G = window.__game; G.startDemo({ wave: 8 }); G.weapons.unlockUpTo(99); G.input.mouse.left = true; });
+      const wbad = [];
+      for (const wid of await page.evaluate(() => [...window.__game.weapons.unlocked])) {
+        await page.evaluate((id) => { const G = window.__game, W = G.weapons; if (W.ammo[id] !== undefined) W.ammo[id] = 999; W.select(1, id); }, wid);
+        const e0 = await errCount(page); r = await step(page, 90); if (r.errors !== e0) wbad.push(wid);
+      }
+      ok('todas las armas disparan sin errores', !wbad.length && r.errors === 0, JSON.stringify({ wbad, r }));
+      // revisión a fondo: se presiona cada opción de cada menú (hasta 3 niveles), sin las que borran datos o salen
+      const fz = await page.evaluate(() => {
+        const G = window.__game, U = G.ui, bad = [], seen = new Set(); let n = 0;
+        window.prompt = () => null; window.confirm = () => false; window.alert = () => {};
+        const SKIP = /BORRAR|ELIMINAR|RECARGA|EN LÍNEA|SALIR|COPIAR|COMPARTIR|PANTALLA|IMPORT|EXPORT|DESCARG|GRABA|NOMBRE|AGREGAR JUGADOR|RESTABLEC|REINICIAR|CÓDIGO DE|REALIDAD AUMENT|GIROSC/i;
+        const txt = (l) => { try { return String(typeof l === 'function' ? l() : l); } catch (e) { bad.push('etiqueta: ' + e.message); return '?'; } };
+        const reset = (root) => { if (G.state !== 'menu') G.toMenu(); for (let i = 0; i < 3; i++) G.tick(1 / 30); U.showMenu(G.menus[root]()); };
+        const walk = (root, path) => { reset(root); for (const i of path) { const it = U.menu.items[i]; it.onClick ? it.onClick() : it.inc && it.inc(); } return U.menu; };
+        const explore = (root, path, depth) => {
+          let def; try { def = walk(root, path); } catch (e) { bad.push(root + path.join('.') + ': ' + e.message); return; }
+          const items = (def && def.items) || [];
+          for (let i = 0; i < items.length && n < 500; i++) {
+            const lb = txt(items[i].label); if (SKIP.test(lb) || items[i].onInput) continue;
+            try {
+              const d = walk(root, path), it = d.items[i]; n++;
+              if (it.inc) { it.inc(); U.refresh(); it.dec(); U.refresh(); continue; }
+              it.onClick && it.onClick(); U.refresh && U.refresh(); G.render();
+              for (let k = 0; k < 30; k++) G.tick(1 / 30);
+              const nd = U.menu; const key = nd && nd.title ? txt(nd.title) : '';
+              if (nd && nd !== d && depth < 3 && G.state === 'menu' && key && key !== 'ARENA' && !seen.has(key)) { seen.add(key); explore(root, [...path, i], depth + 1); }
+            } catch (e) { bad.push(root + ' › ' + lb + ': ' + e.message); }
+          }
+        };
+        for (const root of ['titleMenu', 'settingsMenu', 'looksMenu', 'modsMenu', 'demoMenu']) { seen.add(root); explore(root, [], 1); }
+        G.toMenu(); return { n, bad: bad.slice(0, 8), errors: G.errors };
+      });
+      ok('cada opción de los menús funciona sin errores (' + fz.n + ' probadas)', !fz.bad.length && fz.errors === 0 && fz.n > 40, JSON.stringify(fz));
+      // revisión a fondo: modo foto entra, se mueve y sale; continuar desde punto de control; memoria estable
+      const ph2 = await page.evaluate(() => { const G = window.__game; G.startDemo({ wave: 3 }); for (let i = 0; i < 30; i++) G.tick(1 / 30); G.pause && G.pause(); const ok1 = (G.capture.startPhoto(), G.state); for (let i = 0; i < 30; i++) { G.tick(1 / 30); G.render(); } G.capture.endPhoto && G.capture.endPhoto(); return { inPhoto: ok1, after: G.state, errors: G.errors }; });
+      ok('modo foto entra y sale sin errores', ph2.inPhoto === 'photo' && ph2.errors === 0, JSON.stringify(ph2));
+      const mem = [];
+      for (let k = 0; k < 3; k++) { await page.evaluate(() => { const G = window.__game; G.startDemo({ wave: 10 }); G.input.mouse.left = true; }); await step(page, 300); mem.push(await page.evaluate(() => { const m = window.__game.renderer.info.memory; return m.geometries + m.textures; })); }
+      ok('la memoria de gráficos no crece entre partidas', mem[2] <= mem[0] * 1.25 + 30, JSON.stringify(mem));
+      const perf = await page.evaluate(() => { const G = window.__game; G.startDemo({ wave: 25, endless: true }); for (let i = 0; i < 60; i++) G.tick(1 / 30); const t = performance.now(); for (let i = 0; i < 120; i++) G.tick(1 / 30); return Math.round((performance.now() - t) / 120 * 100) / 100; });
+      console.log('  rendimiento: ' + perf + ' ms por cuadro de lógica en oleada 25');
     }
     ok(arena + ': consola sin errores', !errs.length, errs.slice(0, 4).join(' || '));
     if (arena !== 'patio') await shot(page, 'escritorio_' + arena);
