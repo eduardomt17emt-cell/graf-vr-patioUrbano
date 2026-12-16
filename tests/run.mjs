@@ -105,7 +105,7 @@ for (const arena of ARENAS) {
       await page.evaluate(() => window.__game.startDemo({ wave: 30, endless: true }));
       r = await step(page, 900); ok('infinito oleada 30 (2 jefes) sin errores', r.errors === 0, JSON.stringify(r));
       // 113 · cooperativo local: el jugador 2 maneja el dron con las flechas y ENTER
-      await page.evaluate(() => { const G = window.__game; G.startDemo({ wave: 3 }); G.coop.set(true); G.input.keys.add('ArrowUp'); G.input.keys.add('Enter'); G.input.keys.delete('KeyW'); G.input.mouse.left = false; window.__p0 = { x: G.coop.group.position.x, z: G.coop.group.position.z, hx: G.head.x, hz: G.head.z }; });
+      await page.evaluate(() => { const G = window.__game; G.startDemo({ wave: 3 }); G.coop.set(true); G.input.keys.delete('KeyW'); G.input.mouse.left = false; for (let i = 0; i < 30; i++) G.tick(1 / 60); G.input.keys.add('ArrowUp'); G.input.keys.add('Enter'); G.input.keys.delete('KeyW'); G.input.mouse.left = false; window.__p0 = { x: G.coop.group.position.x, z: G.coop.group.position.z, hx: G.head.x, hz: G.head.z }; });
       r = await step(page, 300);
       const co = await page.evaluate(() => { const G = window.__game, C = G.coop, p = C.group.position, a = window.__p0; const moved = Math.hypot(p.x - a.x, p.z - a.z), p1 = Math.hypot(G.head.x - a.hx, G.head.z - a.hz);
         C.hurt(999, true); const down = C.down > 0; for (let i = 0; i < 420; i++) G.tick(1 / 60); const back = C.down <= 0 && C.hp > 0;

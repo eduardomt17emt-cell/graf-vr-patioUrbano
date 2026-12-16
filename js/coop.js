@@ -58,7 +58,7 @@ export class Coop {
     else { this.group.visible = false; this.el.hidden = true; this.padIdx = -1; if (!quiet) G.ui.toast('JUGADOR 2 SALIÓ', 1.2); }
     G.settings.coop = on; if (G.saveSettings) G.saveSettings();
   }
-  reset() { this.stats = { hits: 0, shots: 0, downs: 0 }; this.hp = HPMAX; this.down = 0; if (this.on) this.spawn(); }
+  reset() { this.stats = { hits: 0, shots: 0, downs: 0 }; this.hp = HPMAX; this.down = 0; this.needSpawn = true; }   // aparece en el primer cuadro de la partida (ya con el jugador 1 en su lugar)
   spawn() {
     const G = this.G, H = G.head; G.camera.getWorldDirection(_d); _d.y = 0; if (_d.lengthSq() < 1e-4) _d.set(0, 0, -1); _d.normalize();
     this.group.position.set(H.x + _d.x * 1.6 - _d.z * 1.2, 1.7, H.z + _d.z * 1.6 + _d.x * 1.2); if (G.world.resolve) G.world.resolve(this.group.position, 0.45);
@@ -126,6 +126,7 @@ export class Coop {
     this.watchJoin(); if (!this.on || !this.group) return;
     const live = G.state === 'playing' || G.state === 'dying', g = this.group, p = g.position; this.el.hidden = G.renderer.xr.isPresenting || !(live || G.state === 'paused' || G.state === 'upgrade');
     g.visible = live || G.state === 'paused' || G.state === 'upgrade'; if (!live) return;
+    if (this.needSpawn) { this.needSpawn = false; this.spawn(); }
     this.t = (this.t || 0) + rdt; for (const r of this.rotors) r.rotation.y += rdt * 40;
     this.ring.rotation.z += rdt * 2; this.ring.scale.setScalar(1 + 0.06 * Math.sin(this.t * 6));
     if ((this.lblT = (this.lblT || 0) - rdt) <= 0) { this.lblT = 0.25; this.drawLabel(); }
