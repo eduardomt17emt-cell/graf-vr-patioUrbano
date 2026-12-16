@@ -205,7 +205,7 @@ export class Extras {
   /* ════════ 77 / 78 · eco por arena y sonidos tapados ════════ */
   sound() {
     const g = this.G, A = g.audio, out = A._out.bind(A), v = new THREE.Vector3(), hit = {};
-    const REV = { patio: [1.9, 2.6, 0.55], azotea: [0.9, 3.4, 0.25], estacionamiento: [3.4, 1.8, 0.9], tianguis: [1.3, 3.0, 0.4], ferroviario: [2.6, 2.0, 0.7] };
+    const REV = { patio: [1.9, 2.6, 0.55], azotea: [0.9, 3.4, 0.25], estacionamiento: [3.4, 1.8, 0.9], tianguis: [1.3, 3.0, 0.4], ferroviario: [2.6, 2.0, 0.7], subestacion: [2.2, 2.4, 0.6] };
     this.rev = REV[ARENA.id] || REV.patio;
     A._out = (opt) => {
       const d = out(opt); if (d === A.sfx || !A.ctx) return d;

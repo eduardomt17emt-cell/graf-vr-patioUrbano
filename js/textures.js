@@ -629,6 +629,32 @@ export function makeYardDecal(size, px, AR, { gates = [], tracks = [], turn = [0
   return tex(c, { wrap: false, aniso: 16 });
 }
 
+/* ───────────────────────── Subestación eléctrica: grava, malla de tierra de cobre, losas, rayas de peligro ───────────────────────── */
+export function makeSubstationDecal(size, px, AR, { gates = [], pads = [], mast = [0, -6], gantries = [] } = {}) {
+  const [c, x] = mk(px, px), S = px / size, r = seeded(73), K = (AR / 21) ** 2, F = floorKit(x, S, px, r, AR, K), { X, Z } = F;
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  // grava: millones no, miles de piedritas claras y oscuras
+  for (let i = 0; i < Math.round(26000 * K); i++) { const gx = r.range(-AR, AR), gz = r.range(-AR, AR); if (Math.hypot(gx, gz) > AR - 0.5) continue; x.fillStyle = r() < 0.55 ? `rgba(175,170,160,${r.range(0.18, 0.45)})` : `rgba(10,10,12,${r.range(0.2, 0.45)})`; x.fillRect(X(gx), Z(gz), r.range(0.04, 0.11) * S, r.range(0.04, 0.1) * S); }
+  F.stains(70, [8, 10, 14]);
+  // malla de tierra: cuadrícula de cable de cobre que asoma entre la grava
+  x.strokeStyle = 'rgba(196,110,52,0.45)'; x.lineWidth = 0.07 * S;
+  for (let k = -AR; k <= AR; k += 6) { const L = Math.sqrt(Math.max(0, (AR - 1) ** 2 - k * k)); x.beginPath(); x.moveTo(X(k), Z(-L)); x.lineTo(X(k), Z(L)); x.stroke(); x.beginPath(); x.moveTo(X(-L), Z(k)); x.lineTo(X(L), Z(k)); x.stroke(); }
+  x.fillStyle = 'rgba(220,140,70,0.6)'; for (let i = -AR; i <= AR; i += 6) for (let j = -AR; j <= AR; j += 6) if (Math.hypot(i, j) < AR - 1) { x.beginPath(); x.arc(X(i), Z(j), 0.12 * S, 0, TAU); x.fill(); }
+  // losas bajo los transformadores con rayas de peligro alrededor
+  for (const [px0, pz0, rot] of pads) { x.save(); x.translate(X(px0), Z(pz0)); x.rotate(-rot); x.fillStyle = 'rgba(90,94,100,0.55)'; x.fillRect(-4.6 * S, -3.2 * S, 9.2 * S, 6.4 * S); x.restore(); F.hazard(px0, pz0, 10.4, 0.5, -rot); }
+  for (const [gx, gz, rot] of gantries) { x.save(); x.translate(X(gx), Z(gz)); x.rotate(-rot); x.strokeStyle = 'rgba(232,184,30,0.55)'; x.lineWidth = 0.14 * S; x.setLineDash([0.8 * S, 0.6 * S]); x.strokeRect(-8.6 * S, -2.6 * S, 17.2 * S, 5.2 * S); x.setLineDash([]); x.restore(); }
+  // base del mástil: círculo de concreto con el logo del rayo
+  const [mx, mz] = mast;
+  x.fillStyle = 'rgba(100,104,110,0.6)'; x.beginPath(); x.arc(X(mx), Z(mz), 3.4 * S, 0, TAU); x.fill();
+  x.strokeStyle = 'rgba(232,184,30,0.8)'; x.lineWidth = 0.22 * S; x.beginPath(); x.arc(X(mx), Z(mz), 3.6 * S, 0, TAU); x.stroke();
+  x.fillStyle = 'rgba(255,214,60,0.75)'; x.save(); x.translate(X(mx + 0), Z(mz + 2.6)); x.beginPath(); x.moveTo(0.2 * S, -0.7 * S); x.lineTo(-0.35 * S, 0.1 * S); x.lineTo(0.05 * S, 0.1 * S); x.lineTo(-0.2 * S, 0.75 * S); x.lineTo(0.38 * S, -0.12 * S); x.lineTo(-0.02 * S, -0.12 * S); x.closePath(); x.fill(); x.restore();
+  F.text('SUBESTACIÓN NORTE · 230 kV', 0, 11.2, 0.9, 'rgba(255,230,150,0.55)');
+  F.text('PELIGRO · ALTA TENSIÓN · NO SE ACERQUE A LOS EQUIPOS', 0, 12.3, 0.34, 'rgba(255,190,90,0.65)', 0, 700);
+  F.gateLanes(gates); F.edge();
+  F.wear(7000);
+  return tex(c, { wrap: false, aniso: 16 });
+}
+
 /* ───────────────────────── Ciudad de noche vista desde arriba (calles con luces) ───────────────────────── */
 export function makeCityGround(px = 1024) {
   const [c, x] = mk(px, px), r = seeded(808), B = px / 8;

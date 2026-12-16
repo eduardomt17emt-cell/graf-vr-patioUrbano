@@ -8,9 +8,10 @@ export const VERSION = '4.8';
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const canvas = $('scene');
-const isQuest = /OculusBrowser|Quest/i.test(navigator.userAgent);
+const forced = (params.get('device') || '').toLowerCase();   // para probar: ?device=pc | phone | quest
+const isQuest = forced ? forced === 'quest' : /OculusBrowser|Quest|Pico|Wolvic/i.test(navigator.userAgent);
 // teléfono o tableta (pantalla táctil, sin ser el visor): se destaca el botón JUGAR EN TELÉFONO y se carga más ligero
-const isPhone = !isQuest && (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)) || (matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches));
+const isPhone = forced ? forced === 'phone' : !isQuest && (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)) || (matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches));
 if (isPhone) document.body.classList.add('isphone');
 // calidad: SIEMPRE arranca en ALTA; el jugador puede cambiarla desde Ajustes › Gráficos (se aplica al instante) o con ?q=baja
 const lowStart = /^baj|^low/i.test(params.get('q') || '');
@@ -74,23 +75,32 @@ try {
 
   /* portada: botones */
   G.isPhone = isPhone;
+  // cada botón de jugar solo aparece en su dispositivo: PC en computadora, TELÉFONO en teléfono o tableta, VR en el visor
+  // (en una computadora, VR solo aparece si hay un visor conectado de verdad, por ejemplo un Quest con Link)
+  G.device = isQuest ? 'quest' : isPhone ? 'phone' : 'pc';
+  document.body.classList.add('dev-' + G.device);
   $('btnPC').disabled = false; $('btnPC').onclick = () => G.startPC(); G.coverButtons();
-  const ph = $('btnPhone'); if (ph) { ph.disabled = false; ph.onclick = () => G.startPhone(); }
-  const note = $('vrNote'), vrb = $('btnVR');
+  $('btnPC').hidden = G.device !== 'pc';
+  const ph = $('btnPhone'); if (ph) { ph.disabled = false; ph.onclick = () => G.startPhone(); ph.hidden = G.device !== 'phone'; }
+  const note = $('vrNote'), vrb = $('btnVR'), vrHint = $('vrHint');
   vrb.onclick = () => G.startVR();
+  vrb.hidden = true;
+  const showVRHint = (t) => { if (vrHint && G.device === 'pc') { vrHint.textContent = t; vrHint.hidden = false; } };
   if (navigator.xr && navigator.xr.isSessionSupported) {
     navigator.xr.isSessionSupported('immersive-vr').then((ok) => {
-      if (ok) { vrb.disabled = false; note.textContent = 'Meta Quest 3 · WebXR'; }
-      else note.textContent = 'Ábrelo en el navegador del Meta Quest 3';
-    }).catch(() => { note.textContent = 'WebXR no disponible aquí'; });
+      // en el teléfono nunca (Android dice que sí por los visores de cartón, pero el juego no está hecho para eso)
+      if (ok && G.device !== 'phone') { vrb.disabled = false; vrb.hidden = false; note.textContent = isQuest ? 'Meta Quest 3 · WebXR' : 'visor conectado · WebXR'; if (vrHint) vrHint.hidden = true; }
+      else if (isQuest) { vrb.hidden = false; note.textContent = 'Activa WebXR en el navegador del visor'; }
+      else showVRHint('¿Tienes un Meta Quest 3? Abre esta misma página en el navegador del visor para jugar en VR.');
+    }).catch(() => { if (isQuest) { vrb.hidden = false; note.textContent = 'WebXR no disponible aquí'; } else showVRHint('¿Tienes un Meta Quest 3? Abre esta misma página en el navegador del visor para jugar en VR.'); });
     // realidad mixta (passthrough): solo aparece si el visor la soporta, como el Quest 3
     const mrb = $('btnMR');
-    if (mrb) { mrb.onclick = () => G.startMR(); navigator.xr.isSessionSupported('immersive-ar').then((ok) => { if (ok && !isPhone) mrb.hidden = false; }).catch(() => {}); }
+    if (mrb) { mrb.onclick = () => G.startMR(); navigator.xr.isSessionSupported('immersive-ar').then((ok) => { if (ok && G.device !== 'phone') mrb.hidden = false; }).catch(() => {}); }
     // 93 · realidad aumentada en teléfonos Android: solo si la activas en MÁS OPCIONES (es de prueba)
     const arb = $('btnAR'); let arOK = false;
     G.refreshAR = () => { if (arb) arb.hidden = !(arOK && isPhone && G.settings.arPhone); };
     if (arb) { arb.onclick = () => G.startAR(); navigator.xr.isSessionSupported('immersive-ar').then((ok) => { arOK = !!ok; G.refreshAR(); }).catch(() => {}); }
-  } else note.textContent = 'WebXR no disponible en este navegador';
+  } else { if (isQuest) { vrb.hidden = false; note.textContent = 'WebXR no disponible en este navegador'; } else showVRHint('¿Tienes un Meta Quest 3? Abre esta misma página en el navegador del visor para jugar en VR.'); }
 
   progress(1, 'Listo'); msg.textContent = 'Listo · ' + (times.compilado / 1000).toFixed(1) + ' s'; document.querySelector('.ld-bar').classList.add('done');
   const vv = $('ver'); if (vv) vv.textContent = 'Versión ' + VERSION;

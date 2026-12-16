@@ -530,7 +530,9 @@ export function createGame(base) {
     if ($('btnAch')) $('btnAch').onclick = () => openFromCover(wrap(achievementsMenu()));
     if ($('btnTop')) $('btnTop').onclick = () => openFromCover(wrap(topMenu()));
     if ($('btnSet')) $('btnSet').onclick = () => openFromCover(wrap(settingsMenu()));
-    const start = (o) => (G.isPhone ? G.startPhone(o) : G.startPC(o));             // en un teléfono, el tutorial y los jefes seguidos arrancan en modo teléfono
+    // cada modo arranca en el dispositivo en el que estás: en el visor entra a VR y empieza ahí mismo
+    const start = (o) => (G.device === 'quest' && navigator.xr ? (G.vrPending = o || {}, G.startVR()) : G.isPhone ? G.startPhone(o) : G.startPC(o));
+    G.coverStart = start;             // en un teléfono, el tutorial y los jefes seguidos arrancan en modo teléfono
     if ($('btnTut')) $('btnTut').onclick = () => { if (!$('btnPC').disabled) start({ tutorial: true }); };
     if ($('btnRush')) $('btnRush').onclick = () => { if (!$('btnPC').disabled) start({ rush: true }); };
     if ($('btnLooks')) $('btnLooks').onclick = () => openFromCover(wrap(looksMenu()));
@@ -540,7 +542,7 @@ export function createGame(base) {
     if ($('btnCode')) $('btnCode').onclick = () => openFromCover(wrap(codeMenu(playCode)));
     if ($('btnLegacy')) $('btnLegacy').onclick = () => openFromCover(wrap(legacyMenu()));
     if ($('btnParty')) $('btnParty').onclick = () => openFromCover(wrap(G.extras.partyMenu()));
-    if ($('btnGallery')) $('btnGallery').onclick = () => { if (!$('btnPC').disabled) G.play2.startGallery(); };
+    if ($('btnGallery')) $('btnGallery').onclick = () => { if ($('btnPC').disabled) return; if (G.device === 'quest' && navigator.xr) { G.vrPending = { gallery: true }; G.startVR(); } else { if (G.isPhone) setTouch(true); G.play2.startGallery(); } };
     if ($('btnMore')) $('btnMore').onclick = () => openFromCover(wrap(G.extras.settingsMenu()));
     let pend = null; try { pend = localStorage.getItem(PENDING); localStorage.removeItem(PENDING); } catch (e) { /* sin almacenamiento */ }      // venías de elegir un reto de otra arena
     if (pend) { const st = codeStore(); st.typed = pend; codeSave(st); setTimeout(() => { if (G.state === 'menu' && !renderer.xr.isPresenting) openFromCover(wrap(codeMenu(playCode))); }, 300); }
@@ -596,7 +598,11 @@ export function createGame(base) {
       G.ui.toast('REALIDAD AUMENTADA', 2.6, 'Apunta moviendo el teléfono · camina para esquivar'); return;
     }
     const cur = G.ui.menu; cover.classList.add('gone'); document.body.classList.remove('covermenu'); G.weapons.mount(true); document.body.classList.add('invr');
-    if (G.state === 'menu') { G.ui.hideMenu(); G.player.reset(); G.ui.showMenu(titleMenu()); }           // (antes también reiniciaba la vida y las mejoras si entrabas a VR con una partida en pausa)
+    if (G.state === 'menu') {
+      G.ui.hideMenu(); G.player.reset();
+      const pend = G.vrPending; G.vrPending = null;
+      if (pend && pend.gallery) G.play2.startGallery(); else if (pend) G.newGame(pend); else G.ui.showMenu(titleMenu());
+    }           // (antes también reiniciaba la vida y las mejoras si entrabas a VR con una partida en pausa)
     else if (G.state === 'paused') G.ui.showMenu(pauseMenu()); else if (cur) G.ui.showMenu(cur);
   });
   renderer.xr.addEventListener('sessionend', () => {

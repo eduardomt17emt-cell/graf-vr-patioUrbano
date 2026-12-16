@@ -50,6 +50,8 @@ export const ARENAS = [
     gates: [[0, 41.6], [-60, 41.6], [60, 41.6], [-120, 41.6], [120, 41.6], [180, 41.6]] },
   { id: 'ferroviario', name: 'PATIO FERROVIARIO', short: 'VÍAS', desc: 'Patio de maniobras de carga: vías con vagones, locomotora, carros que se mueven y una grúa de pórtico.', R: 48, WALL_R: 49.4, START: [0, 6],
     gates: [[0, 45.6], [-60, 45.6], [60, 45.6], [-120, 45.6], [120, 45.6], [180, 45.6]] },
+  { id: 'subestacion', name: 'SUBESTACIÓN ELÉCTRICA', short: 'SUBEST.', desc: 'Patio de alta tensión: transformadores gigantes, pórticos con cables, arcos eléctricos y un mástil al centro.', R: 46, WALL_R: 47.4, START: [0, 6],
+    gates: [[0, 43.6], [-60, 43.6], [60, 43.6], [-120, 43.6], [120, 43.6], [180, 43.6]] },
 ];
 export const ARENA_KEY = 'patioUrbanoVR_arena';
 function pickArena() {

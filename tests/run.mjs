@@ -55,13 +55,17 @@ const errCount = (page) => page.evaluate(() => window.__game.errors || 0);
 const shot = (page, name) => page.screenshot({ path: path.join(OUT, name + '.png') }).catch(() => {});
 
 /* ════════ 1) ESCRITORIO ════════ */
-const ARENAS = ['patio', 'azotea', 'estacionamiento', 'tianguis', 'ferroviario'];
+const ARENAS = ['patio', 'azotea', 'estacionamiento', 'tianguis', 'ferroviario', 'subestacion'];
 for (const arena of ARENAS) {
   console.log('\nESCRITORIO · ' + arena);
   const { ctx, page, errs } = await open({ viewport: { width: 1280, height: 720 } }, 'arena=' + arena, 'Escritorio ' + arena);
   try {
     const q = await page.evaluate(() => { const S = window.__game.settings; return { q: S.quality, auto: S.autoGfx, sh: S.shadows }; });
     ok(arena + ': empieza en calidad ALTA y sin ajuste automático', q.q === 'alta' && q.auto === false && q.sh === 'alta', JSON.stringify(q));
+    if (arena === 'patio') {
+      const b = await page.evaluate(() => { const vis = (id) => { const b = document.getElementById(id); return !!b && !b.hidden && b.offsetParent !== null; }; return { pc: vis('btnPC'), phone: vis('btnPhone'), vr: vis('btnVR'), dev: window.__game.device }; });
+      ok('computadora: solo aparece JUGAR EN PC (sin teléfono)', b.dev === 'pc' && b.pc && !b.phone, JSON.stringify(b));
+    }
     await page.evaluate(() => { const G = window.__game; G.godMode = true; G.startPC(); G.input.keys.add('KeyW'); G.input.mouse.left = true; });
     let r = await step(page, 900);
     ok(arena + ': oleadas 1 y 2 sin errores', r.errors === 0 && r.state !== 'menu', JSON.stringify(r));
@@ -168,6 +172,8 @@ for (const dev of ['Pixel 7 landscape', 'iPhone 13 landscape']) {
   const d = devices[dev] || devices['Pixel 5 landscape'];
   const { ctx, page, errs } = await open({ ...d }, '', 'Teléfono ' + dev);
   try {
+    const cb = await page.evaluate(() => { const vis = (id) => { const b = document.getElementById(id); return !!b && !b.hidden && b.offsetParent !== null; }; return { pc: vis('btnPC'), phone: vis('btnPhone'), vr: vis('btnVR'), dev: window.__game.device }; });
+    ok(dev + ': solo aparece JUGAR EN TELÉFONO (sin PC ni VR)', cb.dev === 'phone' && cb.phone && !cb.pc && !cb.vr, JSON.stringify(cb));
     await page.evaluate(() => { const G = window.__game; G.godMode = true; return G.startPhone(); });
     await page.evaluate(() => { const G = window.__game, Wp = G.weapons; for (const id of ['sword', 'shotgun', 'disc', 'rifle', 'bow', 'launcher', 'flamer', 'ray']) try { Wp.unlock ? Wp.unlock(id) : Wp.unlocked.add(id); } catch (e) { Wp.unlocked.add(id); } });
     await step(page, 120);

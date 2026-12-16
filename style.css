@@ -248,7 +248,9 @@ body.covermenu #menu { z-index: 50; }
 
 /* ───── Modo teléfono ───── */
 .btn.mr { background: linear-gradient(135deg, #ffd0f4, #b04cff); box-shadow: 0 8px 30px rgba(170, 70, 255, .35), inset 0 1px 0 rgba(255, 255, 255, .55); }
-.btn[hidden] { display: none; }
+.btn[hidden] { display: none !important; }
+.vrhint { margin: 8px 0 0; font-size: 14px; opacity: .72; letter-spacing: .02em; }
+.vrhint[hidden] { display: none; }
 .btn.phone { background: linear-gradient(135deg, #b6ff9e, #2fcf7a); box-shadow: 0 8px 30px rgba(40, 200, 110, .35), inset 0 1px 0 rgba(255, 255, 255, .55); }
 body.isphone .cta .btn.phone { order: -1; }                       /* en un teléfono, su botón va primero */
 .keys.cols2 { grid-template-columns: 1fr 1fr; }

@@ -13,7 +13,7 @@ const POOL = [
   { id: 'type', make: (r) => { const t = TYPES[Math.floor(r() * TYPES.length)]; return { n: t[2], k: t[0], text: 'Derrota a ' + t[2] + ' ' + t[1] }; }, on: { kill: (d, m) => (d.e.type === m.k ? 1 : 0) } },
   { id: 'crits', make: (r) => { const n = [25, 40][Math.floor(r() * 2)]; return { n, text: 'Haz ' + n + ' disparos críticos' }; }, on: { crit: () => 1 } },
   { id: 'wave', mode: 'max', make: (r) => { const n = [8, 10, 12][Math.floor(r() * 3)]; return { n, text: 'Supera la oleada ' + n }; }, on: { wave: (d) => d.n } },
-  { id: 'arena', mode: 'max', make: (r) => { const a = ARENAS[Math.floor(r() * ARENAS.length)]; return { n: 6, k: a.id, text: 'Supera la oleada 6 en ' + ({ patio: 'el Patio', azotea: 'la Azotea', estacionamiento: 'el Estacionamiento', tianguis: 'el Tianguis', ferroviario: 'el Patio ferroviario' }[a.id] || a.name) }; }, on: { wave: (d, m) => (ARENA.id === m.k ? d.n : 0) } },
+  { id: 'arena', mode: 'max', make: (r) => { const a = ARENAS[Math.floor(r() * ARENAS.length)]; return { n: 6, k: a.id, text: 'Supera la oleada 6 en ' + ({ patio: 'el Patio', azotea: 'la Azotea', estacionamiento: 'el Estacionamiento', tianguis: 'el Tianguis', ferroviario: 'el Patio ferroviario', subestacion: 'la Subestación' }[a.id] || a.name) }; }, on: { wave: (d, m) => (ARENA.id === m.k ? d.n : 0) } },
   { id: 'cars', make: (r) => { const n = [3, 5][Math.floor(r() * 2)]; return { n, text: 'Destruye ' + n + ' autos' }; }, on: { car: () => 1 } },
   { id: 'thrown', make: () => ({ n: 5, text: 'Elimina a 5 enemigos con objetos lanzados' }), on: { kill: (d) => (d.info && d.info.kind === 'prop' ? 1 : 0) } },
   { id: 'boss', make: () => ({ n: 1, text: 'Derrota a un jefe' }), on: { kill: (d) => (d.e.type === 'boss' ? 1 : 0) } },

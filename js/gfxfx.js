@@ -61,6 +61,7 @@ const GRADE = {
   estacionamiento: { tint: [0.96, 1.04, 0.98], lift: [0.0, 0.01, 0.004], sat: 0.95, vig: 0.4, bloom: 0.65 },
   tianguis: { tint: [1.07, 1.0, 0.94], lift: [0.012, 0.004, 0.0], sat: 1.16, vig: 0.34, bloom: 0.75 },
   ferroviario: { tint: [1.05, 1.0, 0.95], lift: [0.008, 0.004, 0.0], sat: 0.98, vig: 0.36, bloom: 0.55 },
+  subestacion: { tint: [0.95, 1.01, 1.08], lift: [0.0, 0.006, 0.016], sat: 1.02, vig: 0.38, bloom: 0.8 },
 };
 const GradeShader = {
   uniforms: { tDiffuse: { value: null }, uTint: { value: new THREE.Vector3(1, 1, 1) }, uLift: { value: new THREE.Vector3() }, uSat: { value: 1 }, uVig: { value: 0.3 }, uCb: { value: 0 } },
