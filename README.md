@@ -225,6 +225,7 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
   - En el visor, el panel de diálogo y el cartel de capítulo tienen el mismo diseño.
   - PERSONAJES ahora es una galería: retrato grande, nombre, rol y una ficha corta de cada personaje, con ANTERIOR y SIGUIENTE (también en el visor).
   - El menú del modo historia muestra los 6 capítulos como tarjetas (3 × 2) con número, título, lugar, estrellas y hora, o candado; igual en PC, teléfono y visor.
+  - Rastreador de misión a la izquierda (PC y teléfono): capítulo, misión actual con su meta («Derrota a GOLIAT», «Defiende el generador · 80 %», «Acaba con los robots · quedan 3»), barra de avance por misiones y si hay un chip de memoria pendiente.
   - Antes de jugar, la ficha del capítulo tiene un póster con el número, el título, el lugar y los retratos de quienes aparecen.
   - En el visor, el diálogo flota en el mundo frente a ti y te sigue con suavidad al girar la cabeza (ya no va pegado a la cara).
   - 4 logros nuevos (39 en total): «Operadora de guardia» (capítulo 1), «Capítulo perfecto» (3 estrellas en una vuelta), «Archivista» (todos los chips de memoria) y «Señal apagada» (terminar la historia); este último da el color de armas CENTRAL C7.

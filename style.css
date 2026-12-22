@@ -549,3 +549,22 @@ body.isphone .story .srole, body.touchmode .story .srole { display: none; }
 #mCards.grid3 .ucard.off { opacity: .55; filter: saturate(.4); }
 .ucard b { overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
 #menu canvas.castview { display: block; width: min(240px, 34vh); height: auto; margin: 4px auto 10px; border-radius: 18px; box-shadow: 0 14px 34px rgba(0, 0, 0, .55); }
+
+/* 5.2: rastreador de misión del modo historia (capítulo, misión con su meta, avance y chip pendiente) */
+.story .sobj { position: absolute; left: 22px; top: 196px; width: 300px; padding: 10px 14px 11px 16px; border-radius: 12px; background: linear-gradient(100deg, rgba(4, 10, 26, .8), rgba(4, 10, 26, .32)); border-left: 3px solid var(--ac, #38d4ff); box-shadow: 0 6px 22px rgba(0, 0, 0, .35); color: #e8f1ff; opacity: 0; transform: translateX(-14px); transition: opacity .35s, transform .35s; }
+.story .sobj.on { opacity: 1; transform: none; }
+.story .sobj small { display: block; font: 800 10.5px/1.2 system-ui, sans-serif; letter-spacing: .16em; color: var(--ac, #38d4ff); }
+.story .sobj b { display: block; margin-top: 6px; font: 700 15px/1.35 system-ui, sans-serif; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+.story .sobj b span { display: inline-block; margin-right: 8px; padding: 0 7px; border-radius: 6px; background: var(--ac, #38d4ff); color: #04101f; font: 900 11px/1.65 system-ui, sans-serif; letter-spacing: .08em; vertical-align: 1px; text-shadow: none; }
+.story .sseg { display: flex; gap: 4px; margin-top: 8px; }
+.story .sseg i { flex: 1; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .16); }
+.story .sseg i.d { background: var(--ac, #38d4ff); }
+.story .sseg i.c { background: linear-gradient(90deg, var(--ac, #38d4ff), rgba(255, 255, 255, .16)); animation: sseg 1.6s ease-in-out infinite; }
+@keyframes sseg { 50% { opacity: .5; } }
+.story .sobj em { display: block; margin-top: 7px; font: 600 12px/1.3 system-ui, sans-serif; font-style: normal; color: #a9bddf; }
+.story .sobj em.ok { color: #9cffc4; }
+body.isphone .story .sobj, body.touchmode .story .sobj { left: 12px; top: 152px; width: 230px; padding: 5px 9px 6px 11px; }
+body.isphone .story .sobj b, body.touchmode .story .sobj b { font-size: 12px; margin-top: 3px; }
+body.isphone .story .sobj small, body.touchmode .story .sobj small { font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.isphone .story .sobj em, body.touchmode .story .sobj em { display: none; }
+body.isphone .story .sseg, body.touchmode .story .sseg { margin-top: 5px; }

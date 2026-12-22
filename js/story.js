@@ -390,6 +390,27 @@ export class Story {
   pending() { let p = null; try { p = JSON.parse(localStorage.getItem(PEND)); localStorage.removeItem(PEND); } catch (e) { /* sin datos */ } return p && CHAPTERS[p.ch] ? p.ch : null; }
 
   /* ───── cada cuadro ───── */
+  // 5.2: rastreador de misión (PC y teléfono): capítulo, misión actual con su meta, avance por misiones y chip pendiente
+  goalText(S) {
+    const G = this.G, O = G.play2 && G.play2.obj;
+    if (S.boss) return 'Derrota a ' + (BOSS_NAMES[S.boss] || S.boss.toUpperCase());
+    if (O && O.k === 'gen') return 'Defiende el generador' + (O.hp != null ? ' · ' + Math.max(0, Math.round(O.hp)) + ' %' : '');
+    if (S.obj === 'gen') return 'Defiende el generador';
+    if (S.obj === 'bombs') return 'Desactiva las bombas';
+    if (S.obj === 'zone') return 'Mantén la zona marcada';
+    const n = G.enemies && G.enemies.list ? G.enemies.list.filter((e) => !e.dead).length : 0;
+    return 'Acaba con los robots' + (n ? ' · quedan ' + n : '');
+  }
+  trackTick(rdt) {
+    const G = this.G, E = this.E.obj, on = this.active && G.state === 'playing' && !this.inCut() && !G.renderer.xr.isPresenting && !!this.step;
+    E.classList.toggle('on', on); if (!on) { this._trk = ''; return; }
+    this._trkT = (this._trkT || 0) - rdt; if (this._trkT > 0) return; this._trkT = 0.25;
+    const C = this.ch, S = this.step, n = C.steps.length, i = this.stepI, cid = S.chip != null ? C.id + '-' + S.chip : null;
+    const chip = cid == null ? '' : this.gotNow.includes(cid) ? '<em class="ok">◆ Chip de memoria recogido</em>' : '<em>◇ Chip de memoria en la arena · sigue la marca</em>';
+    const seg = C.steps.map((_, k) => '<i class="' + (k < i ? 'd' : k === i ? 'c' : '') + '"></i>').join('');
+    const h = '<small>CAPÍTULO ' + C.n + ' · ' + C.title + '</small><b><span>MISIÓN ' + (i + 1) + '/' + n + '</span>' + this.goalText(S) + '</b><div class="sseg">' + seg + '</div>' + chip;
+    if (h !== this._trk) { this._trk = h; E.innerHTML = h; E.style.setProperty('--ac', C.accent); }
+  }
   update(rdt) {
     this.t += rdt; const G = this.G, d = this.dlg;
     if (d && d.block) {
@@ -402,6 +423,7 @@ export class Story {
     }
     if (this.vr.m.visible) this.vrFollow(rdt);
     this.radioTick(rdt); this.cineTick(rdt); this.chipTick(rdt);
+    this.trackTick(rdt);
     if (!this.active || G.state !== 'playing') return;
     const S = this.step, W = G.waves; if (!S) return;
     if (W.phase === 'fight') {
