@@ -66,8 +66,9 @@ export class Story {
   buildVR() {
     const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 300; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5 * 300 / 1024), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false }));
-    m.renderOrder = 1001; m.visible = false; m.frustumCulled = false; m.position.set(0, -0.32, -1.3); m.rotation.x = -0.18;
-    this.G.camera.add(m); this.vr = { cv, c: cv.getContext('2d'), tx, m, dirty: false, pc: document.createElement('canvas') }; this.vr.pc.width = this.vr.pc.height = 240;
+    m.renderOrder = 1001; m.visible = false; m.frustumCulled = false;
+    this.G.scene.add(m); this.vr = {   // 5.2: flota en el mundo y sigue a la cabeza con suavidad (pegado a la cara mareaba)
+      cv, c: cv.getContext('2d'), tx, m, dirty: false, pc: document.createElement('canvas') }; this.vr.pc.width = this.vr.pc.height = 240;
     const R = this.G.renderer.xr; R.addEventListener('sessionstart', () => this.drawVR()); R.addEventListener('sessionend', () => { m.visible = false; });
   }
   drawVR() {
@@ -91,7 +92,7 @@ export class Story {
       const s = this.seq; if (s && d.block) { for (let k = 0; k < s.lines.length; k++) { c.fillStyle = k < s.i ? 'rgba(255,255,255,.42)' : k === s.i ? P.color : 'rgba(255,255,255,.14)'; rr(c, x0 + k * 24, 268, 18, 5, 2); c.fill(); } }
       if (d.block) { c.fillStyle = 'rgba(200,220,255,.65)'; c.font = `700 21px ${FONT}`; c.textAlign = 'right'; c.fillText(d.done ? 'GATILLO: SIGUIENTE  ▼' : 'GATILLO: COMPLETAR', W - 34, 276); }
     }
-    V.tx.needsUpdate = true; V.m.visible = true;
+    V.tx.needsUpdate = true; if (!V.m.visible) this.vrFollow(0, true); V.m.visible = true;
   }
 
   /* ───── diálogos ───── */
@@ -131,6 +132,12 @@ export class Story {
     this.G.audio.play('click', { vol: 0.5 }); this.nextLine();
   }
   skipAll() { const s = this.seq; if (!s && !(this.dlg && this.dlg.card)) return; this.G.voice.stop(); if (this.dlg && this.dlg.card) { this.E.card.classList.remove('go'); } if (s) s.i = s.lines.length - 1; this.dlg = { block: true, done: true }; if (s) this.nextLine(); else { const d = this.dlg; this.dlg = null; if (d.then) d.then(); } }
+  vrFollow(rdt, snap = false) {
+    const G = this.G, m = this.vr.m; G.camera.getWorldDirection(_v); const yaw = Math.atan2(_v.x, _v.z);
+    if (snap || this.vr.yaw === undefined) this.vr.yaw = yaw; else { let d = yaw - this.vr.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) > 0.35) this.vr.yaw += d * (1 - Math.exp(-2.4 * rdt)); }
+    const a = this.vr.yaw, tx = G.head.x + Math.sin(a) * 1.45, tz = G.head.z + Math.cos(a) * 1.45, ty = G.head.y - 0.38, k = snap ? 1 : 1 - Math.exp(-5 * rdt);
+    m.position.set(m.position.x + (tx - m.position.x) * k, m.position.y + (ty - m.position.y) * k, m.position.z + (tz - m.position.z) * k); m.rotation.set(-0.22, a + Math.PI, 0, 'YXZ');
+  }
   inCut() { return !!this.el && this.el.classList.contains('cut'); }
   closeDlg(end) { this.dlg = null; this.E.dlg.classList.remove('in'); if (end) { this.el.classList.remove('cut'); document.body.classList.remove('incut'); this.cineEnd(); } this.drawVR(); }
 
@@ -373,6 +380,7 @@ export class Story {
       if (!d.card && d.who !== 'N') drawPortrait(this.E.por.getContext('2d'), d.who, 300, this.t, d.done ? 0 : 1);
       if (G.renderer.xr.isPresenting && d.card && !this.vr.m.visible) this.drawVR();
     }
+    if (this.vr.m.visible) this.vrFollow(rdt);
     this.radioTick(rdt); this.cineTick(rdt); this.chipTick(rdt);
     if (!this.active || G.state !== 'playing') return;
     const S = this.step, W = G.waves; if (!S) return;
