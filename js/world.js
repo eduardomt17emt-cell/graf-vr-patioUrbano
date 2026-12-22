@@ -109,7 +109,7 @@ export async function buildWorld(ctx) {
   progress(0.7, 'Construyendo la ciudad…'); await new Promise((r) => setTimeout(r, 0));
   /* ───────────── Materiales de apoyo ───────────── */
   const pal = TX.makePalette();
-  const palMat = new THREE.MeshStandardMaterial({ map: pal.map, emissiveMap: pal.emissive, emissive: 0xffffff, emissiveIntensity: 2.0, roughness: 0.5, metalness: 0.45 });
+  const palMat = new THREE.MeshStandardMaterial({ map: pal.map, emissiveMap: pal.emissive, emissive: 0xffffff, emissiveIntensity: 1.3, roughness: 0.5, metalness: 0.45 });   // 5.2: antes 2.0 (ojos y neones de los enemigos se quemaban)
   world.palMat = palMat; world.palette = pal;
   const concrete = TX.makeConcrete(5); concrete.repeat.set(2, 1);
   const concreteMat = new THREE.MeshStandardMaterial({ map: concrete, roughness: 0.92, metalness: 0 });
@@ -121,7 +121,7 @@ export async function buildWorld(ctx) {
   const cyl = (rt, rb, h, s = 12) => new THREE.CylinderGeometry(rt, rb, h, s);
 
   /* ───────────── Lo propio de la arena elegida (muros, edificios, obstáculos, lámparas…) ───────────── */
-  const glow = new Billboards(ST.glow || 320); world.glow = glow; world.skyGlow = ST.skyGlow || null; group.add(glow.mesh); world.lampGlow = [];
+  const glow = new Billboards(ST.glow || 320); glow.mat.uniforms.uK.value = 0.5; world.glow = glow; world.skyGlow = ST.skyGlow || null; group.add(glow.mesh); world.lampGlow = [];   // 5.2: halos de farolas a la mitad (lavaban la imagen)
   const B = { THREE, TX, world, group, scene, renderer, quality, rnd, palMat, pal, concrete, concreteMat, mat4, addPart, box, cyl, glow, DECAL, FL, floorMat, progress };
   await mod.build(B);
   atlasPlanes(group);

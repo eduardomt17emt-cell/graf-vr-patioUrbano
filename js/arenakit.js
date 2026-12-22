@@ -74,7 +74,7 @@ export function wallRing(B, { style = 'fence', wallH = 1.05, rail = true, railCo
 export function buildings(B, specs, { baseY = 0, seed = 2026, w = [19, 34], d = [14, 23], h = [20, 54], beacons = true } = {}) {
   const { group, world, glow } = B;
   const fac = world._facade || (world._facade = TX.makeFacade());
-  const wallMat = world.facadeMat || new THREE.MeshStandardMaterial({ map: fac.map, emissiveMap: fac.emissive, emissive: 0xffffff, emissiveIntensity: 1.35, vertexColors: true, roughness: 0.82, metalness: 0.05 }); world.facadeMat = wallMat;
+  const wallMat = world.facadeMat || new THREE.MeshStandardMaterial({ map: fac.map, emissiveMap: fac.emissive, emissive: 0xffffff, emissiveIntensity: 1.15, vertexColors: true, roughness: 0.82, metalness: 0.05 }); world.facadeMat = wallMat;
   const roofMat = new THREE.MeshStandardMaterial({ color: 0x1a1e27, roughness: 0.95 });
   const pos = [], nor = [], uvs = [], col = [], roofPos = [], roofNor = [], idx = [], roofIdx = [];
   const R = seeded(seed), lights = [];

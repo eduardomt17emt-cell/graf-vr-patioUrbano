@@ -19,7 +19,7 @@ const VERT = /* glsl */`
     float taper = iPar.y < 0.5 ? mix(0.22, 1.0, pow(clamp(s, 0.0, 1.0), 0.7)) : 1.0;
     mv.xyz += side * position.x * 2.0 * hw * taper;
     // comodidad en VR: si la cinta pasa pegada a los ojos se atenúa
-    float near = smoothstep(0.2, 1.0, length(mv.xyz));
+    float near = smoothstep(0.25, 2.5, length(mv.xyz));   // 5.2: atenuación cerca de los ojos hasta 2.5 m (los láseres de aviso cegaban en VR)
     vCol = vec4(iCol.rgb, iCol.a * mix(0.10, 1.0, near)); vX = position.x * 2.0; vS = s; vK = len / hw; vType = iPar.y; vPow = iPar.z;
     gl_Position = projectionMatrix * mv;
   }`;

@@ -34,7 +34,7 @@ export class EliteFX {
   constructor(G) {
     this.G = G; this.N = 6;
     const geo = new THREE.RingGeometry(0.82, 1.0, 48).rotateX(-Math.PI / 2);
-    this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }), this.N);
+    this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }), this.N);
     this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.renderOrder = 6; this.mesh.setColorAt(0, new THREE.Color()); G.scene.add(this.mesh);
     this._m = new THREE.Matrix4(); this._c = new THREE.Color(); this._p = new THREE.Vector3(); this._q = new THREE.Quaternion(); this._s = new THREE.Vector3(); this._e = new THREE.Euler();
   }
@@ -43,7 +43,7 @@ export class EliteFX {
     for (const e of list) {
       if (!e.elite || e.dead || n >= this.N) continue; const E = ELITES[e.elite], P = e.group.position, r = (e.radius || 0.6) * 1.5 + 0.3, k = 0.85 + 0.15 * Math.sin(t * 5 + e.seed), c = E.col;
       this._e.set(0, t * 1.2, 0); this._q.setFromEuler(this._e); this._m.compose(this._p.set(P.x, 0.06, P.z), this._q, this._s.set(r * k, 1, r * k)); this.mesh.setMatrixAt(n, this._m); this.mesh.setColorAt(n, this._c.setRGB(c[0], c[1], c[2])); n++;
-      if (e.auraIdx >= 0) { const cc = e.center(this._p), sh = e.eSh > 0; M.glow.set(e.auraIdx, cc.x, cc.y, cc.z, (e.radius || 0.6) * (sh ? 3.6 : 3.0) * k, sh ? 0.4 : c[0], sh ? 0.7 : c[1], sh ? 1 : c[2], sh ? 0.42 : 0.3, 0); }
+      if (e.auraIdx >= 0) { const cc = e.center(this._p), sh = e.eSh > 0; M.glow.set(e.auraIdx, cc.x, cc.y, cc.z, (e.radius || 0.6) * (sh ? 2.6 : 2.2) * k, sh ? 0.4 : c[0], sh ? 0.7 : c[1], sh ? 1 : c[2], sh ? 0.24 : 0.16, 0); }   // 5.2: aura más chica y tenue (tapaba al enemigo)
     }
     this.mesh.count = n; if (n) { this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor.needsUpdate = true; }
   }

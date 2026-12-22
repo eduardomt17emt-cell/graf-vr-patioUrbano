@@ -10,7 +10,7 @@ import * as TX from './textures.js';
 import * as K from './arenakit.js';
 
 const { at, rotTan, rotRad, nearGate } = K;
-export const STYLE = { floorTint: 0xc8b6a4, outer: true, outerTint: 0x6d6a6e, fog: 0.0064, paint: 'Tendiendo los puestos…', tile: 2.4, skyGlow: [0.34, 0.1, 0.24], glow: 720 };
+export const STYLE = { floorTint: 0xc8b6a4, outer: true, outerTint: 0x6d6a6e, fog: 0.0064, paint: 'Tendiendo los puestos…', tile: 2.4, skyGlow: [0.2, 0.06, 0.14], glow: 720 };
 const AR = CFG.ARENA_R, KIOSK = [0, -6];
 const LONAS = [0xff3d8b, 0x2fb8ff, 0xffc928, 0x55d66b, 0xff7a2a, 0x9b5cff, 0xe8e8ee];
 const GOODS = ['orange', 'red', 'lime', 'yellow', 'green', 'hot', 'purple', 'white', 'teal'];

@@ -345,7 +345,7 @@ export class Enemies {
   constructor(G) {
     this.G = G; this.list = []; this.orbs = []; this.mat = G.world.palMat;
     this.flashW = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }); this.flashC = new THREE.MeshBasicMaterial({ color: 0x4a5566, toneMapped: false });   // destello al recibir un golpe (gris tenue con REDUCIR DESTELLOS)
-    this.glow = new Billboards(150, { renderOrder: 15 }); G.scene.add(this.glow.mesh); this.glowFree = [];
+    this.glow = new Billboards(150, { renderOrder: 15 }); this.glow.mat.uniforms.uK.value = 0.72; G.scene.add(this.glow.mesh); this.glowFree = [];
     for (let i = 0; i < 150; i++) { this.glow.add(0, -200, 0, 0, 0, 0, 0, 0, 0); this.glowFree.push(149 - i); }
     this.NORB = 130; this.orbBB = new Billboards(this.NORB * 2 + 8, { renderOrder: 16 }); G.scene.add(this.orbBB.mesh);
     for (let i = 0; i < this.NORB; i++) { const o = new Orb(); o.hi = this.orbBB.add(0, -200, 0, 0, 0, 0, 0, 0, 0); o.ci = this.orbBB.add(0, -200, 0, 0, 0, 0, 0, 0, 1); this.orbs.push(o); }
@@ -403,7 +403,7 @@ export class Enemies {
     }
     else if (type !== 'turret' && type !== 'boss' && type !== 'mimic' && type !== 'target') {
       const gg = G.world.gates[gate], sc = e.gateColor || (type === 'medusa' ? [0.55, 1, 0.3] : type === 'mine' ? [1, 0.4, 0.2] : [1, 0.62, 0.2]);
-      G.fx.beam(gg.outX, 0.2, gg.outZ, gg.outX, 15, gg.outZ, 0.3, sc, 0.9, 1); G.fx.ring(_v.set(gg.outX, 0.4, gg.outZ), 0.4, 3.4, sc, 0.7); G.world.flashGate(gate, 1);
+      G.fx.beam(gg.outX, 0.2, gg.outZ, gg.outX, 15, gg.outZ, 0.24, sc.map((v) => v * 0.55), 0.9, 1); G.fx.ring(_v.set(gg.outX, 0.4, gg.outZ), 0.4, 3.4, sc, 0.7); G.world.flashGate(gate, 1);
       if (!opts.quiet) G.audio.play('portal', { pos: _v.set(gg.outX, 1.5, gg.outZ), vol: 0.9 });
     }
     return e;

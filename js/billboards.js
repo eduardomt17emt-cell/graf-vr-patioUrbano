@@ -19,7 +19,7 @@ const VERT = /* glsl */`
     gl_Position = projectionMatrix * mv;
   }`;
 const FRAG = /* glsl */`
-  varying vec2 vUv; varying vec4 vCol; varying float vType;
+  uniform float uK; varying vec2 vUv; varying vec4 vCol; varying float vType;
   void main(){
     float d = length(vUv); if (d > 1.0) discard;
     float a;
@@ -28,9 +28,9 @@ const FRAG = /* glsl */`
     else if (vType < 2.5)  { float r = abs(d - 0.72); a = smoothstep(0.22, 0.0, r); }          // anillo
     else                   { a = pow(1.0 - d, 1.4) * (0.35 + 0.65 * smoothstep(0.6, 0.0, abs(vUv.x * vUv.y) * 18.0)); } // destello con cruz
     #ifdef NORMALBLEND
-      gl_FragColor = vec4(vCol.rgb, a * vCol.a);
+      gl_FragColor = vec4(vCol.rgb, a * vCol.a * uK);
     #else
-      gl_FragColor = vec4(vCol.rgb * a * vCol.a, 1.0);
+      gl_FragColor = vec4(vCol.rgb * a * vCol.a * uK, 1.0);
     #endif
   }`;
 
@@ -46,7 +46,7 @@ export class Billboards {
     g.setAttribute('iPos', this.pos); g.setAttribute('iCol', this.col); g.setAttribute('iPar', this.par);
     g.instanceCount = 0;
     this.mat = new THREE.ShaderMaterial({
-      vertexShader: VERT, fragmentShader: FRAG, uniforms: { uTime: { value: 0 } },
+      vertexShader: VERT, fragmentShader: FRAG, uniforms: { uTime: { value: 0 }, uK: { value: 1 } },   // uK: intensidad de todo el grupo (5.2: los halos se bajaron, saturaban la imagen)
       transparent: true, depthWrite: false, depthTest, blending: normal ? THREE.NormalBlending : THREE.AdditiveBlending, fog: false,
       defines: normal ? { NORMALBLEND: 1 } : {},
     });

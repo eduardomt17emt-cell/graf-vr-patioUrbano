@@ -6,10 +6,10 @@ import { clamp, damp, lerp, R, TAU } from './util.js';
 
 // preajustes de hora del día: tinte del cielo, resplandor del horizonte, luces, niebla, estrellas y ventanas
 const TOD = {
-  dusk:  { name: 'ATARDECER', tint: [1.3, 1.0, 0.86], hor: [0.62, 0.25, 0.06], moon: 0.9, warm: 1.7, env: 1.2, fog: [0.3, 0.22, 0.32], fogK: 0.9, stars: 0.3, fac: 0.75, mc: [0.9, 0.72, 0.68], exp: 1.06 },
+  dusk:  { name: 'ATARDECER', tint: [1.3, 1.0, 0.86], hor: [0.62, 0.25, 0.06], moon: 0.9, warm: 1.7, env: 1.05, fog: [0.16, 0.115, 0.17], fogK: 0.9, stars: 0.3, fac: 0.75, mc: [0.9, 0.72, 0.68], exp: 0.98 },   // 5.2: niebla del atardecer más oscura (lavaba todo)
   night: { name: 'NOCHE', tint: [1, 1, 1], hor: [0, 0, 0], moon: 1, warm: 1, env: 1, fog: [0.063, 0.235, 0.424], fogK: 1, stars: 1, fac: 1, mc: [0.66, 0.76, 1], exp: 1 },
   deep:  { name: 'NOCHE CERRADA', tint: [0.52, 0.6, 0.85], hor: [0, 0, 0.02], moon: 0.8, warm: 0.75, env: 0.62, fog: [0.03, 0.1, 0.22], fogK: 1.2, stars: 1.6, fac: 0.7, mc: [0.55, 0.66, 1], exp: 0.84 },
-  dawn:  { name: 'MADRUGADA', tint: [1.08, 0.92, 1.12], hor: [0.5, 0.2, 0.38], moon: 0.85, warm: 1.2, env: 1.1, fog: [0.26, 0.2, 0.38], fogK: 0.92, stars: 0.35, fac: 0.5, mc: [0.82, 0.72, 0.92], exp: 1.02 },
+  dawn:  { name: 'MADRUGADA', tint: [1.08, 0.92, 1.12], hor: [0.5, 0.2, 0.38], moon: 0.85, warm: 1.2, env: 1.0, fog: [0.14, 0.105, 0.2], fogK: 0.92, stars: 0.35, fac: 0.5, mc: [0.82, 0.72, 0.92], exp: 0.96 },
 };
 export const todFor = (n) => { const m = ((Math.max(1, n) - 1) % 20) + 1; return m <= 4 ? 'dusk' : m <= 12 ? 'night' : m <= 17 ? 'deep' : 'dawn'; };
 
@@ -105,6 +105,7 @@ export class Atmos {
     if (G.scene.fog) G.scene.fog.density = this.base.fogD * C.fogK * lerp(1, 1.2, b) * lerp(1, 1.55, r) * lerp(1, 2.6, f) * lerp(1, 2.3, this.tx);
     // ciudad: ventanas y farolas (en el apagón se apagan con parpadeo)
     if (W.facadeMat) W.facadeMat.emissiveIntensity = this.base.fac * C.fac * lerp(1, 0.04, b);
+    if (W.glow) W.glow.mat.uniforms.uK.value = 0.5 * lerp(1, 0.3, b);                     // 5.2: en el apagón también se apagan los halos de las farolas
     const flk = b > 0.04 && b < 0.9 && !q.calm ? (Math.random() < 0.35 ? 0.15 : 1) : 1, lamp = (1 - b) * flk;
     if (W.lampGlow) for (const [i, a] of W.lampGlow) W.glow.setAlpha(i, a * lamp);
     if (W.lampPools) W.lampPools.material.opacity = this.base.pools * lamp;
@@ -112,7 +113,7 @@ export class Atmos {
     G.enemies.glowBoost = 1 + 0.8 * b;
     // linterna
     if (G.state !== 'menu') this.mountLight(vr);
-    this.spot.intensity = b * 75 * (G.state === 'menu' ? 0 : 1);
+    this.spot.intensity = b * 15 * (G.state === 'menu' ? 0 : 1);   // 5.2: linterna del apagón a la mitad (de cerca dejaba blancos a los enemigos)
     // lluvia (partículas + salpicaduras + sonido)
     const rainOn = r > 0.02 && q.weather !== false && !G.mr;
     this.rain.visible = rainOn; if (rainOn) { const geo = this.rain.geometry, pk = q.particles === 'low' ? 0.35 : q.particles === 'mid' ? 0.65 : 1; geo.instanceCount = Math.round(this.NR * clamp(r, 0, 1) * pk); this.rainMat.uniforms.uT.value = t; this.rainMat.uniforms.uC.value.copy(G.head); this.rainMat.uniforms.uA.value = 0.6 + 0.4 * r;
