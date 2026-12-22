@@ -107,19 +107,23 @@ export class VRUI {
     this.panel.rotation.set(0, this.panelYaw + Math.PI, 0);
   }
 
-  layout(def) {
-    const c = this.mp.c, W = 1024, boxes = []; let y = 116;
+  layout(def) {                                                                         // si el menú no cabe en el panel, se achica el texto y los botones (hasta 3 veces) en lugar de cortarse abajo
+    const lim = 944 - (str(def.foot) ? 40 : 0);
+    for (const k of [1, 0.86, 0.75, 0.66]) { this._layout(def, k, lim); let b = 0; for (const x of this.boxes) b = Math.max(b, x.y + x.h); if (b <= lim) break; }
+  }
+  _layout(def, k, lim) {
+    const c = this.mp.c, W = 1024, boxes = [], kb = Math.max(0.78, k); let y = 116;
     const L = { lines: [], stats: null, badges: null, rows: null, items: [], view: null };
     if (def.view) { L.view = { y, h: 320 }; y += 332; }          // hueco para el visor 3D (bestiario)
-    for (const ln of def.lines || []) { if (ln && ln.vr === false) continue; const o = typeof ln === 'string' ? { t: ln } : ln, t = str(o.t), big = o.cls === 'big', rank = o.cls === 'rank', small = o.cls === 'small'; const fs = rank ? 120 : big ? 40 : small ? 22 : 28; c.font = `${rank || big ? 900 : 500} ${fs}px ${FONT}`; const h = rank ? 130 : (Math.ceil(c.measureText(t).width / 820) * (fs + 8)); L.lines.push({ t, y: y + fs, fs, big, rank, small }); y += h + 6; }
+    for (const ln of def.lines || []) { if (ln && ln.vr === false) continue; const o = typeof ln === 'string' ? { t: ln } : ln, t = str(o.t), big = o.cls === 'big', rank = o.cls === 'rank', small = o.cls === 'small'; const fs = Math.round((rank ? 120 : big ? 40 : small ? 22 : 28) * k); c.font = `${rank || big ? 900 : 500} ${fs}px ${FONT}`; const h = rank ? Math.round(130 * k) : (Math.ceil(c.measureText(t).width / 820) * (fs + 8)); L.lines.push({ t, y: y + fs, fs, big, rank, small }); y += h + Math.round(6 * k); }
     if (def.stats) { L.stats = { y, items: def.stats }; y += Math.ceil(def.stats.length / 3) * 88 + 8; }
     if (def.badges) { const B = str(def.badges); L.badges = { y, items: B }; y += Math.ceil(B.length / 2) * 118 + 6; }
     if (def.rows) { const R = str(def.rows); L.rows = { y, R }; y += 42 * (Math.max(1, R.data.length) + 1) + 12; }
     if (def.cards && def.cards.length) { const n = def.cards.length, gap = n > 3 ? 14 : 22, cw = Math.min(300, Math.floor((W - 56 - (n - 1) * gap) / n)), x0 = (W - (n * cw + (n - 1) * gap)) / 2, ch = def.cardH || 380; def.cards.forEach((cd, i) => { const b = { x: x0 + i * (cw + gap), y, w: cw, h: ch, card: cd, i, onClick: cd.onClick, small: n > 3 }; boxes.push(b); }); y += ch + 20; }
     const items = (def.items || []).filter((it) => !it.input && it.vr !== false), grid = !!def.grid;
-    const rows = grid ? Math.ceil(items.length / 2) : items.length, gap = grid ? 12 : 14, fit = rows ? Math.floor((944 - y) / rows) - gap : 99;   // si no caben, los botones se hacen más bajos
+    const rows = grid ? Math.ceil(items.length / 2) : items.length, gap = Math.round((grid ? 12 : 14) * kb), fit = rows ? Math.floor((lim - y) / rows) - gap : 99;   // si no caben, los botones se hacen más bajos
     items.forEach((it, k) => {
-      const col = grid ? k % 2 : 0, cw = grid ? 452 : 560, x0 = grid ? 48 + col * 476 : (W - 560) / 2, bh = Math.max(54, Math.min(grid ? 72 : 80, fit));
+      const col = grid ? k % 2 : 0, cw = grid ? 452 : 560, x0 = grid ? 48 + col * 476 : (W - 560) / 2, bh = Math.max(Math.round(54 * kb), Math.min(grid ? 72 : 80, fit));
       if (it.dec) { const bw = grid ? 70 : 96; boxes.push({ x: x0, y, w: bw, h: bh, onClick: () => { it.dec(); this.dirty = true; this.ui.refresh(); }, step: '−' }); boxes.push({ x: x0 + cw - bw, y, w: bw, h: bh, onClick: () => { it.inc(); this.dirty = true; this.ui.refresh(); }, step: '+' }); L.items.push({ y, h: bh, label: str(it.label), step: true, x0, cw }); }
       else { const b = { x: x0, y, w: cw, h: bh, onClick: it.onClick, label: str(it.label), primary: !!it.primary, dim: !!it.dim, item: it }; boxes.push(b); }
       if (!grid || col === 1 || k === items.length - 1) y += bh + gap;

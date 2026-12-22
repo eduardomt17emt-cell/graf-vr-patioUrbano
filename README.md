@@ -227,6 +227,7 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 - **Avisos en VR en varios renglones**: antes se cortaban con «…» a los 70 caracteres; ahora se acomodan hasta en 4 renglones y duran según su largo.
 - Al salir del modo foto con ESC la partida se queda en pausa (antes se reanudaba sola).
 - Al terminar una oleada vuelve a sonar el aviso y la música regresa a la tranquila (una nota agregada en la versión 4.x había dejado esa instrucción dentro de un comentario). La revisión automática de GitHub ahora busca código «tragado» por comentarios (`tests/comentarios.mjs`).
+- **Menús del visor que no cabían**: en la portada de VR la última fila (MÁS OPCIONES y SALIR DE VR) quedaba cortada abajo del panel, y en el selector de arena la Subestación quedaba debajo de la nota «Y para volver». Ahora, si un menú no cabe, el panel achica el texto y los botones hasta que todo entre.
 - Si los ajustes guardados en el navegador se dañan (vacíos, de otro tipo o fuera de rango), el juego ya no se queda sin abrir: usa los de fábrica para lo que no sirva y conserva lo demás.
 - Modo historia en PC: el cartel de capítulo y los diálogos ya no salen dos veces (el cartel 3D del visor solo se ve en VR).
 
