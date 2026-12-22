@@ -279,6 +279,8 @@ export class Story {
     this.save.stars[ch.id] = prev.map((v, i) => (v || st[i] ? 1 : 0)); const sc = Math.round(G.score.value);
     if (!this.save.best[ch.id] || sc > this.save.best[ch.id]) this.save.best[ch.id] = sc; this.store();
     this.result = { st, got, sc, time: G.rtime - this.t0 };
+    const P = G.progress; if (P) { if (ch.n === 1) P.unlock('hist1'); if (st.every(Boolean)) P.unlock('hist3');
+      if (CHAPTERS.every((c) => c.chips.every((_, k) => this.save.chips.includes(c.id + '-' + k)))) P.unlock('chips'); if (ch.final) P.unlock('histfin'); }
     G.state = 'win'; G.audio.play('win'); G.audio.setMusic('calm', 2.0); try { G.gfx.fireworks(ch.final ? 14 : 8); } catch (e) { G.report('fuegos artificiales', e); }
     if (ch.final) { this.save.done = true; this.store(); G.atmos.setTime('dawn'); this.cineStart(); this.play(EPILOGUE, () => { this.closeDlg(true); G.extras.credits(() => G.ui.showMenu(this.resultMenu()), G.renderer.xr.isPresenting); }); }
     else { this.closeDlg(true); G.ui.showMenu(this.resultMenu()); }

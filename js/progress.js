@@ -39,6 +39,10 @@ export const ACHIEVEMENTS = [
   { id: 'rankS', g: 'S', c: '#ff7a1a', title: 'Rango S', desc: 'Termina una partida con rango S.' },
   { id: 'storm', g: 'Z', c: '#a77bff', title: 'Ojo de la tormenta', desc: 'Supera una oleada con tormenta o apagón.' },
   { id: 'daily', g: '3✓', c: '#7dffb0', title: 'Día redondo', desc: 'Completa las 3 misiones diarias de un mismo día.' },
+  { id: 'hist1', g: 'C1', c: '#38d4ff', title: 'Operadora de guardia', desc: 'Termina el capítulo 1 del modo historia.' },
+  { id: 'hist3', g: '★3', c: '#ffcf5a', title: 'Capítulo perfecto', desc: 'Gana las 3 estrellas de un capítulo en una sola vuelta.' },
+  { id: 'chips', g: 'M', c: '#8fd0ff', title: 'Archivista', desc: 'Encuentra todos los chips de memoria del modo historia.' },
+  { id: 'histfin', g: 'Ω', c: '#ff4d5e', title: 'Señal apagada', desc: 'Termina el modo historia y apaga a OMEGA.' },
 ];
 export const ACH_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
 const BOSS_ACH = { 'TITÁN': 'titan', 'GOLIAT': 'goliat', 'MATRIARCA': 'matriarca', 'LEVIATÁN': 'leviatan', 'CÉRBERO': 'cerbero', 'LEGIÓN': 'legion', 'FÉNIX': 'fenix', 'KRAKEN': 'kraken' };

@@ -74,6 +74,7 @@ export const SKINS_W = [
   { id: 'magma', name: 'MAGMA', tint: [1.3, 0.58, 0.42], need: 'titan' },
   { id: 'cromo', name: 'CROMO', tint: [1.38, 1.4, 1.48], need: 'mechanic' },
   { id: 'oro', name: 'ORO', tint: [1.4, 1.08, 0.42], need: 'win' },
+  { id: 'c7', name: 'CENTRAL C7', tint: [0.5, 1.05, 1.42], need: 'histfin' },
 ];
 // guantes: color de cada mano (mira láser, destello del disparo, medidor de calor) y tinte del guante
 export const SKINS_G = [
