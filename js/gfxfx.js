@@ -239,11 +239,11 @@ void main(){ vec2 d = vUv - 0.5; float r = length(d) * 2.0; if (r > 1.0 || vF <=
     }
     if (bulbs.length) {
       const im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshBasicMaterial({ toneMapped: false }), bulbs.length);
-      bulbs.forEach(([p, c], i) => { im.setMatrixAt(i, _m.makeTranslation(p.x, p.y, p.z)); im.setColorAt(i, new THREE.Color(c).multiplyScalar(2.2)); }); g.add(im); this.bulbs = { im, list: bulbs };
+      bulbs.forEach(([p, c], i) => { im.setMatrixAt(i, _m.makeTranslation(p.x, p.y, p.z)); im.setColorAt(i, new THREE.Color(c).multiplyScalar(1.35)); }); g.add(im); this.bulbs = { im, list: bulbs };
       // árbol de luces en el centro alto (cono de foquitos con estrella)
       const tree = new THREE.Group(), tb = new THREE.InstancedMesh(new THREE.SphereGeometry(0.1, 6, 4), new THREE.MeshBasicMaterial({ toneMapped: false }), 90);
-      for (let i = 0; i < 90; i++) { const t = i / 90, r = (1 - t) * 2.6, a = t * 40; tb.setMatrixAt(i, _m.makeTranslation(Math.cos(a) * r, t * 7, Math.sin(a) * r)); tb.setColorAt(i, new THREE.Color(pal[i % pal.length]).multiplyScalar(2)); }
-      const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.45), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe070).multiplyScalar(2.5), toneMapped: false })); star.position.y = 7.4; tree.add(tb, star);
+      for (let i = 0; i < 90; i++) { const t = i / 90, r = (1 - t) * 2.6, a = t * 40; tb.setMatrixAt(i, _m.makeTranslation(Math.cos(a) * r, t * 7, Math.sin(a) * r)); tb.setColorAt(i, new THREE.Color(pal[i % pal.length]).multiplyScalar(1.3)); }
+      const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.45), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe070).multiplyScalar(1.6), toneMapped: false })); star.position.y = 7.4; tree.add(tb, star);
       const ang = Math.random() * 6.28; tree.position.set(Math.cos(ang) * A * 0.92, 0, Math.sin(ang) * A * 0.92); g.add(tree); this.star = star;
     }
     if (flags.length) {
@@ -306,7 +306,7 @@ void main(){ vec2 d = vUv - 0.5; float r = length(d) * 2.0; if (r > 1.0 || vF <=
     try { this.tickLOD(rdt); } catch (e) { G.report('LOD', e); }
     try { this.tickFireworks(rdt); } catch (e) { G.report('fuegos artificiales', e); }
     try { this.tickIK(gdt); } catch (e) { G.report('patas IK', e); }
-    if (this.bulbs && Math.random() < rdt * 3) { const { im, list } = this.bulbs, i = (Math.random() * list.length) | 0; im.setColorAt(i, new THREE.Color(list[i][1]).multiplyScalar(Math.random() < 0.5 ? 0.3 : 2.2)); im.instanceColor.needsUpdate = true; }
+    if (this.bulbs && Math.random() < rdt * 3) { const { im, list } = this.bulbs, i = (Math.random() * list.length) | 0; im.setColorAt(i, new THREE.Color(list[i][1]).multiplyScalar(Math.random() < 0.5 ? 0.3 : 1.35)); im.instanceColor.needsUpdate = true; }
     if (this.star) this.star.rotation.y += rdt;
     if (this.snow) { const sn = this.snow, U = sn.material.uniforms, A = G.atmos, q = G.settings || {}; sn.visible = !G.mr && !(A && A.r > 0.08) && q.weather !== false;
       if (sn.visible) { U.uT.value += rdt; U.uC.value.copy(G.head); sn.geometry.instanceCount = q.particles === 'low' ? 600 : q.particles === 'mid' ? 1100 : 1800; } }

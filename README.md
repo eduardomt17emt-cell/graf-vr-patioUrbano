@@ -237,7 +237,7 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 - Pistola con más detalle (armazón y corredera de dos tonos, estrías, mira con puntos, tira de neón, compensador con ranuras, guardamonte, gatillo y módulo láser); la escopeta lleva cartuchos en el costado y mira, y el rifle ranuras, montajes de la mira y tiras de neón y luz de contorno en armas y guantes para que se lean de noche (`js/rim.js`, la misma de los enemigos).
 - Tarjetas de mejora con el ícono de su categoría (armas, defensa, tiempo, movimiento, física, habilidad, extra y reparación) como marca de agua, en PC, teléfono y visor (`js/icons.js`).
 - Polillas: puntitos de luz que revolotean alrededor de cada farola en todas las arenas; se apagan con el apagón y se esconden con la lluvia.
-- Temporada navideña (diciembre, o AJUSTES → tema de temporada): nevada suave de copos que sigue al jugador; se quita sola si llueve, en realidad mixta o con el clima apagado.
+- Temporada navideña (diciembre, o AJUSTES → tema de temporada): nevada suave de copos que sigue al jugador; se quita sola si llueve, en realidad mixta o con el clima apagado. Los foquitos, el árbol y su estrella brillan menos (antes se quemaban con el brillo de cine).
 - En el visor, los títulos de las cartas con una palabra larga (p. ej. «Nanorreparación») achican la letra en lugar de salirse, y las descripciones que no caben terminan en «…».
 
 ## Novedades (versión 5.1)
