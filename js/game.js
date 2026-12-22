@@ -456,13 +456,18 @@ export function createGame(base) {
   }
   G.titleMenu = titleMenu;
   G.menus = { pauseMenu, codeMenu, legacyMenu, settingsMenu, achievementsMenu, topMenu, demoMenu, arenaMenu, missionsMenu, modsMenu, weeklyMenu, bestiaryMenu, titleMenu, looksMenu };
+  // 5.2: brillo también desde la pausa (se ajusta viendo la arena detrás del menú)
+  function brightItem() {
+    const S = G.settings, step = (d) => { S.bright = clamp(Math.round(((S.bright || 1) + d) * 100) / 100, 0.6, 1.5); saveSettings(); };
+    return { label: () => 'Brillo  ' + Math.round((S.bright || 1) * 100) + '%', dec: () => step(-0.05), inc: () => step(0.05) };
+  }
   function pauseMenu() {
     const up = Object.entries(G.upgrades).filter(([, n]) => n > 0).map(([id, n]) => BY_ID[id].title + (n > 1 ? ' ×' + n : '')).join(' · ');
     const T = G.tutorial, where = T.on ? 'Tutorial · paso ' + clamp(T.i + 1, 1, T.STEPS.length) + ' de ' + T.STEPS.length : G.rush ? 'Jefes seguidos · jefe ' + Math.max(1, G.waves.rushI) + ' de ' + RUSH.length + ' · tiempo ' + fmtT(G.rushT) : 'Oleada ' + G.wave + ' · ' + fmt(G.score.value) + ' pts';
     const why = G.pauseWhy === 'hands' ? [{ t: () => needCtrl() ? 'Soltaste los controles: tómalos para seguir jugando. Con las manos puedes usar este menú (apunta y junta el índice con el pulgar).' : 'Controles listos: elige CONTINUAR.', cls: 'warn' }]
       : G.pauseWhy === 'system' ? [{ t: 'Pausa automática: abriste el menú del visor o te lo quitaste.', cls: 'small' }] : [];
     const def = { title: 'PAUSA', lines: [where + ' · ' + ARENA.name + (G.demo ? ' · DEMO' : ''), ...why, ...(up ? [{ t: 'Mejoras: ' + up, cls: 'small' }] : [])], primary: () => G.resume(), foot: vrOn() ? (G.settings.lefty ? 'Botón B para continuar' : 'Botón Y para continuar') : 'P o Esc para continuar',
-      items: [{ label: 'CONTINUAR', primary: true, onClick: () => G.resume() }, ...(T.on ? [{ label: 'SALTAR TUTORIAL', onClick: () => { G.resume(); T.finish(true); } }] : []), { label: 'MISIONES ' + G.missions.count + '/3', onClick: () => G.ui.push(missionsMenu()) }, { label: 'AJUSTES', onClick: () => G.ui.push(settingsMenu()) }, { label: 'LOGROS', onClick: () => G.ui.push(achievementsMenu()) },
+      items: [{ label: 'CONTINUAR', primary: true, onClick: () => G.resume() }, brightItem(), ...(T.on ? [{ label: 'SALTAR TUTORIAL', onClick: () => { G.resume(); T.finish(true); } }] : []), { label: 'MISIONES ' + G.missions.count + '/3', onClick: () => G.ui.push(missionsMenu()) }, { label: 'AJUSTES', onClick: () => G.ui.push(settingsMenu()) }, { label: 'LOGROS', onClick: () => G.ui.push(achievementsMenu()) },
         { label: 'PUNTUACIONES', onClick: () => G.ui.push(topMenu(G.rush ? 'jefes' : G.endless ? 'infinito' : 'normal')) }, { label: 'MODO FOTO', vr: false, onClick: () => G.capture.startPhoto() }, ...(G.mr ? [] : [{ label: 'LABORATORIO GRÁFICO', onClick: () => G.lab.open() }]), ...(G.touch ? [] : [{ label: () => G.coop.on ? 'QUITAR JUGADOR 2' : 'AGREGAR JUGADOR 2 (DRON)', onClick: () => { G.coop.set(!G.coop.on); G.ui.refresh(); } }]), { label: 'REINICIAR PARTIDA', onClick: () => G.restartRun() }, { label: 'SALIR AL MENÚ', onClick: () => G.toMenu() }] };
     return G.story && G.story.active ? G.story.patchPause(def) : def;
   }
