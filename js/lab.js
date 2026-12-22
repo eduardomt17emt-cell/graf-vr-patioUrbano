@@ -85,7 +85,7 @@ export class Lab {
   setMode(id, quiet = false) {
     const G = this.G, sc = G.scene, s = this.saved; this.mode = id;
     // deshacer la vista anterior
-    for (const [o, m] of this.swapped || []) o.material = m; this.swapped = null;
+    for (const [o, m, ic] of this.swapped || []) { o.material = m; if (ic) o.instanceColor = ic; } this.swapped = null;
     for (const [o, v] of s.hidden) o.visible = v; s.hidden = [];
     sc.background = s.bg;
     if (id !== 'final') {
@@ -97,7 +97,9 @@ export class Lab {
       sc.traverse((o) => {
         if (!o.isMesh || !o.visible || !o.material || ui(o)) return;
         const pick = (m) => (id === 'albedo' ? (m.isShaderMaterial ? m : this.basicOf(m)) : this.ov[id]);
-        this.swapped.push([o, o.material]); o.material = Array.isArray(o.material) ? o.material.map(pick) : pick(o.material);
+        // las mallas instanciadas (árboles, autos, fachadas) traen un color por copia que three.js aplica con cualquier material: se quita mientras
+        const ic = id !== 'albedo' && o.isInstancedMesh && o.instanceColor ? o.instanceColor : null; if (ic) o.instanceColor = null;
+        this.swapped.push([o, o.material, ic]); o.material = Array.isArray(o.material) ? o.material.map(pick) : pick(o.material);
       });
       if (id === 'normal' || id === 'depth' || id === 'wire') sc.background = new THREE.Color(id === 'wire' ? 0x02060e : 0x000000);
     }
