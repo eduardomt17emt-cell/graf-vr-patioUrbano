@@ -74,14 +74,19 @@ export function createGame(base) {
   };   // (va antes de crear los módulos: el visor de errores 89 se engancha aquí)
   /* ───── ajustes (se guardan en el navegador; la calidad gráfica NO: el juego siempre abre en ALTA) ───── */
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch (e) { /* sin almacenamiento */ }
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) saved = {};                        // datos dañados (null, número, lista): se usan los de fábrica
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);   // en Windows el ratón no tiene la aceleración del trackpad de Mac: sensibilidad base mayor
   const DEF = { sens: isMac ? 0.0022 : 0.0042, sensY: 0, invertY: false, smoothTurn: true, turnSpeed: 120, snapDeg: 30, volume: 0.9, music: 0.55, sfx: 1, haptics: 1, vrMenu: 1.3, fps: false,
     vignette: 'suave', stance: 'pie', heightOff: 0, lefty: false, initials: 'JUG', keys: {}, padSens: 1, musicMode: 'dinamica', voice: true, autoGfx: false, calm: false, touchSens: 1, touchLayout: {}, coop: false, aimAssist: true, holsters: true, teleport: false, mods: [], skinW: 'std', skinG: 'clasico', impact: 'fuerte', ghost: true, ...EXTRA_DEF };
   if (saved.turnPref) saved.smoothTurn = saved.turnPref === 'smooth';                                    // ajustes de versiones anteriores
   // gráficos (no se guardan: siempre abre en ALTA): resolución, sombras, partículas, clima y reflejos
   const GFX_ALTA = { autoGfx: false, quality: 'alta', res: 1, shadows: 'alta', particles: 'high', weather: true, reflections: true, vrScale: CFG.VR_SCALE };
-  G.settings = { ...DEF, ...Object.fromEntries(Object.entries(saved).filter(([k]) => k in DEF)), ...GFX_ALTA };
-  G.settings.keys = { ...DEFAULT_KEYS, ...(saved.keys && typeof saved.keys === 'object' ? saved.keys : {}) };       // teclas reasignadas (se completan con las de fábrica)
+  const sameKind = (k, v) => typeof v === typeof DEF[k] && (typeof v !== 'number' || Number.isFinite(v)) && (typeof v !== 'object' || (v !== null && Array.isArray(v) === Array.isArray(DEF[k])));
+  G.settings = { ...DEF, ...Object.fromEntries(Object.entries(saved).filter(([k, v]) => k in DEF && sameKind(k, v))), ...GFX_ALTA };   // un dato de otro tipo (texto en vez de número, etc.) se ignora
+  { const S = G.settings, lim = (k, a, b) => { S[k] = clamp(S[k], a, b); };                                 // y los números fuera de rango se acomodan a lo que permite el menú
+    lim('sens', 0.0007, 0.012); if (S.sensY) lim('sensY', 0.0007, 0.012); lim('turnSpeed', 45, 240); lim('snapDeg', 15, 90); lim('heightOff', -0.5, 1.2); lim('padSens', 0.4, 2.5); lim('touchSens', 0.3, 3);
+    for (const k of ['volume', 'music', 'sfx', 'haptics']) lim(k, 0, 1); if (![1, 1.3, 1.6].includes(S.vrMenu)) S.vrMenu = 1.3; }
+  G.settings.keys = { ...DEFAULT_KEYS, ...(saved.keys && typeof saved.keys === 'object' ? Object.fromEntries(Object.entries(saved.keys).filter(([, v]) => typeof v === 'string' && v)) : {}) };       // teclas reasignadas (se completan con las de fábrica)
   const NOSAVE = new Set(Object.keys(GFX_ALTA));
   const saveSettings = () => { try { localStorage.setItem(SKEY, JSON.stringify(Object.fromEntries(Object.entries(G.settings).filter(([k]) => !NOSAVE.has(k))))); } catch (e) { /* sin almacenamiento */ } };
   G.saveSettings = saveSettings;
