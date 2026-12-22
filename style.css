@@ -569,3 +569,7 @@ body.isphone .story .sobj small, body.touchmode .story .sobj small { font-size: 
 body.isphone .story .sobj em, body.touchmode .story .sobj em { display: none; }
 body.isphone .story .sseg, body.touchmode .story .sseg { margin-top: 5px; }
 @media (max-height: 440px) { #menu canvas.castview { width: 24vh; margin: 0 auto 4px; border-radius: 12px; } }
+/* 5.2: ícono de la categoría como marca de agua en las tarjetas de mejora */
+.ucard { position: relative; overflow: hidden; }
+.ucard svg.uico { position: absolute; right: 10px; bottom: 8px; width: 58px; height: 58px; fill: none; stroke: var(--rc, #7fc4ff); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .16; pointer-events: none; transition: opacity .2s, transform .25s; }
+.ucard:hover svg.uico, .ucard:focus-visible svg.uico { opacity: .3; transform: scale(1.08) rotate(-4deg); }

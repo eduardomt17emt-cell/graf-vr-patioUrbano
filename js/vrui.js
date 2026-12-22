@@ -2,6 +2,7 @@
 // barra del jefe (fija arriba de la vista, sigue la mirada con suavidad), indicador de daño direccional, destellos y
 // viñeta de comodidad al moverse/girar. Todo se dibuja en canvas 2D y se muestra como texturas.
 import * as THREE from 'three';
+import { drawIcon, iconFor } from './icons.js';
 import { CFG } from './config.js';
 import { clamp, damp } from './util.js';
 import { fmt, roundRect, wrapText, drawRadar } from './hudutil.js';
@@ -162,6 +163,7 @@ export class VRUI {
         const cd = b.card, sm = b.small, col = cd.col || '#38d4ff';
         c.globalAlpha = cd.off ? 0.55 : 1; c.fillStyle = hov ? 'rgba(60,110,200,.8)' : 'rgba(30,60,120,.6)'; roundRect(c, b.x, b.y, b.w, b.h, 22); c.fill(); c.strokeStyle = hov ? '#ff9a3a' : col; c.lineWidth = hov ? 6 : 3.5; c.stroke();
         c.fillStyle = col; c.globalAlpha *= 0.9; roundRect(c, b.x + 14, b.y + 12, b.w - 28, 7, 3.5); c.fill(); c.globalAlpha = cd.off ? 0.55 : 1;
+        if (iconFor(cd.tag)) { const is = Math.round(Math.min(b.w, b.h) * 0.34); c.globalAlpha *= 0.16; drawIcon(c, cd.tag, b.x + b.w - is - 12, b.y + b.h - is - 12, is, col, 1.6); c.globalAlpha = cd.off ? 0.55 : 1; }   // 5.2: ícono de la categoría como marca de agua
         c.textAlign = 'left'; c.font = `800 ${sm ? 17 : 20}px ${FONT}`; c.fillStyle = col; c.fillText((cd.rname ? cd.rname + ' · ' : '') + (cd.tag || 'MEJORA'), b.x + 16, b.y + 50, b.w - 60);
         let fs = sm ? 28 : 34; c.font = `900 ${fs}px ${FONT}`; const longW = () => Math.max(...String(cd.title).split(' ').map((w) => c.measureText(w).width)); while (fs > 18 && longW() > b.w - 32) { fs -= 2; c.font = `900 ${fs}px ${FONT}`; }   // una palabra larga achica la letra en vez de salirse
         c.fillStyle = '#fff'; const th = wrapText(c, cd.title, b.x + 16, b.y + 96, b.w - 32, Math.round(fs * 1.17));

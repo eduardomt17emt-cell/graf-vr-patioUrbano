@@ -2,6 +2,7 @@
 // En VR delega en vrui.js (paneles 3D). Los menús son "definiciones" (título, líneas, tarjetas, botones…) que se dibujan
 // igual en PC (HTML) y en VR (canvas), y se pueden apilar (submenús con VOLVER).
 import * as THREE from 'three';
+import { iconSVG } from './icons.js';
 import { CFG } from './config.js';
 import { clamp, cap } from './util.js';
 import { words } from './voice.js';
@@ -114,7 +115,7 @@ export class UI {
     }
     (def.cards || []).forEach((cd, i) => {
       const b = document.createElement('button'); b.className = 'ucard' + (cd.off ? ' off' : ''); if (cd.col) b.style.setProperty('--rc', cd.col);
-      b.innerHTML = `<kbd>${i + 1}</kbd><small></small><b></b><span></span>${cd.foot ? '<i></i>' : cd.lv > 1 ? `<i>NIVEL ${cd.lv} / ${cd.max}</i>` : cd.max > 1 && cd.max < 90 ? `<i>hasta nivel ${cd.max}</i>` : ''}`;
+      b.innerHTML = `<kbd>${i + 1}</kbd>${iconSVG(cd.tag)}<small></small><b></b><span></span>${cd.foot ? '<i></i>' : cd.lv > 1 ? `<i>NIVEL ${cd.lv} / ${cd.max}</i>` : cd.max > 1 && cd.max < 90 ? `<i>hasta nivel ${cd.max}</i>` : ''}`;
       b.querySelector('small').textContent = (cd.rname ? cd.rname + ' · ' : '') + (cd.tag || 'MEJORA'); b.querySelector('b').textContent = cd.title; b.querySelector('span').textContent = cd.desc; if (cd.foot) b.querySelector('i').textContent = cd.foot;
       b.onclick = () => { this.G.audio.play('click'); cd.onClick(); }; E.cards.appendChild(b);
     });
