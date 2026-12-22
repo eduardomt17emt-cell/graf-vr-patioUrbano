@@ -68,6 +68,7 @@ export function arenaMap(G) {
   c.fillStyle = 'rgba(40,90,150,.28)'; c.beginPath(); c.arc(0, 0, R, 0, 7); c.fill();
   c.fillStyle = 'rgba(150,190,235,.5)'; c.strokeStyle = 'rgba(190,225,255,.55)'; c.lineWidth = 0.25;
   for (const o of W.colliders) {
+    if (o.dyn) continue;                                                                         // los objetos que se mueven (barriles, cajas) no van en el plano
     if (o.k === 'b' && o.hx > 0.25 && o.hz > 0.25 && Math.hypot(o.x, o.z) < L) { c.save(); c.translate(o.x, o.z); c.rotate(-(o.rot || 0)); c.fillRect(-o.hx, -o.hz, o.hx * 2, o.hz * 2); c.strokeRect(-o.hx, -o.hz, o.hx * 2, o.hz * 2); c.restore(); }
     else if (o.k === 'c' && o.r >= 0.3 && Math.hypot(o.x, o.z) < L) { c.beginPath(); c.arc(o.x, o.z, o.r, 0, 7); c.fill(); }
   }
