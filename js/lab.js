@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { CFG } from './config.js';
 
-const _sz = new THREE.Vector2();
+const _sz = new THREE.Vector2(), _f = new THREE.Vector3();
 const MODES = [
   { id: 'final', name: 'IMAGEN FINAL', info: 'Lo que ves al jugar: materiales PBR (color, rugosidad y metal), luz del entorno HDR, niebla, mapa de sombras y tonemapping ACES. Las demás vistas separan esas piezas.' },
   { id: 'wire', name: 'MALLA DE ALAMBRE', info: 'Todo objeto 3D es una malla de triángulos (vértices unidos por aristas). Aquí se ven solo las aristas: más triángulos dan más detalle pero más trabajo para la GPU.' },
@@ -65,7 +65,7 @@ export class Lab {
     });
     const over = (side) => new THREE.MeshBasicMaterial({ color: new THREE.Color(0.042, 0.017, 0.006), blending: THREE.AdditiveBlending, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false, side });
     this.ov = { wire: new THREE.MeshBasicMaterial({ color: 0x7fe9ff, wireframe: true, fog: false, side: D }), normal: new THREE.MeshNormalMaterial({ side: D }), depth: this.depthMat, clay: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, metalness: 0, side: D }), flat: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0, flatShading: true, side: D }), lambert: new THREE.MeshLambertMaterial({ color: 0xffffff, side: D }), phong: new THREE.MeshPhongMaterial({ color: 0xffffff, specular: 0xffffff, shininess: 70, side: D }), uv: this.uvMat, over: over(THREE.FrontSide), overD: over(D) };
-    if (vr) { this.def = this.vrMenu(); G.ui.push(this.def); } else this.buildPanel();
+    if (vr) { this.rig0 = { p: G.rig.position.clone(), r: G.rig.rotation.clone() }; this.def = this.vrMenu(); G.ui.push(this.def); } else this.buildPanel();
     this.setMode('final', true); this.applyLayers();
     if (!vr) { this._key = (e) => { if (!this.on) return; const n = e.key === '0' ? 10 : e.key === '-' ? 11 : +e.key; if (n >= 1 && n <= MODES.length) { this.setMode(MODES[n - 1].id); e.preventDefault(); } }; addEventListener('keydown', this._key); }
     G.audio.play('ui');
@@ -81,6 +81,7 @@ export class Lab {
     for (const [l, v] of s.lights) l.visible = v;
     this.restoreProjection(); if (this._key) { removeEventListener('keydown', this._key); this._key = null; }
     this.setSplit(false); this.dropMini();
+    if (this.rig0) { G.rig.position.copy(this.rig0.p); G.rig.rotation.copy(this.rig0.r); G.rig.updateMatrixWorld(true); this.rig0 = null; }   // en el visor: regresas a donde estabas
     this.tourOn = false; document.body.classList.remove('labtour'); if (this._tourStop) { G.renderer.domElement.removeEventListener('mousedown', this._tourStop); this._tourStop = null; } if (this._tourKey) { removeEventListener('keydown', this._tourKey); this._tourKey = null; }
     for (const m of Object.values(this.ov)) m.dispose(); for (const m of this.cache.values()) m.dispose(); this.cache.clear();
     if (this.panel) { this.panel.remove(); this.panel = null; } document.body.classList.remove('labmode');
@@ -97,7 +98,7 @@ export class Lab {
       items.push({ label: () => 'LUNA: DIRECCIÓN ' + this.sunGet().az + '°', dec: () => step(-15, 0), inc: () => step(15, 0) }, { label: () => 'LUNA: ALTURA ' + this.sunGet().el + '°', dec: () => step(0, -8), inc: () => step(0, 8) });
     }
     items.push({ label: 'SALIR DEL LABORATORIO', primary: true, onClick: () => this.close() });
-    return { title: 'LABORATORIO GRÁFICO', grid: true, lines: [{ t: () => this.infoTxt }, { t: () => this.statsLine(), cls: 'small' }], items, back: () => this.close() };
+    return { title: 'LABORATORIO GRÁFICO', grid: true, lines: [{ t: () => this.infoTxt }, { t: () => this.statsLine(), cls: 'small' }, { t: 'Palanca izquierda: recorrer la escena congelada · derecha: girar · al salir regresas a tu lugar', cls: 'small' }], items, back: () => this.close() };
   }
   statsLine() { const I = this.G.renderer.info; return 'La GPU dibuja ' + I.render.calls + ' llamadas · ' + I.render.triangles.toLocaleString('es-MX') + ' triángulos' + (I.render.lines ? ' · ' + I.render.lines.toLocaleString('es-MX') + ' líneas' : '') + ' · ' + (I.programs ? I.programs.length : '?') + ' shaders (las dos vistas de los ojos y el mapa de sombras)'; }
 
@@ -188,6 +189,7 @@ export class Lab {
     if (!this.on) return; const G = this.G; if (this.tourOn) this.tourStep(rdt);
     if (this.inVR) {                                                                      // en el visor: si se salió del menú (botón B, continuar o fin de la sesión) se deja la escena como estaba
       if (G.ui.menu !== this.def || !G.renderer.xr.isPresenting || G.state !== 'paused') { this.def = null; this.close(); return; }
+      this.vrMove(rdt);
       if (this.mini && this.mini.on) { this.miniPlace(); if ((this._t || 0) % 3 === 0) this.miniRender(); }
       if ((this._t = (this._t || 0) + 1) % 36 === 0) G.ui.refresh(); return;
     }
@@ -258,6 +260,19 @@ export class Lab {
   restoreTransforms() {
     for (const [g, o] of this.edited) { g.position.copy(o.p); g.rotation.copy(o.r); g.scale.copy(o.s); g.updateMatrixWorld(true); } this.edited.clear(); this.sel = null;
     if (this.selAx) { this.selAx.parent && this.selAx.parent.remove(this.selAx); this.selAx.geometry.dispose(); this.selAx.material.dispose(); this.selAx = null; }
+  }
+
+  /* ───── visor: palanca izquierda para recorrer la escena congelada, derecha para girar ───── */
+  vrMove(rdt) {
+    const G = this.G, s = G.input.s, rig = G.rig; if (!s || G.mr) return; const d2r = THREE.MathUtils.degToRad;
+    if (s.turnSnap) G.player.rotateAroundHead(d2r(G.settings.snapDeg || 30) * s.turnSnap);
+    if (s.turnSmooth) G.player.rotateAroundHead(-d2r(s.turnSmooth * (G.settings.turnSpeed || 120)) * rdt);
+    const mx = s.move.x, mz = s.move.z, m = Math.min(1, Math.hypot(mx, mz)); if (m < 0.05) return;
+    G.camera.getWorldDirection(_f); _f.y = 0; if (_f.lengthSq() < 1e-6) _f.set(0, 0, -1); _f.normalize();
+    const sp = (s.sprint ? 7 : 3.2) * m * rdt, rx = -_f.z, rz = _f.x, k = 1 / Math.max(1e-3, Math.hypot(mx, mz));
+    rig.position.x += (_f.x * -mz + rx * mx) * k * sp; rig.position.z += (_f.z * -mz + rz * mx) * k * sp;
+    const lim = CFG.ARENA_R + 6, dd = Math.hypot(rig.position.x, rig.position.z); if (dd > lim) { rig.position.x *= lim / dd; rig.position.z *= lim / dd; }
+    rig.updateMatrixWorld(true);
   }
 
   /* ───── visor: maqueta desde arriba (cámara ortográfica dibujada en una textura, junto al panel) ───── */
