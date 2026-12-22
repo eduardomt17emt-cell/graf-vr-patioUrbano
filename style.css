@@ -568,3 +568,4 @@ body.isphone .story .sobj b, body.touchmode .story .sobj b { font-size: 12px; ma
 body.isphone .story .sobj small, body.touchmode .story .sobj small { font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.isphone .story .sobj em, body.touchmode .story .sobj em { display: none; }
 body.isphone .story .sseg, body.touchmode .story .sseg { margin-top: 5px; }
+@media (max-height: 440px) { #menu canvas.castview { width: 24vh; margin: 0 auto 4px; border-radius: 12px; } }
