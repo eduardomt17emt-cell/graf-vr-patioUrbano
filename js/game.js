@@ -456,7 +456,7 @@ export function createGame(base) {
       : G.pauseWhy === 'system' ? [{ t: 'Pausa automática: abriste el menú del visor o te lo quitaste.', cls: 'small' }] : [];
     const def = { title: 'PAUSA', lines: [where + ' · ' + ARENA.name + (G.demo ? ' · DEMO' : ''), ...why, ...(up ? [{ t: 'Mejoras: ' + up, cls: 'small' }] : [])], primary: () => G.resume(), foot: vrOn() ? (G.settings.lefty ? 'Botón B para continuar' : 'Botón Y para continuar') : 'P o Esc para continuar',
       items: [{ label: 'CONTINUAR', primary: true, onClick: () => G.resume() }, ...(T.on ? [{ label: 'SALTAR TUTORIAL', onClick: () => { G.resume(); T.finish(true); } }] : []), { label: 'MISIONES ' + G.missions.count + '/3', onClick: () => G.ui.push(missionsMenu()) }, { label: 'AJUSTES', onClick: () => G.ui.push(settingsMenu()) }, { label: 'LOGROS', onClick: () => G.ui.push(achievementsMenu()) },
-        { label: 'PUNTUACIONES', onClick: () => G.ui.push(topMenu(G.rush ? 'jefes' : G.endless ? 'infinito' : 'normal')) }, { label: 'MODO FOTO', vr: false, onClick: () => G.capture.startPhoto() }, { label: 'LABORATORIO GRÁFICO', vr: false, onClick: () => G.lab.open() }, ...(G.touch ? [] : [{ label: () => G.coop.on ? 'QUITAR JUGADOR 2' : 'AGREGAR JUGADOR 2 (DRON)', onClick: () => { G.coop.set(!G.coop.on); G.ui.refresh(); } }]), { label: 'REINICIAR PARTIDA', onClick: () => G.restartRun() }, { label: 'SALIR AL MENÚ', onClick: () => G.toMenu() }] };
+        { label: 'PUNTUACIONES', onClick: () => G.ui.push(topMenu(G.rush ? 'jefes' : G.endless ? 'infinito' : 'normal')) }, { label: 'MODO FOTO', vr: false, onClick: () => G.capture.startPhoto() }, ...(G.mr ? [] : [{ label: 'LABORATORIO GRÁFICO', onClick: () => G.lab.open() }]), ...(G.touch ? [] : [{ label: () => G.coop.on ? 'QUITAR JUGADOR 2' : 'AGREGAR JUGADOR 2 (DRON)', onClick: () => { G.coop.set(!G.coop.on); G.ui.refresh(); } }]), { label: 'REINICIAR PARTIDA', onClick: () => G.restartRun() }, { label: 'SALIR AL MENÚ', onClick: () => G.toMenu() }] };
     return G.story && G.story.active ? G.story.patchPause(def) : def;
   }
   function titleMenu() {
@@ -713,7 +713,8 @@ export function createGame(base) {
     try { G.story.update(rdt); } catch (e) { G.report('modo historia', e); }
     try { G.coop.update(gdt, rdt); } catch (e) { G.report('jugador 2', e); }
     try { G.gfx.update(rdt, gdt); } catch (e) { G.report('gráficos 4.8', e); }
-    if (G.state === 'photo') { try { G.capture.photoStep(rdt); } catch (e) { G.report('modo foto', e); } try { G.lab.update(); } catch (e) { G.report('laboratorio gráfico', e); } }
+    if (G.state === 'photo') { try { G.capture.photoStep(rdt); } catch (e) { G.report('modo foto', e); } }
+    if (G.lab.on) try { G.lab.update(); } catch (e) { G.report('laboratorio gráfico', e); }
     if (G.world.wind) G.audio.wind(G.state === 'menu' ? 0.35 : G.state === 'paused' ? 0.18 : 0.55);         // azotea: viento constante con ráfagas
   };
   // música dinámica: más capas con más enemigos, jefe, eventos o poca vida; las fases del jefe aceleran el tempo

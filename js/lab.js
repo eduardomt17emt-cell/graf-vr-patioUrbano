@@ -3,7 +3,8 @@
 // encienden encima: ejes y transformaciones (con la matriz del modelo), formas de colisión, la cámara del mapa de
 // sombras, proyección ortográfica, sombras, niebla, luz del entorno HDR y luces. Cada opción trae una explicación
 // corta con el tema de Graficación que muestra, y un panel con lo que la GPU dibuja en ese cuadro.
-// Solo en computadora y teléfono (en el visor no hay modo foto ni panel HTML).
+// En computadora y teléfono usa la cámara libre del modo foto y un panel HTML; en el visor (5.1) se abre desde la pausa:
+// la escena queda congelada a tu alrededor, las opciones salen en el panel flotante y la proyección ortográfica no aplica.
 import * as THREE from 'three';
 import { CFG } from './config.js';
 
@@ -38,22 +39,23 @@ export class Lab {
   }
 
   open() {
-    const G = this.G; if (this.on || G.renderer.xr.isPresenting) return;
-    if (!G.capture.photo) G.capture.startPhoto(); if (!G.capture.photo) return;
-    const S = G.settings, W = G.world;
-    this.on = true; this.saved = { post: S.post, bg: G.scene.background, fog: G.scene.fog, env: G.scene.environment, shadow: G.renderer.shadowMap.enabled, lights: [], hidden: [] };
+    const G = this.G; if (this.on || G.mr) return; const vr = G.renderer.xr.isPresenting;
+    if (!vr) { if (!G.capture.photo) G.capture.startPhoto(); if (!G.capture.photo) return; }
+    const S = G.settings;
+    this.on = true; this.inVR = vr; this.infoTxt = MODES[0].info; this.saved = { post: S.post, bg: G.scene.background, fog: G.scene.fog, env: G.scene.environment, shadow: G.renderer.shadowMap.enabled, lights: [], hidden: [] };
     S.post = false;                                                                     // el posprocesado (sombras de contacto) se apaga mientras: cada vista se dibuja directo
     G.scene.traverse((o) => { if (o.isLight && !o.isAmbientLight && !o.isHemisphereLight) this.saved.lights.push([o, o.visible]); });
     this.L = {}; for (const l of LAYERS) this.L[l.id] = !!l.on;
     this.depthMat = new THREE.ShaderMaterial({
-      uniforms: { far: { value: 60 } },
+      uniforms: { far: { value: 60 } }, side: THREE.DoubleSide,
       vertexShader: 'varying float vZ;\n#include <common>\nvoid main() {\n#include <begin_vertex>\n#include <project_vertex>\n  vZ = -mvPosition.z;\n}',
       fragmentShader: 'uniform float far; varying float vZ;\nvoid main() { float d = 1.0 - clamp(vZ / far, 0.0, 1.0); gl_FragColor = vec4(vec3(pow(d, 1.5)), 1.0); }',
     });
-    this.ov = { wire: new THREE.MeshBasicMaterial({ color: 0x7fe9ff, wireframe: true, fog: false }), normal: new THREE.MeshNormalMaterial(), depth: this.depthMat, clay: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, metalness: 0 }) };
-    this.buildPanel(); this.setMode('final'); this.applyLayers();
-    this._key = (e) => { if (!this.on) return; const n = +e.key; if (n >= 1 && n <= MODES.length) { this.setMode(MODES[n - 1].id); e.preventDefault(); } };
-    addEventListener('keydown', this._key);
+    const D = THREE.DoubleSide;
+    this.ov = { wire: new THREE.MeshBasicMaterial({ color: 0x7fe9ff, wireframe: true, fog: false, side: D }), normal: new THREE.MeshNormalMaterial({ side: D }), depth: this.depthMat, clay: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, metalness: 0, side: D }) };
+    if (vr) { this.def = this.vrMenu(); G.ui.push(this.def); } else this.buildPanel();
+    this.setMode('final', true); this.applyLayers();
+    if (!vr) { this._key = (e) => { if (!this.on) return; const n = +e.key; if (n >= 1 && n <= MODES.length) { this.setMode(MODES[n - 1].id); e.preventDefault(); } }; addEventListener('keydown', this._key); }
     G.audio.play('ui');
   }
 
@@ -64,29 +66,43 @@ export class Lab {
     const s = this.saved; G.settings.post = s.post; G.scene.background = s.bg; G.scene.fog = s.fog; G.scene.environment = s.env;
     if (G.renderer.shadowMap.enabled !== s.shadow) { G.renderer.shadowMap.enabled = s.shadow; this.dirtyMaterials(); }
     for (const [l, v] of s.lights) l.visible = v;
-    this.restoreProjection(); removeEventListener('keydown', this._key);
+    this.restoreProjection(); if (this._key) { removeEventListener('keydown', this._key); this._key = null; }
     for (const m of Object.values(this.ov)) m.dispose(); for (const m of this.cache.values()) m.dispose(); this.cache.clear();
     if (this.panel) { this.panel.remove(); this.panel = null; } document.body.classList.remove('labmode');
-    if (!fromPhoto) G.capture.endPhoto();
+    if (this.inVR) { if (G.ui.menu === this.def) G.ui.back(); this.def = null; } else if (!fromPhoto) G.capture.endPhoto();
   }
+
+  // menú del visor: las vistas, las capas (sin la proyección ortográfica: en el visor la proyección la pone cada ojo) y las estadísticas
+  vrMenu() {
+    const items = MODES.map((m) => ({ label: () => (this.mode === m.id ? '▶ ' : '') + m.name, onClick: () => { this.setMode(m.id); this.G.ui.refresh(); } }));
+    for (const l of LAYERS) if (l.id !== 'ortho') items.push({ label: () => l.name + '  ' + (this.L[l.id] ? 'SÍ' : 'NO'), onClick: () => { this.toggle(l.id); this.G.ui.refresh(); } });
+    items.push({ label: 'SALIR DEL LABORATORIO', primary: true, onClick: () => this.close() });
+    return { title: 'LABORATORIO GRÁFICO', grid: true, lines: [{ t: () => this.infoTxt }, { t: () => this.statsLine(), cls: 'small' }], items, back: () => this.close() };
+  }
+  statsLine() { const I = this.G.renderer.info; return 'La GPU dibuja ' + I.render.calls + ' llamadas · ' + I.render.triangles.toLocaleString('es-MX') + ' triángulos' + (I.render.lines ? ' · ' + I.render.lines.toLocaleString('es-MX') + ' líneas' : '') + ' · ' + (I.programs ? I.programs.length : '?') + ' shaders (las dos vistas de los ojos y el mapa de sombras)'; }
 
   /* ───── vistas (materiales que reemplazan a los de la escena) ───── */
   setMode(id, quiet = false) {
     const G = this.G, sc = G.scene, s = this.saved; this.mode = id;
     // deshacer la vista anterior
-    sc.overrideMaterial = null; for (const [o, m] of this.swapped || []) o.material = m; this.swapped = null;
+    for (const [o, m] of this.swapped || []) o.material = m; this.swapped = null;
     for (const [o, v] of s.hidden) o.visible = v; s.hidden = [];
     sc.background = s.bg;
     if (id !== 'final') {
-      // efectos brillantes (sumas de luz), letreros y partículas no tienen forma real: se esconden para que se vea la geometría
-      sc.traverse((o) => { if (!o.visible) return; const m = o.material; if (o.isSprite || o.isPoints || (m && !Array.isArray(m) && m.blending === THREE.AdditiveBlending)) { s.hidden.push([o, true]); o.visible = false; } });
-      if (id === 'albedo') {
-        this.swapped = [];
-        sc.traverse((o) => { if (!(o.isMesh || o.isInstancedMesh) || !o.material || Array.isArray(o.material) || o.material.isShaderMaterial) return; this.swapped.push([o, o.material]); o.material = this.basicOf(o.material); });
-      } else sc.overrideMaterial = this.ov[id];
+      // se reemplaza el material de cada malla (no uno general para toda la escena): así los menús y avisos del visor, que se
+      // dibujan encima de todo (sin prueba de profundidad), y las ayudas del laboratorio se quedan como están
+      const ui = (o) => o.userData.lab || [].concat(o.material).some((m) => m && m.depthTest === false);
+      sc.traverse((o) => { if (!o.visible || !o.material || ui(o)) return; const m = o.material; if (o.isSprite || o.isPoints || (!Array.isArray(m) && m.blending === THREE.AdditiveBlending)) { s.hidden.push([o, true]); o.visible = false; } });   // brillos, letreros y partículas no tienen forma real
+      this.swapped = [];
+      sc.traverse((o) => {
+        if (!o.isMesh || !o.visible || !o.material || ui(o)) return;
+        const pick = (m) => (id === 'albedo' ? (m.isShaderMaterial ? m : this.basicOf(m)) : this.ov[id]);
+        this.swapped.push([o, o.material]); o.material = Array.isArray(o.material) ? o.material.map(pick) : pick(o.material);
+      });
       if (id === 'normal' || id === 'depth' || id === 'wire') sc.background = new THREE.Color(id === 'wire' ? 0x02060e : 0x000000);
     }
-    if (this.panel) { for (const b of this.panel.querySelectorAll('[data-mode]')) b.classList.toggle('on', b.dataset.mode === id); this.info((MODES.find((m) => m.id === id) || MODES[0]).info); }
+    this.info((MODES.find((m) => m.id === id) || MODES[0]).info);
+    if (this.panel) for (const b of this.panel.querySelectorAll('[data-mode]')) b.classList.toggle('on', b.dataset.mode === id);
     if (!quiet) G.audio.play('ui', { vol: 0.5 });
   }
   basicOf(m) {
@@ -147,6 +163,10 @@ export class Lab {
   /* ───── cada cuadro (lo llama el bucle del juego mientras está abierto) ───── */
   update() {
     if (!this.on) return; const G = this.G;
+    if (this.inVR) {                                                                      // en el visor: si se salió del menú (botón B, continuar o fin de la sesión) se deja la escena como estaba
+      if (G.ui.menu !== this.def || !G.renderer.xr.isPresenting || G.state !== 'paused') { this.def = null; this.close(); return; }
+      if ((this._t = (this._t || 0) + 1) % 36 === 0) G.ui.refresh(); return;
+    }
     if (this.orthoOn) this.orthoMatrix();                                                // el modo foto vuelve a fijar la cámara: se reaplica la proyección
     if ((this._t = (this._t || 0) + 1) % 12 !== 0 || !this.panel) return;
     const I = G.renderer.info, cv = G.renderer.domElement; let meshes = 0, lights = 0; G.scene.traverse((o) => { if (o.visible) { if (o.isMesh || o.isInstancedMesh) meshes++; if (o.isLight) lights++; } });
@@ -175,6 +195,6 @@ export class Lab {
     document.body.appendChild(p); this.paintButtons();
   }
   paintButtons() { if (!this.panel) return; for (const b of this.panel.querySelectorAll('[data-layer]')) b.classList.toggle('on', !!this.L[b.dataset.layer]); }
-  info(t) { if (this.panel) this.panel.querySelector('.linfo').textContent = t; }
+  info(t) { this.infoTxt = t; if (this.panel) this.panel.querySelector('.linfo').textContent = t; }
 }
 export const LAB_MODES = MODES, LAB_LAYERS = LAYERS;
