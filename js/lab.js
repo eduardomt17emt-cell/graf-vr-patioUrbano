@@ -85,6 +85,7 @@ export class Lab {
     this.restoreProjection(); if (this._key) { removeEventListener('keydown', this._key); this._key = null; }
     this.setSplit(false); this.dropMini();
     if (this.saved && this.saved.sh && G.world.lights.moon && G.world.lights.moon.shadow.mapSize.x !== this.saved.sh.size) this.shadowRes(this.saved.sh.size, true);
+    if (this.far0) { G.camera.far = this.far0; G.camera.updateProjectionMatrix(); this.far0 = 0; }   // (el campo de visión lo regresa el modo foto)
     if (this.rig0) { G.rig.position.copy(this.rig0.p); G.rig.rotation.copy(this.rig0.r); G.rig.updateMatrixWorld(true); this.rig0 = null; }   // en el visor: regresas a donde estabas
     this.tourOn = false; document.body.classList.remove('labtour'); if (this._tourStop) { G.renderer.domElement.removeEventListener('mousedown', this._tourStop); this._tourStop = null; } if (this._tourKey) { removeEventListener('keydown', this._tourKey); this._tourKey = null; }
     for (const m of Object.values(this.ov)) m.dispose(); for (const m of this.cache.values()) m.dispose(); this.cache.clear();
@@ -247,7 +248,7 @@ export class Lab {
     this.sel = e; const g = e.group; if (!this.edited.has(g)) this.edited.set(g, { p: g.position.clone(), r: g.rotation.clone(), s: g.scale.clone() });
     if (this.selAx) { this.selAx.parent && this.selAx.parent.remove(this.selAx); this.selAx.geometry.dispose(); this.selAx.material.dispose(); }
     const ax = this.selAx = new THREE.AxesHelper(2.2 / Math.max(0.2, g.scale.x || 1)); ax.material.depthTest = false; ax.material.transparent = true; ax.renderOrder = 991; ax.userData.lab = true; g.add(ax);
-    const o = this.edited.get(g), box = this.panel.querySelector('.lsl'); box.hidden = false; box.innerHTML = '';
+    const o = this.edited.get(g), box = this.panel.querySelector('.ltr .lsl'); box.hidden = false; box.innerHTML = '';
     const rows = [['tx', 'Traslación X', -4, 4, 0.05, 0, 'm'], ['ty', 'Traslación Y', -1, 4, 0.05, 0, 'm'], ['tz', 'Traslación Z', -4, 4, 0.05, 0, 'm'], ['rx', 'Rotación X', -180, 180, 1, 0, '°'], ['ry', 'Rotación Y', -180, 180, 1, 0, '°'], ['rz', 'Rotación Z', -180, 180, 1, 0, '°'], ['sc', 'Escala', 0.25, 3, 0.05, 1, '×']];
     this.tr = { tx: 0, ty: 0, tz: 0, rx: 0, ry: 0, rz: 0, sc: 1 };
     const apply = () => { const t = this.tr, d = THREE.MathUtils.degToRad; g.position.set(o.p.x + t.tx, o.p.y + t.ty, o.p.z + t.tz); g.rotation.set(o.r.x + d(t.rx), o.r.y + d(t.ry), o.r.z + d(t.rz)); g.scale.copy(o.s).multiplyScalar(t.sc); g.updateMatrixWorld(true); };
@@ -358,6 +359,20 @@ export class Lab {
     finally { for (const [o, m, ic] of back) { o.material = m; o.instanceColor = ic; } for (const [o] of s.hidden) o.visible = false; sc.background = bg; rd.setScissorTest(false); }
   }
 
+  /* ───── cámara: campo de visión y plano lejano (pirámide de visión) ───── */
+  buildCam(box) {
+    const G = this.G, c = G.camera; this.far0 = c.far; const ins = {};
+    const rows = [['fov', 'Campo de visión', 20, 120, 1, Math.round(c.fov), '°'], ['far', 'Plano lejano', 4, 300, 1, Math.min(300, Math.round(c.far)), 'm']];
+    const apply = () => { c.fov = +ins.fov.value; c.far = +ins.far.value >= 300 ? this.far0 : +ins.far.value; c.updateProjectionMatrix(); if (this.orthoOn) this.orthoMatrix();
+      this.info('La cámara solo dibuja lo que cae dentro de su pirámide de visión (frustum): un ángulo (campo de visión) y dos planos, el cercano y el lejano. Lo que queda más lejos que el plano lejano se recorta. Con un campo de visión grande caben más cosas pero se deforman las orillas, como un gran angular. Ahora: ' + Math.round(c.fov) + '° y ' + (c.far >= this.far0 ? 'sin límite (' + Math.round(this.far0) + ' m)' : Math.round(c.far) + ' m') + '.'); };
+    for (const [k, name, mn, mx, st, v, u] of rows) {
+      const r = document.createElement('label'); r.innerHTML = '<span></span><input type="range"><em></em>'; const [sp, inp, em] = r.children; sp.textContent = name; ins[k] = inp;
+      Object.assign(inp, { min: mn, max: mx, step: st, value: v }); const show = () => { em.textContent = k === 'far' && +inp.value >= 300 ? 'todo' : inp.value + ' ' + u; };
+      inp.oninput = () => { show(); apply(); }; show(); box.appendChild(r);
+    }
+    const rb = document.createElement('button'); rb.textContent = 'CÁMARA NORMAL'; rb.onclick = () => { ins.fov.value = this.G.capture.photo ? Math.round(this.G.capture.photo.fov) : 75; ins.far.value = 300; for (const i of Object.values(ins)) i.oninput(); }; box.appendChild(rb);
+  }
+
   /* ───── luz principal (la luna): dirección y altura ───── */
   sunGet() { const m = this.G.world.lights.moon, d = m.position.clone().sub(m.target.position).normalize(); return { az: Math.round((THREE.MathUtils.radToDeg(Math.atan2(-d.x, -d.z)) + 360) % 360), el: Math.round(THREE.MathUtils.radToDeg(Math.asin(d.y))) }; }
   sunSet(az, el) {
@@ -384,11 +399,12 @@ export class Lab {
   /* ───── panel ───── */
   buildPanel() {
     const p = this.panel = document.createElement('div'); p.id = 'labPanel'; document.body.classList.add('labmode');
-    p.innerHTML = '<h3>LABORATORIO GRÁFICO</h3><small>Vistas <kbd>1</kbd>…<kbd>0</kbd> <kbd>−</kbd> · la cámara se mueve como en el modo foto</small><div class="lmodes"></div><button class="ltour">▶ RECORRIDO AUTOMÁTICO (para proyectar)</button><button class="lsplit">◧ PANTALLA DIVIDIDA (comparar con la imagen final)</button><b class="lsub">CAPAS</b><div class="llayers"></div><p class="linfo"></p><b class="lsub">LUZ PRINCIPAL (LUNA)</b><div class="lsl lsun"></div><b class="lsub">TRANSFORMAR UN OBJETO</b><div class="ltr"><button class="lpick">ELEGIR EL ENEMIGO AL QUE APUNTAS</button><div class="lsl" hidden></div></div><pre class="lstats"></pre><button class="lexit">SALIR DEL LABORATORIO</button>';
+    p.innerHTML = '<h3>LABORATORIO GRÁFICO</h3><small>Vistas <kbd>1</kbd>…<kbd>0</kbd> <kbd>−</kbd> · la cámara se mueve como en el modo foto</small><div class="lmodes"></div><button class="ltour">▶ RECORRIDO AUTOMÁTICO (para proyectar)</button><button class="lsplit">◧ PANTALLA DIVIDIDA (comparar con la imagen final)</button><b class="lsub">CAPAS</b><div class="llayers"></div><p class="linfo"></p><b class="lsub">CÁMARA (FRUSTUM)</b><div class="lsl lcam"></div><b class="lsub">LUZ PRINCIPAL (LUNA)</b><div class="lsl lsun"></div><b class="lsub">TRANSFORMAR UN OBJETO</b><div class="ltr"><button class="lpick">ELEGIR EL ENEMIGO AL QUE APUNTAS</button><div class="lsl" hidden></div></div><pre class="lstats"></pre><button class="lexit">SALIR DEL LABORATORIO</button>';
     const md = p.querySelector('.lmodes'), ly = p.querySelector('.llayers');
     MODES.forEach((m, i) => { const b = document.createElement('button'); b.dataset.mode = m.id; b.innerHTML = '<kbd>' + (i < 9 ? i + 1 : i === 9 ? '0' : '−') + '</kbd>' + m.name; b.onclick = () => this.setMode(m.id); md.appendChild(b); });
     for (const l of LAYERS) { const b = document.createElement('button'); b.dataset.layer = l.id; b.textContent = l.name; b.onclick = () => this.toggle(l.id); ly.appendChild(b); }
     if (this.G.world.lights && this.G.world.lights.moon) { const b = document.createElement('button'); b.className = 'lshres'; b.textContent = 'RESOLUCIÓN DE SOMBRA  ' + this.G.world.lights.moon.shadow.mapSize.x + ' px'; b.onclick = () => this.shadowResNext(); ly.appendChild(b); }
+    this.buildCam(p.querySelector('.lcam'));
     if (this.G.world.lights && this.G.world.lights.moon) this.buildSun(p.querySelector('.lsun'));
     p.querySelector('.lexit').onclick = () => this.close();
     p.querySelector('.lpick').onclick = () => this.pick();
