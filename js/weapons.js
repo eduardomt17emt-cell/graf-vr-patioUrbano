@@ -13,6 +13,7 @@ import { CFG } from './config.js';
 import * as TX from './textures.js';
 import { clamp, R } from './util.js';
 import { WEAPONS, WBY, WIDS, weaponGeometries, COSTS, WORKSHOP } from './arsenal.js';
+import { addRim } from './rim.js';
 
 const COLORS = [[1.0, 0.36, 0.85], [0.3, 0.92, 1.0]], HALF = Math.PI / 2;      // izquierda magenta, derecha cian
 const _o = new THREE.Vector3(), _d = new THREE.Vector3(), _m = new THREE.Vector3(), _n = new THREE.Vector3(), _e = new THREE.Vector3(), _t = new THREE.Vector3(), _c = new THREE.Vector3();
@@ -89,6 +90,7 @@ export class Weapons {
   constructor(G) {
     this.G = G; const geos = weaponGeometries(), ggeo = gloveGeometry(); this.geos = geos; this.ggeo = ggeo;
     this.wMat = G.world.palMat.clone(); this.gMat = G.world.palMat.clone();                        // materiales propios para poder teñirlos (apariencia)
+    this.rim = { value: new THREE.Color(0.16, 0.22, 0.34) }; addRim(this.wMat, this.rim, 'armas', 1.4); addRim(this.gMat, this.rim, 'guantes', 1.4);   // 5.2: contorno para que las armas se lean de noche
     this.w = [0, 1].map((i) => {
       const group = new THREE.Group(), meshes = {};
       for (const id of WIDS) { const m = new THREE.Mesh(geos[id], this.wMat); m.castShadow = false; m.visible = id === 'pistol'; group.add(m); meshes[id] = m; }

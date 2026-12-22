@@ -9,6 +9,7 @@ import { clamp, damp, lerp, R, TAU, deg, GRAV } from './util.js';
 import { Enemy, merge, bx, cy, sp, tor, cn, oc, mirror, lazy, hpScale } from './enemybase.js';
 export { hpScale };
 import { EXTRA as EXTRA2, warm as warmExtra } from './enemies2.js';
+import { addRim } from './rim.js';
 import { EXTRA3, warm3 } from './enemies3.js';
 import { EXTRA4, warm4 } from './enemies4.js';
 const EXTRA = { ...EXTRA2, ...EXTRA3, ...EXTRA4 };
@@ -346,10 +347,7 @@ export class Enemies {
     this.G = G; this.list = []; this.orbs = [];
     // 5.2: material propio de los enemigos con luz de contorno (fresnel) fría: la silueta se lee contra el fondo oscuro
     // sin subir el brillo de toda la pieza (antes se compensaba con más emisión y se perdía el detalle)
-    this.rim = { value: new THREE.Color(0.13, 0.2, 0.36) }; this.mat = G.world.palMat.clone(); this.mat.name = 'enemigos';
-    this.mat.onBeforeCompile = (sh) => { sh.uniforms.uRim = this.rim; sh.fragmentShader = 'uniform vec3 uRim;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
-      '#include <emissivemap_fragment>\n\t{ float fr = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); totalEmissiveRadiance += uRim * (fr * fr * fr) * 1.6; }'); };
-    this.mat.customProgramCacheKey = () => 'enemigosRim';
+    this.rim = { value: new THREE.Color(0.13, 0.2, 0.36) }; this.mat = addRim(G.world.palMat.clone(), this.rim, 'enemigos'); this.mat.name = 'enemigos';
     this.flashW = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }); this.flashC = new THREE.MeshBasicMaterial({ color: 0x4a5566, toneMapped: false });   // destello al recibir un golpe (gris tenue con REDUCIR DESTELLOS)
     this.glow = new Billboards(150, { renderOrder: 15 }); this.glow.mat.uniforms.uK.value = 0.72; G.scene.add(this.glow.mesh); this.glowFree = [];
     for (let i = 0; i < 150; i++) { this.glow.add(0, -200, 0, 0, 0, 0, 0, 0, 0); this.glowFree.push(149 - i); }
