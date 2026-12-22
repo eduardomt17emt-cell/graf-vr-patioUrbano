@@ -81,7 +81,7 @@ export function build(B) {
     for (let k = 0; k <= n; k++) {
       const t = k / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, y = y0 - sag * 4 * t * (1 - t);
       if (k % 3 === 0) glow.add(x, y - 0.05, z, 0.42, 1.0, 0.78 - (k % 4) * 0.1, 0.4 + (k % 3) * 0.15, 0.95, 1, k * 0.37, 0.15);
-      if (picado && k > 0 && k < n) papel.push([x, y - 0.24, z, Math.atan2(bx - ax, bz - az) + Math.PI / 2, PAPEL_COL[(k + Math.round(ax)) % PAPEL_COL.length]]);
+      if (picado && k > 0 && k < n) papel.push([x, y - 0.24, z, Math.atan2(bx - ax, bz - az) + Math.PI / 2, PAPEL_COL[(((k + Math.round(ax)) % PAPEL_COL.length) + PAPEL_COL.length) % PAPEL_COL.length]]);
     }
   };
   // postes de las series: en anillos, entre los puestos
