@@ -53,6 +53,7 @@ export class Lab {
     S.post = false;                                                                     // el posprocesado (sombras de contacto) se apaga mientras: cada vista se dibuja directo
     G.scene.traverse((o) => { if (o.isLight && !o.isAmbientLight && !o.isHemisphereLight) this.saved.lights.push([o, o.visible]); });
     this.L = {}; for (const l of LAYERS) this.L[l.id] = !!l.on;
+    if (!this.ov) {                                                                       // los materiales de cada vista se crean una sola vez (al abrir otra vez se reutilizan)
     this.depthMat = new THREE.ShaderMaterial({
       uniforms: { far: { value: 60 } }, side: THREE.DoubleSide,
       vertexShader: 'varying float vZ;\n#include <common>\nvoid main() {\n#include <begin_vertex>\n#include <project_vertex>\n  vZ = -mvPosition.z;\n}',
@@ -66,6 +67,7 @@ export class Lab {
     });
     const over = (side) => new THREE.MeshBasicMaterial({ color: new THREE.Color(0.042, 0.017, 0.006), blending: THREE.AdditiveBlending, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false, side });
     this.ov = { wire: new THREE.MeshBasicMaterial({ color: 0x7fe9ff, wireframe: true, fog: false, side: D }), normal: new THREE.MeshNormalMaterial({ side: D }), depth: this.depthMat, clay: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, metalness: 0, side: D }), flat: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0, flatShading: true, side: D }), lambert: new THREE.MeshLambertMaterial({ color: 0xffffff, side: D }), phong: new THREE.MeshPhongMaterial({ color: 0xffffff, specular: 0xffffff, shininess: 70, side: D }), uv: this.uvMat, over: over(THREE.FrontSide), overD: over(D) };
+    }
     if (vr) { this.rig0 = { p: G.rig.position.clone(), r: G.rig.rotation.clone() }; this.def = this.vrMenu(); G.ui.push(this.def); } else this.buildPanel();
     this.setMode('final', true); this.applyLayers();
     if (!vr) { this._key = (e) => { if (!this.on) return; const n = e.key === '0' ? 10 : e.key === '-' ? 11 : +e.key; if (n >= 1 && n <= MODES.length) { this.setMode(MODES[n - 1].id); e.preventDefault(); } }; addEventListener('keydown', this._key); }
