@@ -106,7 +106,8 @@ export class Lab {
     items.push({ label: 'SALIR DEL LABORATORIO', primary: true, onClick: () => this.close() });
     return { title: 'LABORATORIO GRÁFICO', grid: true, lines: [{ t: () => this.infoTxt }, { t: () => this.statsLine(), cls: 'small' }, { t: 'Palanca izquierda: recorrer la escena congelada · derecha: girar · al salir regresas a tu lugar', cls: 'small' }], items, back: () => this.close() };
   }
-  statsLine() { const I = this.G.renderer.info; return 'La GPU dibuja ' + I.render.calls + ' llamadas · ' + I.render.triangles.toLocaleString('es-MX') + ' triángulos' + (I.render.lines ? ' · ' + I.render.lines.toLocaleString('es-MX') + ' líneas' : '') + ' · ' + (I.programs ? I.programs.length : '?') + ' shaders (las dos vistas de los ojos y el mapa de sombras)'; }
+  fpsTxt() { return this.ft ? Math.round(1 / this.ft) + ' cuadros/s (' + (this.ft * 1000).toFixed(1) + ' ms)' : '…'; }
+  statsLine() { const I = this.G.renderer.info; return this.fpsTxt() + ' · la GPU dibuja ' + I.render.calls + ' llamadas · ' + I.render.triangles.toLocaleString('es-MX') + ' triángulos' + (I.render.lines ? ' · ' + I.render.lines.toLocaleString('es-MX') + ' líneas' : '') + ' · ' + (I.programs ? I.programs.length : '?') + ' shaders (las dos vistas de los ojos y el mapa de sombras)'; }
 
   /* ───── vistas (materiales que reemplazan a los de la escena) ───── */
   setMode(id, quiet = false) {
@@ -194,6 +195,7 @@ export class Lab {
   /* ───── cada cuadro (lo llama el bucle del juego mientras está abierto) ───── */
   update(rdt = 1 / 60) {
     if (!this.on) return; const G = this.G; if (this.tourOn) this.tourStep(rdt);
+    if (rdt > 0 && rdt < 0.5) this.ft = this.ft ? this.ft * 0.94 + rdt * 0.06 : rdt;               // tiempo por cuadro (promedio): cuánto cuesta dibujar esta vista
     if (this.inVR) {                                                                      // en el visor: si se salió del menú (botón B, continuar o fin de la sesión) se deja la escena como estaba
       if (G.ui.menu !== this.def || !G.renderer.xr.isPresenting || G.state !== 'paused') { this.def = null; this.close(); return; }
       this.vrMove(rdt);
@@ -203,7 +205,7 @@ export class Lab {
     if (this.orthoOn) this.orthoMatrix();                                                // el modo foto vuelve a fijar la cámara: se reaplica la proyección
     if ((this._t = (this._t || 0) + 1) % 12 !== 0 || !this.panel) return;
     const I = G.renderer.info, cv = G.renderer.domElement; let meshes = 0, lights = 0; G.scene.traverse((o) => { if (o.visible) { if (o.isMesh || o.isInstancedMesh) meshes++; if (o.isLight) lights++; } });
-    let txt = 'Llamadas de dibujo  ' + I.render.calls + '\nTriángulos          ' + I.render.triangles.toLocaleString('es-MX') + (I.render.lines ? '\nLíneas              ' + I.render.lines.toLocaleString('es-MX') : '') + '\nMallas visibles     ' + meshes + '\nLuces               ' + lights + '\nProgramas (shaders) ' + (I.programs ? I.programs.length : '?') + '\nGeometrías          ' + I.memory.geometries + '\nTexturas            ' + I.memory.textures + '\nResolución          ' + cv.width + '×' + cv.height;
+    let txt = 'Cuadros por segundo ' + this.fpsTxt() + '\nLlamadas de dibujo  ' + I.render.calls + '\nTriángulos          ' + I.render.triangles.toLocaleString('es-MX') + (I.render.lines ? '\nLíneas              ' + I.render.lines.toLocaleString('es-MX') : '') + '\nMallas visibles     ' + meshes + '\nLuces               ' + lights + '\nProgramas (shaders) ' + (I.programs ? I.programs.length : '?') + '\nGeometrías          ' + I.memory.geometries + '\nTexturas            ' + I.memory.textures + '\nResolución          ' + cv.width + '×' + cv.height;
     if (this.L.axes || this.sel) { const e = this.sel && !this.sel.dead ? this.sel : this.aimed(); if (e) { const g = e.group, M = g.matrixWorld.elements, f = (v) => (v >= 0 ? ' ' : '') + v.toFixed(2); txt += '\n\n' + (e.title || e.name || e.type || 'enemigo').toUpperCase() + '\nposición  ' + [g.position.x, g.position.y, g.position.z].map((v) => v.toFixed(1)).join(', ') + '\nrotación Y ' + Math.round(THREE.MathUtils.radToDeg(g.rotation.y)) + '°   escala ' + g.scale.x.toFixed(2) + '\nmatriz del modelo M:\n' + [0, 1, 2, 3].map((r) => '[' + [0, 4, 8, 12].map((c) => f(M[c + r])).join(' ') + ' ]').join('\n'); }
       // la cámara: matriz de vista V (mundo → cámara) y de proyección P (cámara → pantalla); en pantalla = P · V · M · vértice
       const c = G.camera, V = c.matrixWorldInverse.elements, Pm = c.projectionMatrix.elements, f2 = (v) => (v >= 0 ? ' ' : '') + (v !== 0 && Math.abs(v) < 0.095 ? v.toFixed(3) : v.toFixed(2)), mt = (E) => [0, 1, 2, 3].map((r) => '[' + [0, 4, 8, 12].map((k) => f2(E[k + r])).join(' ') + ' ]').join('\n');
