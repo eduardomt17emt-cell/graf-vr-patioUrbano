@@ -167,7 +167,7 @@ export function createGame(base) {
     else G.waves.start(wave);
     if (!renderer.xr.isPresenting) G.input.lock();
     // 5.2: aviso único del mapa grande nuevo (después de que se acomoden los avisos de inicio)
-    if (!G.settings.seenMap && !demo && !tutorial && !renderer.xr.isPresenting) setTimeout(() => { if (G.state === 'playing' && !renderer.xr.isPresenting && !G.settings.seenMap) { G.settings.seenMap = true; saveSettings(); G.ui.hint(G.touch ? 'Nuevo: toca el radar para ver el mapa de la arena' : 'Nuevo: ' + keyName(G.settings.keys.map || 'KeyG') + ' abre el mapa de la arena', 5); } }, 9000);
+    if (!G.settings.seenMap && !demo && !tutorial && !renderer.xr.isPresenting) setTimeout(() => { if (G.state === 'playing' && !renderer.xr.isPresenting && !G.settings.seenMap) { G.settings.seenMap = true; saveSettings(); G.ui.hint(G.touch ? 'Nuevo: toca el radar para ver el mapa de la arena' : 'Nuevo: ' + keyName(G.settings.keys.map || 'KeyG') + ' abre el mapa de la arena', 5); setTimeout(() => { if (G.state === 'playing') G.ui.hint('¿Muy clara u oscura la imagen? Ajusta el Brillo en la PAUSA', 5); }, 6500); } }, 9000);
   }
   G.beginRun = beginRun;
 
