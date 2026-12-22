@@ -47,7 +47,7 @@ export class Lab {
     const G = this.G; if (this.on || G.mr) return; const vr = G.renderer.xr.isPresenting;
     if (!vr) { if (!G.capture.photo) G.capture.startPhoto(); if (!G.capture.photo) return; }
     const S = G.settings;
-    this.on = true; this.inVR = vr; this.infoTxt = MODES[0].info; this.saved = { post: S.post, bg: G.scene.background, fog: G.scene.fog, env: G.scene.environment, shadow: G.renderer.shadowMap.enabled, lights: [], hidden: [] };
+    this.on = true; this.inVR = vr; this.infoTxt = MODES[0].info; this.saved = { post: S.post, bg: G.scene.background, fog: G.scene.fog, env: G.scene.environment, shadow: G.renderer.shadowMap.enabled, lights: [], hidden: [], moonPos: G.world.lights && G.world.lights.moon ? G.world.lights.moon.position.clone() : null };
     S.post = false;                                                                     // el posprocesado (sombras de contacto) se apaga mientras: cada vista se dibuja directo
     G.scene.traverse((o) => { if (o.isLight && !o.isAmbientLight && !o.isHemisphereLight) this.saved.lights.push([o, o.visible]); });
     this.L = {}; for (const l of LAYERS) this.L[l.id] = !!l.on;
@@ -74,7 +74,8 @@ export class Lab {
   close(fromPhoto = false) {
     const G = this.G; if (!this.on) return; this.on = false;
     this.setMode('final', true); this.L = {}; this.applyLayers(); this.restoreTransforms();
-    const s = this.saved; G.settings.post = s.post; G.scene.background = s.bg; G.scene.fog = s.fog; G.scene.environment = s.env;
+    const s = this.saved; if (s.moonPos && G.world.lights.moon) G.world.lights.moon.position.copy(s.moonPos); this.dropSunArrow();
+    G.settings.post = s.post; G.scene.background = s.bg; G.scene.fog = s.fog; G.scene.environment = s.env;
     if (G.renderer.shadowMap.enabled !== s.shadow) { G.renderer.shadowMap.enabled = s.shadow; this.dirtyMaterials(); }
     for (const [l, v] of s.lights) l.visible = v;
     this.restoreProjection(); if (this._key) { removeEventListener('keydown', this._key); this._key = null; }
@@ -88,6 +89,10 @@ export class Lab {
   vrMenu() {
     const items = MODES.map((m) => ({ label: () => (this.mode === m.id ? '▶ ' : '') + m.name, onClick: () => { this.setMode(m.id); this.G.ui.refresh(); } }));
     for (const l of LAYERS) if (l.id !== 'ortho') items.push({ label: () => l.name + '  ' + (this.L[l.id] ? 'SÍ' : 'NO'), onClick: () => { this.toggle(l.id); this.G.ui.refresh(); } });
+    if (this.G.world.lights && this.G.world.lights.moon) {
+      const step = (da, de) => { const o = this.sunGet(); this.sunSet(o.az + da, o.el + de); };
+      items.push({ label: () => 'LUNA: DIRECCIÓN ' + this.sunGet().az + '°', dec: () => step(-15, 0), inc: () => step(15, 0) }, { label: () => 'LUNA: ALTURA ' + this.sunGet().el + '°', dec: () => step(0, -8), inc: () => step(0, 8) });
+    }
     items.push({ label: 'SALIR DEL LABORATORIO', primary: true, onClick: () => this.close() });
     return { title: 'LABORATORIO GRÁFICO', grid: true, lines: [{ t: () => this.infoTxt }, { t: () => this.statsLine(), cls: 'small' }], items, back: () => this.close() };
   }
@@ -246,13 +251,37 @@ export class Lab {
     if (this.selAx) { this.selAx.parent && this.selAx.parent.remove(this.selAx); this.selAx.geometry.dispose(); this.selAx.material.dispose(); this.selAx = null; }
   }
 
+  /* ───── luz principal (la luna): dirección y altura ───── */
+  sunGet() { const m = this.G.world.lights.moon, d = m.position.clone().sub(m.target.position).normalize(); return { az: Math.round((THREE.MathUtils.radToDeg(Math.atan2(-d.x, -d.z)) + 360) % 360), el: Math.round(THREE.MathUtils.radToDeg(Math.asin(d.y))) }; }
+  sunSet(az, el) {
+    const G = this.G, m = G.world.lights.moon, r = THREE.MathUtils.degToRad; el = THREE.MathUtils.clamp(el, 4, 88); az = ((az % 360) + 360) % 360;
+    const d = new THREE.Vector3(-Math.sin(r(az)) * Math.cos(r(el)), Math.sin(r(el)), -Math.cos(r(az)) * Math.cos(r(el)));
+    m.position.copy(m.target.position).addScaledVector(d, 60); m.updateMatrixWorld();
+    // flecha amarilla en el centro de la arena: apunta hacia donde viene la luz (el vector L de N·L)
+    if (!this.sunArrow) { const A = this.sunArrow = new THREE.ArrowHelper(d, new THREE.Vector3(0, 0.15, 0), 9, 0xffd23a, 1.6, 0.8); A.userData.lab = true; A.traverse((o) => { o.userData.lab = true; if (o.material) { o.material.depthTest = false; o.material.transparent = true; o.material.fog = false; } o.renderOrder = 992; }); G.scene.add(A); }
+    this.sunArrow.setDirection(d);
+    this.info('Luz direccional (la luna): todos sus rayos llegan paralelos desde la dirección L (flecha amarilla). Cada cara se ilumina según N·L: de frente a la luz es más clara y de lado se oscurece. Al bajar la luz las sombras se alargan, y la cámara ortográfica del mapa de sombras gira con ella (apaga LUZ DEL ENTORNO para verla sola). L = (' + d.x.toFixed(2) + ', ' + d.y.toFixed(2) + ', ' + d.z.toFixed(2) + ')');
+    return { az, el };
+  }
+  dropSunArrow() { const A = this.sunArrow; if (!A) return; A.parent && A.parent.remove(A); A.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.sunArrow = null; }
+  buildSun(box) {
+    const st = this.sunGet(), rows = [['az', 'Dirección', 0, 359, 1], ['el', 'Altura', 4, 88, 1]], ins = {};
+    for (const [k, name, mn, mx, stp] of rows) {
+      const r = document.createElement('label'); r.innerHTML = '<span></span><input type="range"><em></em>'; const [sp, inp, em] = r.children; sp.textContent = name; ins[k] = inp;
+      Object.assign(inp, { min: mn, max: mx, step: stp, value: st[k] }); const show = () => { em.textContent = Math.round(+inp.value) + ' °'; };
+      inp.oninput = () => { this.sunSet(+ins.az.value, +ins.el.value); show(); }; show(); box.appendChild(r);
+    }
+    const rb = document.createElement('button'); rb.textContent = 'LUZ ORIGINAL'; rb.onclick = () => { const s0 = this.saved.moonPos; if (!s0) return; this.G.world.lights.moon.position.copy(s0); const o = this.sunGet(); ins.az.value = o.az; ins.el.value = o.el; for (const i of Object.values(ins)) i.oninput(); this.dropSunArrow(); this.info('La luna regresó a su lugar original.'); }; box.appendChild(rb);
+  }
+
   /* ───── panel ───── */
   buildPanel() {
     const p = this.panel = document.createElement('div'); p.id = 'labPanel'; document.body.classList.add('labmode');
-    p.innerHTML = '<h3>LABORATORIO GRÁFICO</h3><small>Vistas <kbd>1</kbd>…<kbd>0</kbd> <kbd>−</kbd> · la cámara se mueve como en el modo foto</small><div class="lmodes"></div><button class="ltour">▶ RECORRIDO AUTOMÁTICO (para proyectar)</button><b class="lsub">CAPAS</b><div class="llayers"></div><p class="linfo"></p><b class="lsub">TRANSFORMAR UN OBJETO</b><div class="ltr"><button class="lpick">ELEGIR EL ENEMIGO AL QUE APUNTAS</button><div class="lsl" hidden></div></div><pre class="lstats"></pre><button class="lexit">SALIR DEL LABORATORIO</button>';
+    p.innerHTML = '<h3>LABORATORIO GRÁFICO</h3><small>Vistas <kbd>1</kbd>…<kbd>0</kbd> <kbd>−</kbd> · la cámara se mueve como en el modo foto</small><div class="lmodes"></div><button class="ltour">▶ RECORRIDO AUTOMÁTICO (para proyectar)</button><b class="lsub">CAPAS</b><div class="llayers"></div><p class="linfo"></p><b class="lsub">LUZ PRINCIPAL (LUNA)</b><div class="lsl lsun"></div><b class="lsub">TRANSFORMAR UN OBJETO</b><div class="ltr"><button class="lpick">ELEGIR EL ENEMIGO AL QUE APUNTAS</button><div class="lsl" hidden></div></div><pre class="lstats"></pre><button class="lexit">SALIR DEL LABORATORIO</button>';
     const md = p.querySelector('.lmodes'), ly = p.querySelector('.llayers');
     MODES.forEach((m, i) => { const b = document.createElement('button'); b.dataset.mode = m.id; b.innerHTML = '<kbd>' + (i < 9 ? i + 1 : i === 9 ? '0' : '−') + '</kbd>' + m.name; b.onclick = () => this.setMode(m.id); md.appendChild(b); });
     for (const l of LAYERS) { const b = document.createElement('button'); b.dataset.layer = l.id; b.textContent = l.name; b.onclick = () => this.toggle(l.id); ly.appendChild(b); }
+    if (this.G.world.lights && this.G.world.lights.moon) this.buildSun(p.querySelector('.lsun'));
     p.querySelector('.lexit').onclick = () => this.close();
     p.querySelector('.lpick').onclick = () => this.pick();
     p.querySelector('.ltour').onclick = () => this.tour(!this.tourOn);

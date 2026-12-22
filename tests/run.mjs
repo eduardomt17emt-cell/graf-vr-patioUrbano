@@ -191,7 +191,9 @@ for (const arena of ARENAS) {
       const lab = await page.evaluate(() => {
         const G = window.__game, sc = G.scene, R = G.renderer; G.startDemo({ wave: 9 }); for (let i = 0; i < 150; i++) G.tick(1 / 30); G.pause();
         const before = { bg: !!sc.background, fog: !!sc.fog, env: !!sc.environment, sh: R.shadowMap.enabled, post: G.settings.post, kids: sc.children.length };
+        const moon0 = G.world.lights.moon.position.clone();
         G.lab.open(); const opened = G.lab.on && !!document.getElementById('labPanel');
+        const sun = G.lab.sunSet(140, 12); const sunOk = Math.abs(G.lab.sunGet().el - 12) <= 1 && G.world.lights.moon.position.distanceTo(moon0) > 5 && !!G.lab.sunArrow;
         for (const m of ['wire', 'normal', 'depth', 'clay', 'flat', 'lambert', 'phong', 'albedo', 'uv', 'over', 'final']) { G.lab.setMode(m); for (let i = 0; i < 4; i++) { G.tick(1 / 30); G.render(); } }
         for (const l of ['axes', 'cols', 'shcam', 'ortho', 'shadows', 'fog', 'env', 'lights']) { G.lab.toggle(l); for (let i = 0; i < 4; i++) { G.tick(1 / 30); G.render(); } G.lab.toggle(l); }
         G.lab.toggle('ortho'); G.lab.toggle('cols'); G.lab.setMode('wire'); for (let i = 0; i < 13; i++) { G.tick(1 / 30); G.render(); }
@@ -201,9 +203,9 @@ for (const arena of ARENAS) {
         document.querySelector('#labPanel .ltour').click(); const tm = new Set(); for (let i = 0; i < 240; i++) { G.tick(0.1); if (i % 10 === 0) { G.render(); tm.add(G.lab.mode); } } const tour = G.lab.tourOn && tm.size >= 3; G.lab.tour(false); const tourOff = !G.lab.tourOn && G.lab.mode === 'final' && !document.body.classList.contains('labtour');
         const stats = document.querySelector('#labPanel .lstats').textContent; G.lab.close(); const restored = g ? g.position.distanceTo(p0) < 1e-6 && Math.abs(g.scale.x - s0) < 1e-6 : false;
         const after = { bg: !!sc.background, fog: !!sc.fog, env: !!sc.environment, sh: R.shadowMap.enabled, post: G.settings.post, kids: sc.children.length };
-        return { opened, same: JSON.stringify(before) === JSON.stringify(after), before, after, ov: !!sc.overrideMaterial, ortho: G.camera.projectionMatrix.elements[15], state: G.state, stats: /Llamadas de dibujo\s+\d+/.test(stats), matrix: /matriz del modelo/.test(stats), moved, restored, tour, tourOff, errors: G.errors };
+        return { opened, same: JSON.stringify(before) === JSON.stringify(after), before, after, ov: !!sc.overrideMaterial, ortho: G.camera.projectionMatrix.elements[15], state: G.state, stats: /Llamadas de dibujo\s+\d+/.test(stats), matrix: /matriz del modelo/.test(stats), moved, restored, tour, tourOff, sunOk, sunBack: G.world.lights.moon.position.distanceTo(moon0) < 1e-6 && !G.lab.sunArrow, errors: G.errors };
       });
-      ok('laboratorio gráfico: vistas, capas, recorrido y transformaciones sin errores y la escena queda como estaba', lab.opened && lab.same && !lab.ov && lab.ortho === 0 && lab.state === 'paused' && lab.stats && lab.matrix && lab.moved && lab.restored && lab.tour && lab.tourOff && lab.errors === 0, JSON.stringify(lab));
+      ok('laboratorio gráfico: vistas, capas, recorrido, luz y transformaciones sin errores y la escena queda como estaba', lab.opened && lab.same && !lab.ov && lab.ortho === 0 && lab.state === 'paused' && lab.stats && lab.matrix && lab.moved && lab.restored && lab.tour && lab.tourOff && lab.sunOk && lab.sunBack && lab.errors === 0, JSON.stringify(lab));
       const mem = [];
       for (let k = 0; k < 3; k++) { await page.evaluate(() => { const G = window.__game; G.startDemo({ wave: 10 }); G.input.mouse.left = true; }); await step(page, 300); mem.push(await page.evaluate(() => { const m = window.__game.renderer.info.memory; return m.geometries + m.textures; })); }
       ok('la memoria de gráficos no crece entre partidas', mem[2] <= mem[0] * 1.25 + 30, JSON.stringify(mem));
