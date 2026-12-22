@@ -350,9 +350,15 @@ export class Story {
     return { title: 'ARCHIVO · ' + C.title, lines: C.chips.flatMap(([t, txt], k) => (this.hasChip(C.id + '-' + k) ? [{ t: '◆ ' + t, cls: 'big' }, { t: txt, cls: 'small' }] : [{ t: '◇ ??? · chip ' + (k + 1) + ' sin encontrar', cls: 'big' }, { t: 'Búscalo en el capítulo ' + C.n + ', misión ' + (C.steps.findIndex((s) => s.chip === k) + 1) + '.', cls: 'small' }])),
       items: [{ label: 'VOLVER', onClick: () => this.G.ui.pop() }] };
   }
-  castMenu() {
-    return { title: 'PERSONAJES', lines: Object.entries(CAST).filter(([k]) => k !== 'N').flatMap(([, P]) => [{ t: P.name, cls: 'big' }, { t: P.role, cls: 'small' }]), items: [{ label: 'VOLVER', onClick: () => this.G.ui.pop() }] };
+  // 5.2: galería de personajes con su retrato
+  castMenu(k = 0) {
+    const G = this.G, keys = Object.keys(CAST).filter((x) => x !== 'N'), who = keys[(k + keys.length) % keys.length], P = CAST[who];
+    const cv = this._castCv || (this._castCv = Object.assign(document.createElement('canvas'), { width: 320, height: 320, className: 'castview' })); drawPortrait(cv.getContext('2d'), who, 320, 2.2);
+    const go = (d) => { G.ui.pop(); G.ui.push(this.castMenu(k + d)); };
+    return { title: 'PERSONAJES', view: cv, viewDraw: true, lines: [{ t: P.name, cls: 'big' }, { t: P.role, cls: 'small' }, { t: P.bio || '' }, { t: (keys.indexOf(who) + 1) + ' de ' + keys.length, cls: 'small' }], grid: true,
+      items: [{ label: '◀  ANTERIOR', onClick: () => go(-1) }, { label: 'SIGUIENTE  ▶', onClick: () => go(1) }, { label: 'VOLVER', primary: true, onClick: () => G.ui.pop() }] };
   }
+
   // al cargar: si venías de elegir un capítulo de otra arena, se abre su ficha
   pending() { let p = null; try { p = JSON.parse(localStorage.getItem(PEND)); localStorage.removeItem(PEND); } catch (e) { /* sin datos */ } return p && CHAPTERS[p.ch] ? p.ch : null; }
 

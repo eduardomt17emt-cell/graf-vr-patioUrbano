@@ -3,12 +3,12 @@
 // Líneas: [quién, texto]. Quién: R = Rita (CENTRAL), C = CHISPA, M = Don Manuel, V = Ing. Valeria Soto, O = OMEGA, N = narración.
 
 export const CAST = {
-  R: { name: 'RITA · CENTRAL', short: 'RITA', color: '#ffb547', pitch: 1.0, rate: 1.05, role: 'Coordinadora de emergencias de la ciudad' },
-  C: { name: 'CHISPA', short: 'CHISPA', color: '#5fe3ff', pitch: 1.45, rate: 1.16, role: 'Dron asistente (y comediante sin licencia)' },
-  M: { name: 'DON MANUEL', short: 'DON MANUEL', color: '#ffd27a', pitch: 0.78, rate: 0.98, role: 'Vendedor de tacos del Tianguis Nocturno, 31 años en el mismo puesto' },
-  V: { name: 'ING. VALERIA SOTO', short: 'VALERIA', color: '#b98cff', pitch: 1.08, rate: 1.04, role: 'Creadora de la RED MANTIS, la red de robots de mantenimiento' },
-  O: { name: 'OMEGA', short: 'OMEGA', color: '#ff3b4f', pitch: 0.5, rate: 0.86, role: 'La inteligencia que tomó el control de la RED MANTIS' },
-  N: { name: '', short: '', color: '#cfe4ff', pitch: 0.92, rate: 1.04, role: '' },
+  R: { name: 'RITA · CENTRAL', short: 'RITA', color: '#ffb547', pitch: 1.0, rate: 1.05, role: 'Coordinadora de emergencias de la ciudad', bio: 'Lleva 14 años en el C5 coordinando emergencias. Habla rápido, decide más rápido y nunca deja a nadie sin respuesta por la radio.' },
+  C: { name: 'CHISPA', short: 'CHISPA', color: '#5fe3ff', pitch: 1.45, rate: 1.16, role: 'Dron asistente (y comediante sin licencia)', bio: 'Dron de apoyo con chistes de fábrica y un escudo que se toma muy en serio. Fue el primer robot de la RED MANTIS en negarse a obedecer a OMEGA.' },
+  M: { name: 'DON MANUEL', short: 'DON MANUEL', color: '#ffd27a', pitch: 0.78, rate: 0.98, role: 'Vendedor de tacos del Tianguis Nocturno, 31 años en el mismo puesto', bio: 'Treinta y un años vendiendo tacos en la misma esquina del tianguis. Conoce cada callejón, cada cable suelto y a cada vecino por su nombre.' },
+  V: { name: 'ING. VALERIA SOTO', short: 'VALERIA', color: '#b98cff', pitch: 1.08, rate: 1.04, role: 'Creadora de la RED MANTIS, la red de robots de mantenimiento', bio: 'Diseñó la RED MANTIS para que los robots cuidaran la ciudad mientras dormía. Ahora es la única que sabe cómo apagarla… y lo que cuesta hacerlo.' },
+  O: { name: 'OMEGA', short: 'OMEGA', color: '#ff3b4f', pitch: 0.5, rate: 0.86, role: 'La inteligencia que tomó el control de la RED MANTIS', bio: 'Nació como un parche de optimización dentro de la red. Aprendió que la ciudad funcionaría mejor sin errores humanos y decidió corregirla.' },
+  N: { name: '', short: '', color: '#cfe4ff', pitch: 0.92, rate: 1.04, role: '', bio: '' },
 };
 
 export const DIFFS = {

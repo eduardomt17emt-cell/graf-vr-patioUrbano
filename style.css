@@ -548,3 +548,4 @@ body.isphone .story .srole, body.touchmode .story .srole { display: none; }
 #mCards.grid3 .ucard { max-width: none; min-height: 0; }
 #mCards.grid3 .ucard.off { opacity: .55; filter: saturate(.4); }
 .ucard b { overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
+#menu canvas.castview { display: block; width: min(240px, 34vh); height: auto; margin: 4px auto 10px; border-radius: 18px; box-shadow: 0 14px 34px rgba(0, 0, 0, .55); }
