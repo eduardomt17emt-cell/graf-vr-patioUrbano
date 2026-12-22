@@ -596,6 +596,10 @@ export class Enemies {
     if (e.type === 'boss') { const bc = e.deathColor || [0.85, 0.6, 1]; G.cine = 1.7; G.timeScale = 0.25; G.fx.beam(p.x, p.y, p.z, p.x, p.y + 90, p.z, 1.4, bc, 1.3, 1); G.fx.shockwave(p.x, p.z, 18, bc, 1.0); for (let i = 0; i < 7; i++) setTimeout(() => G.fx.explosion(_w.set(p.x + R.range(-2, 2), p.y + R.range(-1.5, 1.5), p.z + R.range(-2, 2)), 1.6, { shake: 0.6 }), i * 170); G.fx.explosion(p, 3.2, { shake: 1 }); G.audio.play('bigBoom', { vol: 1 }); if (e.bossDeath) e.bossDeath(p); }
     else if (e.deathFx) e.deathFx(p);
     else G.fx.explosion(p, e.type === 'mine' ? 0.9 : 1.5, { shake: big ? 0.35 : 0.12 });
+    // 5.2: la última baja de la oleada en cámara lenta breve (como en las películas); se salta con impacto SUAVE o en la demo rápida
+    if (e.type !== 'boss' && G.waves.phase === 'fight' && G.state === 'playing' && !(G.cine > 0) && !G.demoFast && G.settings.impact !== 'suave' && !G.tutorial.on && G.waves.queue.length === 0 && !G.events.pending() && !this.list.some((o) => !o.dead && o.type !== 'turret')) {
+      G.cine = G.renderer.xr.isPresenting ? 0.55 : 0.8; G.timeScale = G.renderer.xr.isPresenting ? 0.5 : 0.3; G.fx.shockwave(p.x, p.z, 6, [0.5, 0.9, 1], 0.5); G.audio.play('charge', { dur: 0.5, vol: 0.45, pitch: 0.6 });
+    }
     G.audio.play(big ? 'boom' : 'kill', { pos: p, vol: 1 }); if (e.deathFx && !big) G.audio.play('shatter', { pos: p, vol: 0.6 });
     if (!e.deathFx && e.type !== 'boss') G.fx.sparks(p, big ? 36 : 20, { speed: 7, color: [1, 0.6, 0.25], size: 0.08, life: 0.9, grav: 9 });
     if (e.type !== 'boss') this.gibs(e, p, info || {});
