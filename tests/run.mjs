@@ -192,7 +192,7 @@ for (const arena of ARENAS) {
         const G = window.__game, sc = G.scene, R = G.renderer; G.startDemo({ wave: 9 }); for (let i = 0; i < 150; i++) G.tick(1 / 30); G.pause();
         const before = { bg: !!sc.background, fog: !!sc.fog, env: !!sc.environment, sh: R.shadowMap.enabled, post: G.settings.post, kids: sc.children.length };
         G.lab.open(); const opened = G.lab.on && !!document.getElementById('labPanel');
-        for (const m of ['wire', 'normal', 'depth', 'clay', 'flat', 'lambert', 'phong', 'albedo', 'final']) { G.lab.setMode(m); for (let i = 0; i < 4; i++) { G.tick(1 / 30); G.render(); } }
+        for (const m of ['wire', 'normal', 'depth', 'clay', 'flat', 'lambert', 'phong', 'albedo', 'uv', 'over', 'final']) { G.lab.setMode(m); for (let i = 0; i < 4; i++) { G.tick(1 / 30); G.render(); } }
         for (const l of ['axes', 'cols', 'shcam', 'ortho', 'shadows', 'fog', 'env', 'lights']) { G.lab.toggle(l); for (let i = 0; i < 4; i++) { G.tick(1 / 30); G.render(); } G.lab.toggle(l); }
         G.lab.toggle('ortho'); G.lab.toggle('cols'); G.lab.setMode('wire'); for (let i = 0; i < 13; i++) { G.tick(1 / 30); G.render(); }
         G.lab.toggle('ortho'); G.lab.toggle('cols'); G.lab.setMode('final'); document.querySelector('#labPanel .lpick').click(); const sel = G.lab.sel, g = sel && sel.group, p0 = g && g.position.clone(), s0 = g && g.scale.x;

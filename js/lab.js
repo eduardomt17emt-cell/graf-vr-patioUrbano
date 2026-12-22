@@ -18,6 +18,8 @@ const MODES = [
   { id: 'lambert', name: 'LAMBERT', info: 'Modelo de Lambert: solo luz difusa (la intensidad depende del ángulo entre la normal y la luz, N·L). No hay brillos: es como un material de gis o papel.' },
   { id: 'phong', name: 'PHONG', info: 'Modelo de Phong: luz difusa más un brillo especular que depende de hacia dónde miras (el reflejo de la luz). Compáralo con LAMBERT: aparecen puntos brillantes en las superficies.' },
   { id: 'albedo', name: 'SIN LUZ', info: 'Solo el color y las texturas de cada material, sin luces ni sombras (como MeshBasicMaterial). Compárala con SOLO LUZ: la imagen final es la mezcla de las dos.' },
+  { id: 'uv', name: 'COORDENADAS UV', info: 'Coordenadas de textura: cada vértice dice qué punto de la imagen le toca (U = rojo, V = verde) y el tablero muestra cómo se estira la textura sobre la cara. Cuadros parejos = textura bien repartida; cuadros alargados = textura estirada.' },
+  { id: 'over', name: 'SOBREDIBUJO', info: 'Cuántas veces se pinta cada píxel en este cuadro (sin prueba de profundidad): oscuro = una vez, naranja y blanco = muchas capas encimadas. En el Quest la GPU tiene un límite de píxeles por segundo; por eso se evitan muchas transparencias grandes una sobre otra. (No cuenta partículas ni letreros.)' },
 ];
 const LAYERS = [
   { id: 'axes', name: 'EJES Y TRANSFORMACIONES', info: 'Cada objeto tiene su propio sistema de coordenadas (local) dentro del mundo: rojo = X, verde = Y, azul = Z. Su posición, rotación y escala forman la matriz del modelo (4×4) que la GPU aplica a cada vértice. Abajo ves la del enemigo al que apuntas.' },
@@ -55,10 +57,16 @@ export class Lab {
       fragmentShader: 'uniform float far; varying float vZ;\nvoid main() { float d = 1.0 - clamp(vZ / far, 0.0, 1.0); gl_FragColor = vec4(vec3(pow(d, 1.5)), 1.0); }',
     });
     const D = THREE.DoubleSide;
-    this.ov = { wire: new THREE.MeshBasicMaterial({ color: 0x7fe9ff, wireframe: true, fog: false, side: D }), normal: new THREE.MeshNormalMaterial({ side: D }), depth: this.depthMat, clay: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, metalness: 0, side: D }), flat: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0, flatShading: true, side: D }), lambert: new THREE.MeshLambertMaterial({ color: 0xffffff, side: D }), phong: new THREE.MeshPhongMaterial({ color: 0xffffff, specular: 0xffffff, shininess: 70, side: D }) };
+    this.uvMat = new THREE.ShaderMaterial({
+      side: D,
+      vertexShader: 'varying vec2 vUv;\n#include <common>\nvoid main() {\n  vUv = uv;\n#include <begin_vertex>\n#include <project_vertex>\n}',
+      fragmentShader: 'varying vec2 vUv;\nvoid main() { vec2 f = fract(vUv); vec2 g = floor(vUv * 8.0); float c = mod(g.x + g.y, 2.0); gl_FragColor = vec4(vec3(f, 0.25) * (0.55 + 0.45 * c), 1.0); }',
+    });
+    const over = (side) => new THREE.MeshBasicMaterial({ color: new THREE.Color(0.042, 0.017, 0.006), blending: THREE.AdditiveBlending, transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false, side });
+    this.ov = { wire: new THREE.MeshBasicMaterial({ color: 0x7fe9ff, wireframe: true, fog: false, side: D }), normal: new THREE.MeshNormalMaterial({ side: D }), depth: this.depthMat, clay: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, metalness: 0, side: D }), flat: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0, flatShading: true, side: D }), lambert: new THREE.MeshLambertMaterial({ color: 0xffffff, side: D }), phong: new THREE.MeshPhongMaterial({ color: 0xffffff, specular: 0xffffff, shininess: 70, side: D }), uv: this.uvMat, over: over(THREE.FrontSide), overD: over(D) };
     if (vr) { this.def = this.vrMenu(); G.ui.push(this.def); } else this.buildPanel();
     this.setMode('final', true); this.applyLayers();
-    if (!vr) { this._key = (e) => { if (!this.on) return; const n = +e.key; if (n >= 1 && n <= MODES.length) { this.setMode(MODES[n - 1].id); e.preventDefault(); } }; addEventListener('keydown', this._key); }
+    if (!vr) { this._key = (e) => { if (!this.on) return; const n = e.key === '0' ? 10 : e.key === '-' ? 11 : +e.key; if (n >= 1 && n <= MODES.length) { this.setMode(MODES[n - 1].id); e.preventDefault(); } }; addEventListener('keydown', this._key); }
     G.audio.play('ui');
   }
 
@@ -100,12 +108,12 @@ export class Lab {
       this.swapped = [];
       sc.traverse((o) => {
         if (!o.isMesh || !o.visible || !o.material || ui(o)) return;
-        const pick = (m) => (id === 'albedo' ? (m.isShaderMaterial ? m : this.basicOf(m)) : this.ov[id]);
+        const pick = (m) => (id === 'albedo' ? (m.isShaderMaterial ? m : this.basicOf(m)) : id === 'over' ? (m && m.side === THREE.DoubleSide ? this.ov.overD : this.ov.over) : this.ov[id]);   // el sobredibujo respeta si la cara se ve por los dos lados
         // las mallas instanciadas (árboles, autos, fachadas) traen un color por copia que three.js aplica con cualquier material: se quita mientras
         const ic = id !== 'albedo' && o.isInstancedMesh && o.instanceColor ? o.instanceColor : null; if (ic) o.instanceColor = null;
         this.swapped.push([o, o.material, ic]); o.material = Array.isArray(o.material) ? o.material.map(pick) : pick(o.material);
       });
-      if (id === 'normal' || id === 'depth' || id === 'wire') sc.background = new THREE.Color(id === 'wire' ? 0x02060e : 0x000000);
+      if (id === 'normal' || id === 'depth' || id === 'wire' || id === 'over') sc.background = new THREE.Color(id === 'wire' ? 0x02060e : 0x000000);
     }
     this.info((MODES.find((m) => m.id === id) || MODES[0]).info);
     if (this.panel) for (const b of this.panel.querySelectorAll('[data-mode]')) b.classList.toggle('on', b.dataset.mode === id);
@@ -199,7 +207,7 @@ export class Lab {
   }
   tourStep(rdt) {
     const G = this.G, P = G.capture.photo; if (!P) { this.tourOn = false; return; }
-    const STEPS = [['final', null], ['wire', null], ['normal', null], ['depth', null], ['clay', 'shcam'], ['flat', null], ['lambert', null], ['phong', null], ['albedo', null], ['final', 'cols'], ['final', 'axes']];
+    const STEPS = [['final', null], ['wire', null], ['normal', null], ['depth', null], ['clay', 'shcam'], ['flat', null], ['lambert', null], ['phong', null], ['albedo', null], ['uv', null], ['over', null], ['final', 'cols'], ['final', 'axes']];
     this.tourT -= rdt; if (this.tourT <= 0) {
       this.tourT = 7; this.tourI = (this.tourI + 1) % STEPS.length; const [m, layer] = STEPS[this.tourI];
       for (const l of ['shcam', 'cols', 'axes']) if (this.L[l] && l !== layer) this.toggle(l);
@@ -241,9 +249,9 @@ export class Lab {
   /* ───── panel ───── */
   buildPanel() {
     const p = this.panel = document.createElement('div'); p.id = 'labPanel'; document.body.classList.add('labmode');
-    p.innerHTML = '<h3>LABORATORIO GRÁFICO</h3><small>Vistas <kbd>1</kbd>–<kbd>' + MODES.length + '</kbd> · la cámara se mueve como en el modo foto</small><div class="lmodes"></div><button class="ltour">▶ RECORRIDO AUTOMÁTICO (para proyectar)</button><b class="lsub">CAPAS</b><div class="llayers"></div><p class="linfo"></p><b class="lsub">TRANSFORMAR UN OBJETO</b><div class="ltr"><button class="lpick">ELEGIR EL ENEMIGO AL QUE APUNTAS</button><div class="lsl" hidden></div></div><pre class="lstats"></pre><button class="lexit">SALIR DEL LABORATORIO</button>';
+    p.innerHTML = '<h3>LABORATORIO GRÁFICO</h3><small>Vistas <kbd>1</kbd>…<kbd>0</kbd> <kbd>−</kbd> · la cámara se mueve como en el modo foto</small><div class="lmodes"></div><button class="ltour">▶ RECORRIDO AUTOMÁTICO (para proyectar)</button><b class="lsub">CAPAS</b><div class="llayers"></div><p class="linfo"></p><b class="lsub">TRANSFORMAR UN OBJETO</b><div class="ltr"><button class="lpick">ELEGIR EL ENEMIGO AL QUE APUNTAS</button><div class="lsl" hidden></div></div><pre class="lstats"></pre><button class="lexit">SALIR DEL LABORATORIO</button>';
     const md = p.querySelector('.lmodes'), ly = p.querySelector('.llayers');
-    MODES.forEach((m, i) => { const b = document.createElement('button'); b.dataset.mode = m.id; b.innerHTML = '<kbd>' + (i + 1) + '</kbd>' + m.name; b.onclick = () => this.setMode(m.id); md.appendChild(b); });
+    MODES.forEach((m, i) => { const b = document.createElement('button'); b.dataset.mode = m.id; b.innerHTML = '<kbd>' + (i < 9 ? i + 1 : i === 9 ? '0' : '−') + '</kbd>' + m.name; b.onclick = () => this.setMode(m.id); md.appendChild(b); });
     for (const l of LAYERS) { const b = document.createElement('button'); b.dataset.layer = l.id; b.textContent = l.name; b.onclick = () => this.toggle(l.id); ly.appendChild(b); }
     p.querySelector('.lexit').onclick = () => this.close();
     p.querySelector('.lpick').onclick = () => this.pick();
