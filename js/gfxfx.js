@@ -254,7 +254,7 @@ void main(){ vec2 d = vUv - 0.5; float r = length(d) * 2.0; if (r > 1.0 || vF <=
       const n = 600, im = new THREE.InstancedMesh(new THREE.CircleGeometry(0.06, 5).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xff8a00, roughness: 0.8, emissive: 0x401800 }), n);
       for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * A * 0.95; _q.setFromAxisAngle(_up, Math.random() * 6.28); _m.compose(_w.set(Math.cos(a) * r, 0.025, Math.sin(a) * r), _q, _s.set(1, 1, 1)); im.setMatrixAt(i, _m); } g.add(im);
     }
-    if (s === 'navidad') g.add(this.snow = this.makeSnow());                              // 5.2: nevada suave en la temporada navideña
+    if (s === 'navidad') { g.add(this.snow = this.makeSnow()); this.snowU = this.snow.material.uniforms; }   // (los uniformes aparte: el laboratorio y la realidad mixta cambian materiales)                              // 5.2: nevada suave en la temporada navideña
     else this.snow = null;
     G.scene.add(g);
   }
@@ -308,7 +308,7 @@ void main(){ vec2 d = vUv - 0.5; float r = length(d) * 2.0; if (r > 1.0 || vF <=
     try { this.tickIK(gdt); } catch (e) { G.report('patas IK', e); }
     if (this.bulbs && Math.random() < rdt * 3) { const { im, list } = this.bulbs, i = (Math.random() * list.length) | 0; im.setColorAt(i, new THREE.Color(list[i][1]).multiplyScalar(Math.random() < 0.5 ? 0.3 : 1.35)); im.instanceColor.needsUpdate = true; }
     if (this.star) this.star.rotation.y += rdt;
-    if (this.snow) { const sn = this.snow, U = sn.material.uniforms, A = G.atmos, q = G.settings || {}; sn.visible = !G.mr && !(A && A.r > 0.08) && q.weather !== false;
+    if (this.snow && this.snowU) { const sn = this.snow, U = this.snowU, A = G.atmos, q = G.settings || {}; sn.visible = !G.mr && !(A && A.r > 0.08) && q.weather !== false;
       if (sn.visible) { U.uT.value += rdt; U.uC.value.copy(G.head); sn.geometry.instanceCount = q.particles === 'low' ? 600 : q.particles === 'mid' ? 1100 : 1800; } }
   }
 }

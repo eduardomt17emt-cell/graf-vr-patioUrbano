@@ -219,7 +219,7 @@ function moths(B, heads) {
   g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
   heads.forEach((p, i) => { for (let k = 0; k < PER; k++) { const j = i * PER + k; C.set(p, j * 3); for (let q = 0; q < 4; q++) S[j * 4 + q] = Math.random(); } });
   g.setAttribute('iC', new THREE.InstancedBufferAttribute(C, 3)); g.setAttribute('iS', new THREE.InstancedBufferAttribute(S, 4)); g.instanceCount = N;
-  const prev = world.moths; const U = prev ? prev.material.uniforms : { uT: { value: 0 }, uOn: { value: 1 } };
+  const prev = world.moths; const U = prev ? world.mothsU : { uT: { value: 0 }, uOn: { value: 1 } };
   const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, uniforms: U,
     vertexShader: `attribute vec3 iC; attribute vec4 iS; uniform float uT, uOn; varying vec2 vUv; varying float vA;
       void main(){ float t = uT * (1.1 + iS.x * 1.4) + iS.y * 40.0;
@@ -228,7 +228,7 @@ function moths(B, heads) {
         vA = uOn * (1.0 - smoothstep(24.0, 38.0, -mv.z)) * (0.55 + 0.45 * sin(t * 9.0)); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: 'varying vec2 vUv; varying float vA; void main(){ float r = length(vUv - 0.5) * 2.0; float a = (1.0 - smoothstep(0.0, 1.0, r)) * vA; gl_FragColor = vec4(vec3(1.0, 0.88, 0.66) * a, 1.0); }' });
   const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 8; m.name = 'polillas'; group.add(m);
-  if (!prev) { world.moths = m; world.anim.push((t) => { U.uT.value = t; }); } else world.mothsMore = (world.mothsMore || []).concat(m);
+  if (!prev) { world.moths = m; world.mothsU = U; world.anim.push((t) => { U.uT.value = t; }); } else world.mothsMore = (world.mothsMore || []).concat(m);
 }
 
 /* ───────────── Carteles luminosos sobre el muro (de cara al centro): [ángulo, texto 1, texto 2, tono] ───────────── */
