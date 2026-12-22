@@ -10,7 +10,7 @@ const DEAD = 0.16;
 // acciones que se pueden reasignar en PC (las flechas, Esc, el ratón, 1–9 y la rueda son fijos)
 export const ACTIONS = [
   ['up', 'Avanzar', 'KeyW'], ['down', 'Retroceder', 'KeyS'], ['left', 'Izquierda', 'KeyA'], ['right', 'Derecha', 'KeyD'], ['sprint', 'Correr', 'ShiftLeft'], ['dash', 'Esquivar', 'Space'],
-  ['grab', 'Agarrar / lanzar', 'KeyE'], ['slowmo', 'Tiempo bala', 'KeyQ'], ['pulse', 'Pulso', 'KeyF'], ['vent', 'Ventilar armas', 'KeyR'], ['next', 'Arma siguiente', 'KeyX'], ['prev', 'Arma anterior', 'KeyZ'], ['pause', 'Pausa', 'KeyP'], ['mute', 'Silenciar', 'KeyM'], ['fps', 'Medidor de FPS', 'F3'],
+  ['grab', 'Agarrar / lanzar', 'KeyE'], ['slowmo', 'Tiempo bala', 'KeyQ'], ['pulse', 'Pulso', 'KeyF'], ['vent', 'Ventilar armas', 'KeyR'], ['next', 'Arma siguiente', 'KeyX'], ['prev', 'Arma anterior', 'KeyZ'], ['pause', 'Pausa', 'KeyP'], ['mute', 'Silenciar', 'KeyM'], ['fps', 'Medidor de FPS', 'F3'], ['map', 'Mapa de la arena', 'KeyG'],
 ];
 export const DEFAULT_KEYS = Object.fromEntries(ACTIONS.map(([k, , c]) => [k, c]));
 const KEYN = { Space: 'ESPACIO', ShiftLeft: 'SHIFT', ShiftRight: 'SHIFT DER.', ControlLeft: 'CTRL', ControlRight: 'CTRL DER.', AltLeft: 'ALT', AltRight: 'ALT DER.', Tab: 'TAB', Enter: 'ENTER', Backspace: 'BORRAR', CapsLock: 'BLOQ MAYÚS', Escape: 'ESC',
@@ -186,6 +186,7 @@ export class Input {
     if (this.pressed(B.next)) s.cycle[1] = 1; if (this.pressed(B.prev)) s.cycle[1] = -1;
     if (this.pressed(B.mute) && G.audio.toggleMute() && G.voice) G.voice.stop();            // al silenciar también calla la voz
     if (this.pressed(B.fps)) G.toggleFps && G.toggleFps();
+    if (this.pressed(B.map) && G.ui && G.ui.toggleMap) G.ui.toggleMap();                   // 5.2: mapa grande de la arena
     s.lookDX = this.mouse.dx; s.lookDY = this.mouse.dy; this.mouse.dx = this.mouse.dy = 0;
     this.touch.apply(s);
   }

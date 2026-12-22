@@ -61,7 +61,7 @@ export function drawRadar(c, cx, cy, rad, G, t) {
 
 // plano de la arena para el radar: contorno y obstáculos (cajas y columnas de las colisiones) en un canvas de 256 px
 let MAP = null;
-function arenaMap(G) {
+export function arenaMap(G) {
   const W = G.world; if (!W || !W.colliders) return null; if (MAP && MAP.w === W) return MAP;
   const R = CFG.ARENA_R || 44, L = R + 4, N = 256, k = (2 * L) / N, cv = document.createElement('canvas'); cv.width = cv.height = N; const c = cv.getContext('2d');
   c.translate(N / 2, N / 2); c.scale(1 / k, 1 / k);                                           // de metros a píxeles del plano (x → derecha, z → abajo)
@@ -72,6 +72,27 @@ function arenaMap(G) {
     else if (o.k === 'c' && o.r >= 0.3 && Math.hypot(o.x, o.z) < L) { c.beginPath(); c.arc(o.x, o.z, o.r, 0, 7); c.fill(); }
   }
   MAP = { w: W, cv, k, L }; return MAP;
+}
+
+// 5.2: mapa grande de la arena (norte arriba): plano, compuertas, premios, enemigos, objetivos y el jugador con su mirada
+export function drawBigMap(c, N, G, t) {
+  const M = arenaMap(G); c.clearRect(0, 0, N, N); if (!M) return;
+  const cx = N / 2, cy = N / 2, rad = N / 2 - 6, s = rad / M.L, P = (x, z) => [cx + x * s, cy + z * s];
+  c.save(); c.beginPath(); c.arc(cx, cy, rad, 0, 7); c.clip();
+  const g = c.createRadialGradient(cx, cy, 0, cx, cy, rad); g.addColorStop(0, 'rgba(14,40,78,.94)'); g.addColorStop(1, 'rgba(4,10,24,.96)'); c.fillStyle = g; c.fillRect(0, 0, N, N);
+  c.drawImage(M.cv, cx - rad, cy - rad, rad * 2, rad * 2);
+  c.strokeStyle = 'rgba(120,200,255,.12)'; c.lineWidth = 1; for (let k = -4; k <= 4; k++) { c.beginPath(); c.moveTo(cx + k * rad / 4, 0); c.lineTo(cx + k * rad / 4, N); c.moveTo(0, cy + k * rad / 4); c.lineTo(N, cy + k * rad / 4); c.stroke(); }
+  c.strokeStyle = 'rgba(80,190,255,.7)'; c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, (CFG.ARENA_R || 44) * s, 0, 7); c.stroke();
+  if (G.world && G.world.gates) for (const gt of G.world.gates) { const [px, py] = P(gt.outX, gt.outZ); c.globalAlpha = 0.6 + 0.4 * Math.min(1, gt.flash || 0); c.fillStyle = '#ff9a3a'; c.beginPath(); c.moveTo(px, py - 7); c.lineTo(px + 7, py); c.lineTo(px, py + 7); c.lineTo(px - 7, py); c.closePath(); c.fill(); c.globalAlpha = 1; }
+  if (G.pickups) for (const it of G.pickups.items) { if (it.kind === 'scrap') continue; const [px, py] = P(it.x, it.z); c.fillStyle = it.kind === 'health' ? '#5dffa0' : it.kind === 'shield' ? '#7aa2ff' : '#ffe36a'; c.beginPath(); c.arc(px, py, 4, 0, 7); c.fill(); }
+  const goal = (x, z, col) => { const [px, py] = P(x, z), pk = 0.5 + 0.5 * Math.sin(t * 5); c.strokeStyle = col; c.lineWidth = 2.5; c.globalAlpha = 0.45 + 0.55 * pk; c.beginPath(); c.arc(px, py, 10 + pk * 5, 0, 7); c.stroke(); c.globalAlpha = 1; c.fillStyle = col; c.beginPath(); c.moveTo(px, py - 8); c.lineTo(px + 8, py); c.lineTo(px, py + 8); c.lineTo(px - 8, py); c.closePath(); c.fill(); };
+  const O = G.play2 && G.play2.obj; if (O) { if (O.p && O.k !== 'bombs') goal(O.p.x, O.p.z, '#ffd34d'); if (O.b) for (const bb of O.b) if (!bb.done) goal(bb.p.x, bb.p.z, '#ff5a3a'); }
+  const ch = G.story && G.story.active && G.story.chip; if (ch && ch.p) goal(ch.p.x, ch.p.z, G.story.ch ? G.story.ch.accent : '#7fe9ff');
+  for (const e of G.enemies.list) { if (e.dead || (e.phased && !e.marked)) continue; const [px, py] = P(e.group.position.x, e.group.position.z), r = e.type === 'boss' ? 9 : e.mini ? 7 : 4.5; c.fillStyle = e.mini ? '#ffd23a' : RC[e.type] || '#f55'; c.beginPath(); c.arc(px, py, r, 0, 7); c.fill(); if (e.type === 'boss' || e.mini) { c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); } }
+  const hd = G.head; G.camera.getWorldDirection(G._v1); const a = Math.atan2(G._v1.x, -G._v1.z), [hx, hy] = P(hd.x, hd.z);
+  c.save(); c.translate(hx, hy); c.rotate(a); c.fillStyle = 'rgba(255,255,255,.14)'; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 46, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5); c.closePath(); c.fill();
+  c.fillStyle = '#fff'; c.beginPath(); c.moveTo(0, -11); c.lineTo(8, 8); c.lineTo(0, 4); c.lineTo(-8, 8); c.closePath(); c.fill(); c.restore();
+  c.restore(); c.strokeStyle = 'rgba(120,210,255,.9)'; c.lineWidth = 3; c.beginPath(); c.arc(cx, cy, rad, 0, 7); c.stroke();
 }
 
 export const barFrac = (v, max) => clamp(v / max, 0, 1);

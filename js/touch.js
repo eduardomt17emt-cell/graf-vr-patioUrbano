@@ -34,16 +34,19 @@ export class Touch {
     const L = root.querySelector('#tLeft'), knob = root.querySelector('#tStick'), ki = knob.firstChild;
     L.addEventListener('pointerdown', (e) => {
       e.preventDefault(); if (this.stick) return; try { L.setPointerCapture(e.pointerId); } catch (er) { /* */ }
-      this.stick = { id: e.pointerId, x: e.clientX, y: e.clientY }; knob.style.left = e.clientX + 'px'; knob.style.top = e.clientY + 'px'; knob.classList.add('on'); ki.style.transform = 'translate(-50%,-50%)';
+      this.stick = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t0: performance.now(), far: 0 }; knob.style.left = e.clientX + 'px'; knob.style.top = e.clientY + 'px'; knob.classList.add('on'); ki.style.transform = 'translate(-50%,-50%)';
     }, opt);
     L.addEventListener('pointermove', (e) => {
       const st = this.stick; if (!st || st.id !== e.pointerId) return; e.preventDefault();
       const R = this.radius(), dx = e.clientX - st.x, dy = e.clientY - st.y, d = Math.hypot(dx, dy), k = d > R ? R / d : 1;
+      st.far = Math.max(st.far, Math.hypot(e.clientX - st.sx, e.clientY - st.sy));
       if (d > R * 1.9) { st.x += dx * (1 - (R * 1.9) / d); st.y += dy * (1 - (R * 1.9) / d); knob.style.left = st.x + 'px'; knob.style.top = st.y + 'px'; }   // la base sigue al pulgar si se aleja mucho
       const n = Math.min(1, d / R); this.move.x = (dx / (d || 1)) * n; this.move.z = (dy / (d || 1)) * n; this.move.sprint = d > R * 1.25;
       ki.style.transform = `translate(calc(-50% + ${dx * k}px), calc(-50% + ${dy * k}px))`; knob.classList.toggle('run', this.move.sprint);
     }, opt);
-    const endStick = (e) => { const st = this.stick; if (!st || st.id !== e.pointerId) return; this.stick = null; this.move.x = this.move.z = 0; this.move.sprint = false; knob.classList.remove('on', 'run'); };
+    const endStick = (e) => { const st = this.stick; if (!st || st.id !== e.pointerId) return; this.stick = null;
+      // 5.2: un toque corto sobre el radar (sin mover el pulgar) abre el mapa grande de la arena
+      if (st.far < 12 && performance.now() - st.t0 < 350 && this.G.ui && this.G.ui.toggleMap) { const rb = document.getElementById('radar'), r = rb && rb.getBoundingClientRect(); if (r && st.sx >= r.left && st.sx <= r.right && st.sy >= r.top && st.sy <= r.bottom) this.G.ui.toggleMap(); } this.move.x = this.move.z = 0; this.move.sprint = false; knob.classList.remove('on', 'run'); };
     L.addEventListener('pointerup', endStick); L.addEventListener('pointercancel', endStick); L.addEventListener('lostpointercapture', endStick);
     // apuntar (mitad derecha y botón de disparo)
     const lookStart = (el, e, fire) => {

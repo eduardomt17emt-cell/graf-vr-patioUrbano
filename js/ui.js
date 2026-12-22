@@ -6,7 +6,7 @@ import { iconSVG } from './icons.js';
 import { CFG } from './config.js';
 import { clamp, cap } from './util.js';
 import { words } from './voice.js';
-import { fmt, drawRadar } from './hudutil.js';
+import { fmt, drawRadar, drawBigMap } from './hudutil.js';
 import { VRUI } from './vrui.js';
 import { WEAPONS, WBY } from './arsenal.js';
 
@@ -23,6 +23,11 @@ export class UI {
     this.segs = [...document.querySelectorAll('#bossBar .seg i')];
     this.dd = [...document.querySelectorAll('#dmgDir .dd')]; this.ddI = 0;
     this.rctx = this.el.radar.getContext('2d'); this.toastT = 0; this.hintT = 0;
+    // 5.2: mapa grande de la arena (tecla G en PC; en el teléfono se toca el radar)
+    { const d = document.createElement('div'); d.id = 'bigMap'; d.innerHTML = '<canvas width="560" height="560"></canvas><div class="bmcap"><b>MAPA DE LA ARENA</b><span></span></div>'; document.body.appendChild(d);
+      this.bm = { el: d, c: d.querySelector('canvas').getContext('2d'), cap: d.querySelector('.bmcap span'), on: false, t: 0 };
+      this.el.radar.addEventListener('pointerdown', (e) => { if (G.touch || G.isPhone) { e.preventDefault(); e.stopPropagation(); this.toggleMap(); } });
+      d.addEventListener('pointerdown', (e) => { if (this.bm.on) { e.preventDefault(); e.stopPropagation(); this.toggleMap(false); } }); }
     this.achQ = []; this.achT = 0;
     this.vr = new VRUI(G, this);
   }
@@ -32,6 +37,11 @@ export class UI {
     if (!text) return; const t = this.el.toast; t.querySelector('b').textContent = text; t.querySelector('small').textContent = sub || '';
     t.style.setProperty('--tt', secs + 's'); t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
     this.vr.toast(text, secs, sub);
+  }
+  toggleMap(on = !this.bm.on) {
+    const G = this.G; if (on && (G.state !== 'playing' || G.renderer.xr.isPresenting)) on = false; if (on === this.bm.on) return;
+    this.bm.on = on; this.bm.el.classList.toggle('on', on); this.bm.t = 0; G.audio.play('ui', { vol: 0.4, pitch: on ? 1.2 : 0.9 });
+    const k = (G.settings.keys && G.settings.keys.map) || 'KeyG'; this.bm.cap.textContent = (G.touch || G.isPhone) ? 'toca para cerrar' : k.replace('Key', '') + ' para cerrar · arriba = norte';
   }
   hint(text, secs = 4) { const h = this.el.hint; h.textContent = text; h.classList.add('on'); this.hintT = secs; this.vr.hint(text, secs); }
   hitMarker(kill = false, crit = false) { const h = this.el.hit; h.className = ''; void h.offsetWidth; h.className = 'on' + (kill ? ' kill' : crit ? ' crit' : ''); }
@@ -200,6 +210,7 @@ export class UI {
         const pp = b.pips() || []; [...E.bbSh.children].forEach((c, i) => c.classList.toggle('off', !pp[i]));
       }
       if ((this.radarT -= rdt) <= 0) { this.radarT = 0.08; const c = this.rctx; c.clearRect(0, 0, 176, 176); drawRadar(c, 88, 88, 82, G, this.t); }
+      if (this.bm.on) { if (G.state !== 'playing' || G.renderer.xr.isPresenting) this.toggleMap(false); else if ((this.bm.t -= rdt) <= 0) { this.bm.t = 0.06; drawBigMap(this.bm.c, 560, G, this.t); } }
       $('crosshair').style.display = G.state === 'playing' ? 'block' : 'none';
       set('demo', E.demo, !!G.demo, (e, v) => e.classList.toggle('hidden', !v));
     }

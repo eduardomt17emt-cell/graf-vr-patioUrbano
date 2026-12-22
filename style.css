@@ -573,3 +573,10 @@ body.isphone .story .sseg, body.touchmode .story .sseg { margin-top: 5px; }
 .ucard { position: relative; overflow: hidden; }
 .ucard svg.uico { position: absolute; right: 10px; bottom: 8px; width: 58px; height: 58px; fill: none; stroke: var(--rc, #7fc4ff); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; opacity: .16; pointer-events: none; transition: opacity .2s, transform .25s; }
 .ucard:hover svg.uico, .ucard:focus-visible svg.uico { opacity: .3; transform: scale(1.08) rotate(-4deg); }
+/* 5.2: mapa grande de la arena (tecla G / tocar el radar) */
+#bigMap { position: fixed; z-index: 26; left: 50%; top: 50%; width: min(560px, 78vh); transform: translate(-50%, -50%) scale(.94); opacity: 0; pointer-events: none; transition: opacity .18s, transform .22s; text-align: center; }
+#bigMap.on { opacity: 1; transform: translate(-50%, -50%); pointer-events: auto; }
+#bigMap canvas { display: block; width: 100%; height: auto; filter: drop-shadow(0 12px 40px rgba(0, 0, 0, .6)); }
+#bigMap .bmcap { margin-top: 6px; font: 600 12px system-ui, sans-serif; color: #a9bddf; letter-spacing: .06em; }
+#bigMap .bmcap b { display: block; font: 900 15px system-ui, sans-serif; letter-spacing: .2em; color: #e8f1ff; }
+body.touchmode #radar, body.isphone #radar { pointer-events: auto; }
