@@ -230,6 +230,9 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
   - En el visor, el diálogo flota en el mundo frente a ti y te sigue con suavidad al girar la cabeza (ya no va pegado a la cara).
   - 4 logros nuevos (39 en total): «Operadora de guardia» (capítulo 1), «Capítulo perfecto» (3 estrellas en una vuelta), «Archivista» (todos los chips de memoria) y «Señal apagada» (terminar la historia); este último da el color de armas CENTRAL C7.
 - Los relámpagos de la tormenta ya no ciegan: el destello es más corto y suave.
+- Los charcos ya no reflejan la farola baja como una bola de luz fija frente al jugador: se baja solo el brillo directo de las luces y el reflejo de la ciudad queda igual.
+- Papel picado con recortes de verdad (flor calada, rombos, flecos y orilla en ondas, `js/papel.js`), con su color propio y un vaivén suave con el viento; en el tianguis las banderitas del lado oeste salían blancas (índice de color negativo) y ya tienen color.
+- Temporada navideña (diciembre, o AJUSTES → tema de temporada): nevada suave de copos que sigue al jugador; se quita sola si llueve, en realidad mixta o con el clima apagado.
 - En el visor, los títulos de las cartas con una palabra larga (p. ej. «Nanorreparación») achican la letra en lugar de salirse, y las descripciones que no caben terminan en «…».
 
 ## Novedades (versión 5.1)

@@ -103,6 +103,10 @@ export async function buildWorld(ctx) {
   const decalMat = new THREE.MeshStandardMaterial({ map: mod.decal(B0, decalPx), transparent: true, roughness: 0.78, metalness: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const decal = new THREE.Mesh(new THREE.PlaneGeometry(DECAL, DECAL).rotateX(-Math.PI / 2), decalMat); decal.position.y = 0.004; decal.receiveShadow = true; decal.name = 'pintura_piso'; group.add(decal);
   const puddleMat = new THREE.MeshStandardMaterial({ color: 0x0b1424, roughness: 0.14, metalness: 0.0, alphaMap: TX.makePuddleMask(DECAL, 1536, CFG.ARENA_R, CFG.START[1]), transparent: true, opacity: 0.86, depthWrite: false, envMapIntensity: 1.7, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  // 5.2: los charcos reflejaban la luz cálida baja como una bola de luz fija en la pantalla (con el brillo de cine se veía como un foco);
+  // se baja solo el brillo directo de las luces: el reflejo de la ciudad (mapa de entorno) queda igual de nítido
+  puddleMat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n\treflectedLight.directSpecular *= 0.12;'); };
+  puddleMat.customProgramCacheKey = () => 'charcos512';
   const puddles = new THREE.Mesh(new THREE.PlaneGeometry(DECAL, DECAL).rotateX(-Math.PI / 2), puddleMat); puddles.position.y = 0.007; puddles.name = 'charcos'; group.add(puddles);
   world.puddles = puddles; world.floorMat = floorMat; world.decalSize = DECAL;
 

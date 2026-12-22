@@ -254,7 +254,28 @@ void main(){ vec2 d = vUv - 0.5; float r = length(d) * 2.0; if (r > 1.0 || vF <=
       const n = 600, im = new THREE.InstancedMesh(new THREE.CircleGeometry(0.06, 5).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xff8a00, roughness: 0.8, emissive: 0x401800 }), n);
       for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * A * 0.95; _q.setFromAxisAngle(_up, Math.random() * 6.28); _m.compose(_w.set(Math.cos(a) * r, 0.025, Math.sin(a) * r), _q, _s.set(1, 1, 1)); im.setMatrixAt(i, _m); } g.add(im);
     }
+    if (s === 'navidad') g.add(this.snow = this.makeSnow());                              // 5.2: nevada suave en la temporada navideña
+    else this.snow = null;
     G.scene.add(g);
+  }
+  // copos: cuadritos de cara a la cámara en una caja que sigue al jugador (como la lluvia), con vaivén y caída lenta
+  makeSnow() {
+    const N = 1800, g = new THREE.InstancedBufferGeometry(), seed = new Float32Array(N * 4);
+    g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    for (let i = 0; i < N * 4; i++) seed[i] = Math.random();
+    g.setAttribute('iSeed', new THREE.InstancedBufferAttribute(seed, 4)); g.instanceCount = N;
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: { uT: { value: 0 }, uC: { value: new THREE.Vector3() }, uA: { value: 1 } },
+      vertexShader: `attribute vec4 iSeed; uniform float uT, uA; uniform vec3 uC; varying vec2 vUv; varying float vA;
+        void main(){ vec3 box = vec3(40.0, 18.0, 40.0); float sp = 0.8 + iSeed.w * 0.9;
+          vec3 p = vec3(iSeed.x * box.x, mod(iSeed.y * box.y - uT * sp, box.y), iSeed.z * box.z);
+          p.x += sin(uT * 0.7 + iSeed.w * 20.0) * 0.55; p.z += cos(uT * 0.55 + iSeed.x * 17.0) * 0.55;
+          p.xz = mod(p.xz - uC.xz + box.xz * 0.5, box.xz) - box.xz * 0.5 + uC.xz;
+          vec4 mv = viewMatrix * vec4(p, 1.0); float d = -mv.z;
+          mv.xy += position.xy * (0.06 + iSeed.w * 0.055); vUv = position.xy + 0.5;
+          vA = uA * (0.55 + 0.45 * iSeed.x) * smoothstep(0.0, 1.0, p.y) * smoothstep(0.35, 1.4, d) * (1.0 - smoothstep(20.0, 28.0, d));
+          gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: 'varying vec2 vUv; varying float vA; void main(){ float r = length(vUv - 0.5) * 2.0; float a = smoothstep(1.0, 0.15, r) * vA; if (a < 0.01) discard; gl_FragColor = vec4(0.86, 0.91, 1.0, a * 0.85); }' });
+    const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 9; m.name = 'nieve'; return m;
   }
 
   /* ════════ 73 · brillo y color de cine ════════ */
@@ -287,5 +308,7 @@ void main(){ vec2 d = vUv - 0.5; float r = length(d) * 2.0; if (r > 1.0 || vF <=
     try { this.tickIK(gdt); } catch (e) { G.report('patas IK', e); }
     if (this.bulbs && Math.random() < rdt * 3) { const { im, list } = this.bulbs, i = (Math.random() * list.length) | 0; im.setColorAt(i, new THREE.Color(list[i][1]).multiplyScalar(Math.random() < 0.5 ? 0.3 : 2.2)); im.instanceColor.needsUpdate = true; }
     if (this.star) this.star.rotation.y += rdt;
+    if (this.snow) { const sn = this.snow, U = sn.material.uniforms, A = G.atmos, q = G.settings || {}; sn.visible = !G.mr && !(A && A.r > 0.08) && q.weather !== false;
+      if (sn.visible) { U.uT.value += rdt; U.uC.value.copy(G.head); sn.geometry.instanceCount = q.particles === 'low' ? 600 : q.particles === 'mid' ? 1100 : 1800; } }
   }
 }
