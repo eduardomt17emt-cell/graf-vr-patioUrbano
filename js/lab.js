@@ -13,7 +13,10 @@ const MODES = [
   { id: 'wire', name: 'MALLA DE ALAMBRE', info: 'Todo objeto 3D es una malla de triángulos (vértices unidos por aristas). Aquí se ven solo las aristas: más triángulos dan más detalle pero más trabajo para la GPU.' },
   { id: 'normal', name: 'NORMALES', info: 'El color muestra hacia dónde mira cada cara (su vector normal): rojo = eje X, verde = eje Y, azul = eje Z, vistos desde la cámara. La iluminación se calcula con estas normales.' },
   { id: 'depth', name: 'PROFUNDIDAD', info: 'El búfer de profundidad (Z-buffer): blanco = cerca de la cámara, negro = lejos (60 m o más). Con él la GPU decide qué objeto tapa a cuál, píxel por píxel.' },
-  { id: 'clay', name: 'SOLO LUZ', info: 'Todos los materiales en gris mate: sin colores ni texturas quedan solo la forma, la luz, el sombreado y las sombras. Así se revisa la iluminación de una escena.' },
+  { id: 'clay', name: 'SOLO LUZ (PBR)', info: 'Todos los materiales en gris mate con sombreado físico (PBR): sin colores ni texturas quedan solo la forma, la luz, el sombreado y las sombras. Así se revisa la iluminación de una escena.' },
+  { id: 'flat', name: 'SOMBREADO PLANO', info: 'Sombreado plano: cada triángulo usa una sola normal, así que toda su cara tiene el mismo tono y se notan las facetas. Es lo más barato; el sombreado suave interpola las normales de los vértices.' },
+  { id: 'lambert', name: 'LAMBERT', info: 'Modelo de Lambert: solo luz difusa (la intensidad depende del ángulo entre la normal y la luz, N·L). No hay brillos: es como un material de gis o papel.' },
+  { id: 'phong', name: 'PHONG', info: 'Modelo de Phong: luz difusa más un brillo especular que depende de hacia dónde miras (el reflejo de la luz). Compáralo con LAMBERT: aparecen puntos brillantes en las superficies.' },
   { id: 'albedo', name: 'SIN LUZ', info: 'Solo el color y las texturas de cada material, sin luces ni sombras (como MeshBasicMaterial). Compárala con SOLO LUZ: la imagen final es la mezcla de las dos.' },
 ];
 const LAYERS = [
@@ -28,7 +31,7 @@ const LAYERS = [
 ];
 
 export class Lab {
-  constructor(G) { this.G = G; G.lab = this; this.on = false; this.mode = 'final'; this.L = {}; this.saved = null; this.cache = new Map(); this.helpers = []; }
+  constructor(G) { this.G = G; G.lab = this; this.on = false; this.mode = 'final'; this.L = {}; this.saved = null; this.cache = new Map(); this.helpers = []; this.edited = new Map(); this.sel = null; }
 
   // desde la portada: arranca una demostración en la oleada 9, deja que lleguen enemigos y entra al laboratorio
   fromCover() {
@@ -52,7 +55,7 @@ export class Lab {
       fragmentShader: 'uniform float far; varying float vZ;\nvoid main() { float d = 1.0 - clamp(vZ / far, 0.0, 1.0); gl_FragColor = vec4(vec3(pow(d, 1.5)), 1.0); }',
     });
     const D = THREE.DoubleSide;
-    this.ov = { wire: new THREE.MeshBasicMaterial({ color: 0x7fe9ff, wireframe: true, fog: false, side: D }), normal: new THREE.MeshNormalMaterial({ side: D }), depth: this.depthMat, clay: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, metalness: 0, side: D }) };
+    this.ov = { wire: new THREE.MeshBasicMaterial({ color: 0x7fe9ff, wireframe: true, fog: false, side: D }), normal: new THREE.MeshNormalMaterial({ side: D }), depth: this.depthMat, clay: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, metalness: 0, side: D }), flat: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0, flatShading: true, side: D }), lambert: new THREE.MeshLambertMaterial({ color: 0xffffff, side: D }), phong: new THREE.MeshPhongMaterial({ color: 0xffffff, specular: 0xffffff, shininess: 70, side: D }) };
     if (vr) { this.def = this.vrMenu(); G.ui.push(this.def); } else this.buildPanel();
     this.setMode('final', true); this.applyLayers();
     if (!vr) { this._key = (e) => { if (!this.on) return; const n = +e.key; if (n >= 1 && n <= MODES.length) { this.setMode(MODES[n - 1].id); e.preventDefault(); } }; addEventListener('keydown', this._key); }
@@ -62,7 +65,7 @@ export class Lab {
   // fromPhoto = true cuando el modo foto se está cerrando por su cuenta (ESC o su botón SALIR)
   close(fromPhoto = false) {
     const G = this.G; if (!this.on) return; this.on = false;
-    this.setMode('final', true); this.L = {}; this.applyLayers();
+    this.setMode('final', true); this.L = {}; this.applyLayers(); this.restoreTransforms();
     const s = this.saved; G.settings.post = s.post; G.scene.background = s.bg; G.scene.fog = s.fog; G.scene.environment = s.env;
     if (G.renderer.shadowMap.enabled !== s.shadow) { G.renderer.shadowMap.enabled = s.shadow; this.dirtyMaterials(); }
     for (const [l, v] of s.lights) l.visible = v;
@@ -173,7 +176,7 @@ export class Lab {
     if ((this._t = (this._t || 0) + 1) % 12 !== 0 || !this.panel) return;
     const I = G.renderer.info, cv = G.renderer.domElement; let meshes = 0, lights = 0; G.scene.traverse((o) => { if (o.visible) { if (o.isMesh || o.isInstancedMesh) meshes++; if (o.isLight) lights++; } });
     let txt = 'Llamadas de dibujo  ' + I.render.calls + '\nTriángulos          ' + I.render.triangles.toLocaleString('es-MX') + (I.render.lines ? '\nLíneas              ' + I.render.lines.toLocaleString('es-MX') : '') + '\nMallas visibles     ' + meshes + '\nLuces               ' + lights + '\nProgramas (shaders) ' + (I.programs ? I.programs.length : '?') + '\nGeometrías          ' + I.memory.geometries + '\nTexturas            ' + I.memory.textures + '\nResolución          ' + cv.width + '×' + cv.height;
-    if (this.L.axes) { const e = this.aimed(); if (e) { const g = e.group, M = g.matrixWorld.elements, f = (v) => (v >= 0 ? ' ' : '') + v.toFixed(2); txt += '\n\n' + (e.title || e.name || e.type || 'enemigo').toUpperCase() + '\nposición  ' + [g.position.x, g.position.y, g.position.z].map((v) => v.toFixed(1)).join(', ') + '\nrotación Y ' + Math.round(THREE.MathUtils.radToDeg(g.rotation.y)) + '°   escala ' + g.scale.x.toFixed(2) + '\nmatriz del modelo:\n' + [0, 1, 2, 3].map((r) => '[' + [0, 4, 8, 12].map((c) => f(M[c + r])).join(' ') + ' ]').join('\n'); } }
+    if (this.L.axes || this.sel) { const e = this.sel && !this.sel.dead ? this.sel : this.aimed(); if (e) { const g = e.group, M = g.matrixWorld.elements, f = (v) => (v >= 0 ? ' ' : '') + v.toFixed(2); txt += '\n\n' + (e.title || e.name || e.type || 'enemigo').toUpperCase() + '\nposición  ' + [g.position.x, g.position.y, g.position.z].map((v) => v.toFixed(1)).join(', ') + '\nrotación Y ' + Math.round(THREE.MathUtils.radToDeg(g.rotation.y)) + '°   escala ' + g.scale.x.toFixed(2) + '\nmatriz del modelo:\n' + [0, 1, 2, 3].map((r) => '[' + [0, 4, 8, 12].map((c) => f(M[c + r])).join(' ') + ' ]').join('\n'); } }
     this.panel.querySelector('.lstats').textContent = txt;
   }
   // enemigo más cercano al centro de la vista
@@ -185,14 +188,42 @@ export class Lab {
     return near;
   }
 
+  /* ───── transformar un objeto (traslación, rotación y escala → matriz del modelo) ───── */
+  pick() {
+    const G = this.G, e = this.aimed(); if (!e || !e.group) { this.info('Apunta la cámara hacia un enemigo (que quede al centro de la pantalla) y vuelve a tocar el botón.'); return; }
+    this.sel = e; const g = e.group; if (!this.edited.has(g)) this.edited.set(g, { p: g.position.clone(), r: g.rotation.clone(), s: g.scale.clone() });
+    if (this.selAx) { this.selAx.parent && this.selAx.parent.remove(this.selAx); this.selAx.geometry.dispose(); this.selAx.material.dispose(); }
+    const ax = this.selAx = new THREE.AxesHelper(2.2 / Math.max(0.2, g.scale.x || 1)); ax.material.depthTest = false; ax.material.transparent = true; ax.renderOrder = 991; ax.userData.lab = true; g.add(ax);
+    const o = this.edited.get(g), box = this.panel.querySelector('.lsl'); box.hidden = false; box.innerHTML = '';
+    const rows = [['tx', 'Traslación X', -4, 4, 0.05, 0, 'm'], ['ty', 'Traslación Y', -1, 4, 0.05, 0, 'm'], ['tz', 'Traslación Z', -4, 4, 0.05, 0, 'm'], ['rx', 'Rotación X', -180, 180, 1, 0, '°'], ['ry', 'Rotación Y', -180, 180, 1, 0, '°'], ['rz', 'Rotación Z', -180, 180, 1, 0, '°'], ['sc', 'Escala', 0.25, 3, 0.05, 1, '×']];
+    this.tr = { tx: 0, ty: 0, tz: 0, rx: 0, ry: 0, rz: 0, sc: 1 };
+    const apply = () => { const t = this.tr, d = THREE.MathUtils.degToRad; g.position.set(o.p.x + t.tx, o.p.y + t.ty, o.p.z + t.tz); g.rotation.set(o.r.x + d(t.rx), o.r.y + d(t.ry), o.r.z + d(t.rz)); g.scale.copy(o.s).multiplyScalar(t.sc); g.updateMatrixWorld(true); };
+    for (const [k, name, mn, mx, st, v, u] of rows) {
+      const r = document.createElement('label'); r.innerHTML = '<span></span><input type="range"><em></em>'; const [sp, inp, em] = r.children; sp.textContent = name;
+      Object.assign(inp, { min: mn, max: mx, step: st, value: v }); const show = () => { em.textContent = (+inp.value).toFixed(u === '°' ? 0 : 2) + ' ' + u; };
+      inp.oninput = () => { this.tr[k] = +inp.value; show(); apply(); }; show(); box.appendChild(r);
+    }
+    const rb = document.createElement('button'); rb.textContent = 'RESTAURAR'; rb.onclick = () => { for (const inp of box.querySelectorAll('input')) { inp.value = inp.min === '0.25' ? 1 : 0; inp.oninput(); } }; box.appendChild(rb);
+    this.info('La matriz del modelo M = T · R · S: primero se escala, luego se rota y al final se traslada cada vértice. Mueve los controles y mira abajo cómo cambian sus números: la última columna es la traslación y el bloque 3×3 de arriba guarda la rotación y la escala.');
+    // la cámara se acerca al objeto (6 m, un poco arriba) y el panel baja hasta los controles
+    const P = G.capture.photo; if (P && !this.orthoOn) { const c = new THREE.Vector3(); new THREE.Box3().setFromObject(g).getCenter(c); const cp = new THREE.Vector3(); G.camera.getWorldPosition(cp); const d = c.clone().sub(cp).setY(0); if (d.lengthSq() < 1e-4) d.set(0, 0, -1); d.normalize(); G.rig.position.set(c.x - d.x * 6, 0, c.z - d.z * 6); P.y = Math.max(1.2, c.y + 2.2); P.yaw = Math.atan2(-d.x, -d.z); P.pitch = -Math.atan2(P.y - c.y, 6); }
+    box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    this.G.audio.play('ui');
+  }
+  restoreTransforms() {
+    for (const [g, o] of this.edited) { g.position.copy(o.p); g.rotation.copy(o.r); g.scale.copy(o.s); g.updateMatrixWorld(true); } this.edited.clear(); this.sel = null;
+    if (this.selAx) { this.selAx.parent && this.selAx.parent.remove(this.selAx); this.selAx.geometry.dispose(); this.selAx.material.dispose(); this.selAx = null; }
+  }
+
   /* ───── panel ───── */
   buildPanel() {
     const p = this.panel = document.createElement('div'); p.id = 'labPanel'; document.body.classList.add('labmode');
-    p.innerHTML = '<h3>LABORATORIO GRÁFICO</h3><small>Vistas <kbd>1</kbd>–<kbd>' + MODES.length + '</kbd> · la cámara se mueve como en el modo foto</small><div class="lmodes"></div><b class="lsub">CAPAS</b><div class="llayers"></div><p class="linfo"></p><pre class="lstats"></pre><button class="lexit">SALIR DEL LABORATORIO</button>';
+    p.innerHTML = '<h3>LABORATORIO GRÁFICO</h3><small>Vistas <kbd>1</kbd>–<kbd>' + MODES.length + '</kbd> · la cámara se mueve como en el modo foto</small><div class="lmodes"></div><b class="lsub">CAPAS</b><div class="llayers"></div><p class="linfo"></p><b class="lsub">TRANSFORMAR UN OBJETO</b><div class="ltr"><button class="lpick">ELEGIR EL ENEMIGO AL QUE APUNTAS</button><div class="lsl" hidden></div></div><pre class="lstats"></pre><button class="lexit">SALIR DEL LABORATORIO</button>';
     const md = p.querySelector('.lmodes'), ly = p.querySelector('.llayers');
     MODES.forEach((m, i) => { const b = document.createElement('button'); b.dataset.mode = m.id; b.innerHTML = '<kbd>' + (i + 1) + '</kbd>' + m.name; b.onclick = () => this.setMode(m.id); md.appendChild(b); });
     for (const l of LAYERS) { const b = document.createElement('button'); b.dataset.layer = l.id; b.textContent = l.name; b.onclick = () => this.toggle(l.id); ly.appendChild(b); }
     p.querySelector('.lexit').onclick = () => this.close();
+    p.querySelector('.lpick').onclick = () => this.pick();
     for (const ev of ['mousedown', 'wheel', 'touchstart']) p.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });     // usar el panel no mueve la cámara
     document.body.appendChild(p); this.paintButtons();
   }

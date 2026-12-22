@@ -214,7 +214,8 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 ## Novedades (versión 5.1)
 
 - **Laboratorio gráfico** (botón LABORATORIO GRÁFICO en la portada, o en el menú de pausa en PC, teléfono y **visor**). Congela la partida y muestra sobre la escena real cómo se dibuja el juego, con una explicación corta de cada tema de Graficación. En PC y teléfono la cámara se mueve como en el modo foto; en el Quest la escena queda congelada a tu alrededor (puedes caminar y voltear para verla en malla de alambre o en normales) y las opciones salen en el panel flotante:
-  - **Vistas** (teclas 1 a 6): imagen final, malla de alambre, normales, profundidad (Z-buffer), solo luz (todo en gris mate) y sin luz (solo colores y texturas).
+  - **Vistas** (teclas 1 a 9): imagen final, malla de alambre, normales, profundidad (Z-buffer), solo luz con sombreado PBR, sombreado plano, Lambert (solo difuso), Phong (difuso más brillo especular) y sin luz (solo colores y texturas).
+  - **Transformar un objeto** (PC y teléfono): eliges el enemigo al que apuntas, la cámara se acerca y con controles deslizantes lo trasladas, rotas y escalas mientras ves cambiar su matriz del modelo M = T · R · S. Al salir regresa a su lugar.
   - **Capas**: ejes y transformaciones (cuadrícula, ejes del mundo y de cada enemigo, y la matriz del modelo 4×4 del enemigo al que apuntas), formas de colisión (cajas y cilindros del escenario y la caja de cada enemigo), la cámara del mapa de sombras, proyección ortográfica desde arriba, y apagar sombras, niebla, luz del entorno HDR o luces directas.
   - En el visor la proyección ortográfica no aplica (cada ojo usa su propia proyección en perspectiva).
   - Un panel con lo que la GPU dibuja en ese cuadro: llamadas de dibujo, triángulos, líneas, mallas, luces, programas de shaders, geometrías, texturas y resolución. Al salir, la escena queda exactamente como estaba.
