@@ -223,6 +223,7 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
   - **Capas**: ejes y transformaciones (cuadrícula, ejes del mundo y de cada enemigo, la matriz del modelo M 4×4 del enemigo al que apuntas y las matrices de vista V y de proyección P de la cámara: en pantalla = P · V · M · vértice), formas de colisión (cajas y cilindros del escenario y la caja de cada enemigo), la cámara del mapa de sombras, proyección ortográfica desde arriba, y apagar sombras, niebla, luz del entorno HDR o luces directas.
   - **Recorrido automático** (PC y teléfono, botón ▶ en el panel): la cámara da vueltas sola alrededor de la arena y cada 7 segundos cambia de vista o de capa con su explicación, para dejarlo proyectado en clase. Se detiene con cualquier clic o tecla.
   - **Vista desde arriba en el visor**: como cada ojo usa su propia perspectiva, en VR la proyección ortográfica se muestra en una maqueta a la altura de la cintura (mira hacia abajo): una segunda cámara ortográfica dibuja la arena en una textura (render-to-texture), con un punto azul donde estás tú y «adelante» siempre arriba.
+  - **GUARDAR FOTO** desde el laboratorio guarda la imagen con el nombre de la vista (y, con pantalla dividida, la línea y los dos nombres): sirve para el documento de la actividad.
   - Un panel con lo que la GPU dibuja en ese cuadro: llamadas de dibujo, triángulos, líneas, mallas, luces, programas de shaders, geometrías, texturas y resolución. Al salir, la escena queda exactamente como estaba.
 
 ### Arreglos (5.0.1 y 5.1)
@@ -234,6 +235,7 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 - **Menús del visor que no cabían**: en la portada de VR la última fila (MÁS OPCIONES y SALIR DE VR) quedaba cortada abajo del panel, y en el selector de arena la Subestación quedaba debajo de la nota «Y para volver». Ahora, si un menú no cabe, el panel achica el texto y los botones hasta que todo entre.
 - **Modo foto en el teléfono**: ahora se mueve con dos dedos (pellizcar para avanzar o retroceder, arrastrar para subir, bajar o ir de lado), tiene botón FILTRO y la ayuda ya no habla de teclas. En el teléfono el panel del laboratorio usa dos columnas para no tener que deslizar tanto.
 - En PC, al entrar al laboratorio desde la portada a veces el navegador capturaba el ratón un instante después y el cursor desaparecía (no se podía usar el panel). Ahora, si esa captura llega cuando ya no se está jugando, el ratón se suelta solo.
+- Las fotos del modo foto ahora salen igual que en la pantalla (con el brillo y el color de cine); antes se guardaban sin esos efectos.
 - Si se regresaba a la portada con el laboratorio o el modo foto abiertos, el modo foto quedaba trabado y ya no volvía a abrir; ahora se cierran solos al ir a la portada o al empezar otra partida.
 - En el visor, las notas de las cartas de mejora y del taller dicen «apunta con el láser y aprieta el gatillo» (antes hablaban de teclas y clic).
 - Si los ajustes guardados en el navegador se dañan (vacíos, de otro tipo o fuera de rango), el juego ya no se queda sin abrir: usa los de fábrica para lo que no sirva y conserva lo demás.

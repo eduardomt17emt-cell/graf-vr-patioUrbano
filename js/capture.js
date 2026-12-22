@@ -60,9 +60,11 @@ export class Capture {
     camera.position.set(0, P.y, 0); camera.rotation.set(P.pitch, P.yaw, 0, 'YXZ'); rig.updateMatrixWorld(true);
   }
   savePhoto() {
-    const G = this.G, P = this.photo; if (!P) return; const cv = G.renderer.domElement; G.renderer.render(G.scene, G.camera);
+    const G = this.G, P = this.photo; if (!P) return; const cv = G.renderer.domElement; try { G.gfx.render(); } catch (e) { G.renderer.render(G.scene, G.camera); }   // igual que en pantalla (brillo, pantalla dividida del laboratorio)
     const out = document.createElement('canvas'); out.width = cv.width; out.height = cv.height; const x = out.getContext('2d'); x.filter = FILTERS[P.f][1] || 'none'; x.drawImage(cv, 0, 0);
     x.filter = 'none'; x.font = 'bold ' + Math.round(out.height * 0.022) + 'px system-ui, sans-serif'; x.fillStyle = 'rgba(255,255,255,.75)'; x.textAlign = 'right'; x.fillText('PATIO URBANO VR · ' + ARENA.name, out.width - 20, out.height - 20);
+    const tag = G.lab && G.lab.on ? G.lab.photoTag() : null;                                          // en el laboratorio: qué vista es (y la línea de la pantalla dividida)
+    if (tag) { x.textAlign = 'left'; x.fillText(tag.text, 20, out.height - 20); if (tag.split) { const X = Math.round(out.width * tag.split); x.fillStyle = 'rgba(255,255,255,.9)'; x.fillRect(X - 1, 0, 2, out.height); x.font = 'bold ' + Math.round(out.height * 0.02) + 'px system-ui, sans-serif'; x.textAlign = 'right'; x.fillText('IMAGEN FINAL', X - 14, 34); x.textAlign = 'left'; x.fillText(tag.right, X + 14, 34); } }
     out.toBlob((b) => { if (b) { download(b, 'patio_urbano_foto_' + stamp() + '.png'); G.ui.toast('FOTO GUARDADA', 1.4); G.audio.play('ui'); } }, 'image/png');
   }
   endPhoto() {

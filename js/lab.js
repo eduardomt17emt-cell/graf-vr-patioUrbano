@@ -288,6 +288,8 @@ export class Lab {
     rig.updateMatrixWorld(true);
   }
 
+  photoTag() { const name = (MODES.find((m) => m.id === this.mode) || MODES[0]).name; return { text: 'LABORATORIO GRÁFICO · ' + (this.split ? 'IMAGEN FINAL | ' + name : name), split: this.split ? this.splitX || 0.5 : 0, right: name }; }
+
   /* ───── visor: maqueta desde arriba (cámara ortográfica dibujada en una textura, junto al panel) ───── */
   setMini(on) {
     const G = this.G; on = !!on;
