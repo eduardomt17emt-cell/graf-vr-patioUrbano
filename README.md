@@ -16,7 +16,7 @@ Docente: M.T.I. Luis Alejandro Santana Valadez.
 
 La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges una de **6 arenas** (Patio, Azotea, Estacionamiento, Tianguis nocturno, Patio ferroviario o Subestación eléctrica) y con **un arma en cada mano** debes sobrevivir a **20 oleadas**: usa el entorno (agarra y lanza pelotas, cajas y barriles explosivos, revienta autos y vidrios), esquiva, ralentiza el tiempo, suelta el **PULSO** y derrota a **4 mini jefes** y **8 jefes distintos**. Las armas nuevas se desbloquean por oleada y se mejoran en el **taller**. Al ganar puedes seguir en **modo infinito**; también hay un modo **JEFES SEGUIDOS** contra el reloj.
 
-> **Versión 5.0.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 5.0](#novedades-versión-50), [Novedades 4.8](#novedades-versión-48), [Novedades 4.7](#novedades-versión-47), [Novedades 4.6](#novedades-versión-46), [Novedades 4.5](#novedades-versión-45), [Novedades 4.4](#novedades-versión-44), [Novedades 4.3](#novedades-versión-43), [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
+> **Versión 5.1.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 5.1](#novedades-versión-51), [Novedades 5.0](#novedades-versión-50), [Novedades 4.8](#novedades-versión-48), [Novedades 4.7](#novedades-versión-47), [Novedades 4.6](#novedades-versión-46), [Novedades 4.5](#novedades-versión-45), [Novedades 4.4](#novedades-versión-44), [Novedades 4.3](#novedades-versión-43), [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
 
 - **12 tipos de enemigos** que van apareciendo conforme avanzan las oleadas:
 
@@ -210,6 +210,19 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 | Visión y 2 controles de mando | Visión estéreo WebXR (`immersive-vr`, piso local), locomoción por palanca, giro suave o por pasos, un arma por mano, agarre y lanzamiento, vibración distinta por arma |
 | Portada web | Título, instrucciones e integrantes en `index.html` |
 | Estructura `assets` y peso | Ver árbol anterior (≈ 10.2 MB) |
+
+## Novedades (versión 5.1)
+
+- **Laboratorio gráfico** (botón LABORATORIO GRÁFICO en la portada, o en el menú de pausa en PC y teléfono). Congela la partida, deja mover la cámara como en el modo foto y muestra sobre la escena real cómo se dibuja el juego, con una explicación corta de cada tema de Graficación:
+  - **Vistas** (teclas 1 a 6): imagen final, malla de alambre, normales, profundidad (Z-buffer), solo luz (todo en gris mate) y sin luz (solo colores y texturas).
+  - **Capas**: ejes y transformaciones (cuadrícula, ejes del mundo y de cada enemigo, y la matriz del modelo 4×4 del enemigo al que apuntas), formas de colisión (cajas y cilindros del escenario y la caja de cada enemigo), la cámara del mapa de sombras, proyección ortográfica desde arriba, y apagar sombras, niebla, luz del entorno HDR o luces directas.
+  - Un panel con lo que la GPU dibuja en ese cuadro: llamadas de dibujo, triángulos, líneas, mallas, luces, programas de shaders, geometrías, texturas y resolución. Al salir, la escena queda exactamente como estaba.
+
+### Arreglos 5.0.1
+- **El HUD ya no se encima** en laptops de 1280–1440 px: la barra de armas queda entre el bloque de vida y el de armas y chatarra; si no cabe usa casillas compactas con nombres cortos y, en ventanas angostas, sube a dos filas.
+- **Teléfonos chicos** (360–440 px de alto en horizontal): arriba a la derecha solo queda la chatarra (las armas ya están en la barra), los avisos suben para no taparse con los botones y las etiquetas DEMO y de evento van junto a la pausa.
+- **Avisos en VR en varios renglones**: antes se cortaban con «…» a los 70 caracteres; ahora se acomodan hasta en 4 renglones y duran según su largo.
+- Al salir del modo foto con ESC la partida se queda en pausa (antes se reanudaba sola).
 
 ## Novedades (versión 5.0)
 

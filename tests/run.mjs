@@ -187,6 +187,19 @@ for (const arena of ARENAS) {
       // revisión a fondo: modo foto entra, se mueve y sale; continuar desde punto de control; memoria estable
       const ph2 = await page.evaluate(() => { const G = window.__game; G.startDemo({ wave: 3 }); for (let i = 0; i < 30; i++) G.tick(1 / 30); G.pause && G.pause(); const ok1 = (G.capture.startPhoto(), G.state); for (let i = 0; i < 30; i++) { G.tick(1 / 30); G.render(); } G.capture.endPhoto && G.capture.endPhoto(); return { inPhoto: ok1, after: G.state, errors: G.errors }; });
       ok('modo foto entra y sale sin errores', ph2.inPhoto === 'photo' && ph2.errors === 0, JSON.stringify(ph2));
+      // laboratorio gráfico (5.1): cada vista y cada capa, y al salir la escena queda igual que antes
+      const lab = await page.evaluate(() => {
+        const G = window.__game, sc = G.scene, R = G.renderer; G.startDemo({ wave: 9 }); for (let i = 0; i < 150; i++) G.tick(1 / 30); G.pause();
+        const before = { bg: !!sc.background, fog: !!sc.fog, env: !!sc.environment, sh: R.shadowMap.enabled, post: G.settings.post, kids: sc.children.length };
+        G.lab.open(); const opened = G.lab.on && !!document.getElementById('labPanel');
+        for (const m of ['wire', 'normal', 'depth', 'clay', 'albedo', 'final']) { G.lab.setMode(m); for (let i = 0; i < 4; i++) { G.tick(1 / 30); G.render(); } }
+        for (const l of ['axes', 'cols', 'shcam', 'ortho', 'shadows', 'fog', 'env', 'lights']) { G.lab.toggle(l); for (let i = 0; i < 4; i++) { G.tick(1 / 30); G.render(); } G.lab.toggle(l); }
+        G.lab.toggle('ortho'); G.lab.toggle('cols'); G.lab.setMode('wire'); for (let i = 0; i < 13; i++) { G.tick(1 / 30); G.render(); }
+        const stats = document.querySelector('#labPanel .lstats').textContent; G.lab.close();
+        const after = { bg: !!sc.background, fog: !!sc.fog, env: !!sc.environment, sh: R.shadowMap.enabled, post: G.settings.post, kids: sc.children.length };
+        return { opened, same: JSON.stringify(before) === JSON.stringify(after), before, after, ov: !!sc.overrideMaterial, ortho: G.camera.projectionMatrix.elements[15], state: G.state, stats: /Llamadas de dibujo\s+\d+/.test(stats), errors: G.errors };
+      });
+      ok('laboratorio gráfico: vistas y capas sin errores y la escena queda como estaba', lab.opened && lab.same && !lab.ov && lab.ortho === 0 && lab.state === 'paused' && lab.stats && lab.errors === 0, JSON.stringify(lab));
       const mem = [];
       for (let k = 0; k < 3; k++) { await page.evaluate(() => { const G = window.__game; G.startDemo({ wave: 10 }); G.input.mouse.left = true; }); await step(page, 300); mem.push(await page.evaluate(() => { const m = window.__game.renderer.info.memory; return m.geometries + m.textures; })); }
       ok('la memoria de gráficos no crece entre partidas', mem[2] <= mem[0] * 1.25 + 30, JSON.stringify(mem));

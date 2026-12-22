@@ -101,8 +101,8 @@ export class Atmos {
     L.warm.intensity = this.base.warm * C.warm * lerp(1, 0.08, b) * lerp(1, 0.7, r); L.fillBack.intensity = this.base.fill * lerp(1, 0.45, b) + fl * 0.6;
     G.scene.environmentIntensity = this.base.env * C.env * lerp(1, 0.3, b) * lerp(1, 0.75, r) + fl * 0.8;
     // niebla (la tormenta y la niebla bajan la visibilidad)
-    this._fog.setRGB(C.fog[0], C.fog[1], C.fog[2]).multiplyScalar(lerp(1, 0.38, b)).lerp(this._c.setRGB(0.32, 0.36, 0.44), f * 0.55).lerp(this._c.setRGB(0.2, 0.36, 0.08), this.tx * 0.8); G.scene.fog.color.copy(this._fog).lerp(this._c.setRGB(0.6, 0.66, 0.85), fl * 0.25);
-    G.scene.fog.density = this.base.fogD * C.fogK * lerp(1, 1.2, b) * lerp(1, 1.55, r) * lerp(1, 2.6, f) * lerp(1, 2.3, this.tx);
+    this._fog.setRGB(C.fog[0], C.fog[1], C.fog[2]).multiplyScalar(lerp(1, 0.38, b)).lerp(this._c.setRGB(0.32, 0.36, 0.44), f * 0.55).lerp(this._c.setRGB(0.2, 0.36, 0.08), this.tx * 0.8); if (G.scene.fog) G.scene.fog.color.copy(this._fog).lerp(this._c.setRGB(0.6, 0.66, 0.85), fl * 0.25);
+    if (G.scene.fog) G.scene.fog.density = this.base.fogD * C.fogK * lerp(1, 1.2, b) * lerp(1, 1.55, r) * lerp(1, 2.6, f) * lerp(1, 2.3, this.tx);
     // ciudad: ventanas y farolas (en el apagón se apagan con parpadeo)
     if (W.facadeMat) W.facadeMat.emissiveIntensity = this.base.fac * C.fac * lerp(1, 0.04, b);
     const flk = b > 0.04 && b < 0.9 && !q.calm ? (Math.random() < 0.35 ? 0.15 : 1) : 1, lamp = (1 - b) * flk;

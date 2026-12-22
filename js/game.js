@@ -37,6 +37,7 @@ import { Legacy } from './legacy.js';
 import { Ghost } from './ghost.js';
 import { Extras, EXTRA_DEF } from './extras.js';
 import { Capture } from './capture.js';
+import { Lab } from './lab.js';
 import { GfxFx } from './gfxfx.js';
 import { Play2 } from './play2.js';
 import { Story } from './story.js';
@@ -108,7 +109,7 @@ export function createGame(base) {
   G.stats = new RunStats(G);
   G.progress = new Progress(G); G.legacy = new Legacy(G); G.ghost = new Ghost(G); G.missions = new Missions(G); G.weapons.applySkin();
   G.ui = new UI(G);
-  G.gfx = new GfxFx(G); new Capture(G); new Extras(G);                                       // funciones de la 4.8 (ver extras.js, capture.js y gfxfx.js)
+  G.gfx = new GfxFx(G); new Capture(G); new Lab(G); new Extras(G);                                       // funciones de la 4.8 (ver extras.js, capture.js y gfxfx.js)
 
   const cover = document.getElementById('cover'), BLANK = G.input._blank(); BLANK.lookDX = BLANK.lookDY = 0;
   new Play2(G);
@@ -179,6 +180,7 @@ export function createGame(base) {
   // reiniciar la partida en el mismo modo (jefes seguidos o la misma demostración)
   let lastDemo = null; G.restartRun = () => (G.story && G.story.active ? G.story.retry() : G.demo && lastDemo ? G.startDemo(lastDemo) : G.newGame(G.rush ? { rush: true } : G.weekly ? { weekly: true } : G.chal ? { chal: G.chal } : {}));
   G.startDemo = (d) => { lastDemo = d; G.audio.init(); cover.classList.add('gone'); document.body.classList.remove('covermenu'); beginRun({ wave: d.wave, endless: !!d.endless, demo: true, boss: d.boss || null, mini: d.mini || null, picks: DEMO_PICKS.slice(0, Math.min(DEMO_PICKS.length, Math.round(Math.min(d.wave, 24) * 0.7))) }); G.ui.toast('MODO DEMOSTRACIÓN', 2.0, 'No cuenta para récords ni logros'); };
+  G.markPaused = () => { pausedAt = G.rtime; };           // al volver del modo foto a la pausa: la misma tecla ESC no debe reanudar la partida
   G.pause = (why = null) => { if (G.state !== 'playing') return; G.state = 'paused'; G.pauseWhy = why; pausedAt = G.rtime; dropHeld(); G.ui.showMenu(pauseMenu()); };
   // en VR no se puede seguir sin controles (si los soltaste, el visor cambia a tus manos): se avisa y la pausa sigue
   const needCtrl = () => renderer.xr.isPresenting && !G.input.controllersHeld();
@@ -454,7 +456,7 @@ export function createGame(base) {
       : G.pauseWhy === 'system' ? [{ t: 'Pausa automática: abriste el menú del visor o te lo quitaste.', cls: 'small' }] : [];
     const def = { title: 'PAUSA', lines: [where + ' · ' + ARENA.name + (G.demo ? ' · DEMO' : ''), ...why, ...(up ? [{ t: 'Mejoras: ' + up, cls: 'small' }] : [])], primary: () => G.resume(), foot: vrOn() ? (G.settings.lefty ? 'Botón B para continuar' : 'Botón Y para continuar') : 'P o Esc para continuar',
       items: [{ label: 'CONTINUAR', primary: true, onClick: () => G.resume() }, ...(T.on ? [{ label: 'SALTAR TUTORIAL', onClick: () => { G.resume(); T.finish(true); } }] : []), { label: 'MISIONES ' + G.missions.count + '/3', onClick: () => G.ui.push(missionsMenu()) }, { label: 'AJUSTES', onClick: () => G.ui.push(settingsMenu()) }, { label: 'LOGROS', onClick: () => G.ui.push(achievementsMenu()) },
-        { label: 'PUNTUACIONES', onClick: () => G.ui.push(topMenu(G.rush ? 'jefes' : G.endless ? 'infinito' : 'normal')) }, { label: 'MODO FOTO', vr: false, onClick: () => G.capture.startPhoto() }, ...(G.touch ? [] : [{ label: () => G.coop.on ? 'QUITAR JUGADOR 2' : 'AGREGAR JUGADOR 2 (DRON)', onClick: () => { G.coop.set(!G.coop.on); G.ui.refresh(); } }]), { label: 'REINICIAR PARTIDA', onClick: () => G.restartRun() }, { label: 'SALIR AL MENÚ', onClick: () => G.toMenu() }] };
+        { label: 'PUNTUACIONES', onClick: () => G.ui.push(topMenu(G.rush ? 'jefes' : G.endless ? 'infinito' : 'normal')) }, { label: 'MODO FOTO', vr: false, onClick: () => G.capture.startPhoto() }, { label: 'LABORATORIO GRÁFICO', vr: false, onClick: () => G.lab.open() }, ...(G.touch ? [] : [{ label: () => G.coop.on ? 'QUITAR JUGADOR 2' : 'AGREGAR JUGADOR 2 (DRON)', onClick: () => { G.coop.set(!G.coop.on); G.ui.refresh(); } }]), { label: 'REINICIAR PARTIDA', onClick: () => G.restartRun() }, { label: 'SALIR AL MENÚ', onClick: () => G.toMenu() }] };
     return G.story && G.story.active ? G.story.patchPause(def) : def;
   }
   function titleMenu() {
@@ -553,6 +555,7 @@ export function createGame(base) {
     const playCode = (c) => { if ($('btnPC').disabled) return; G.ui.hideMenu(); start({ chal: c }); };
     if ($('btnCode')) $('btnCode').onclick = () => openFromCover(wrap(codeMenu(playCode)));
     if ($('btnLegacy')) $('btnLegacy').onclick = () => openFromCover(wrap(legacyMenu()));
+    if ($('btnLab')) $('btnLab').onclick = () => { if ($('btnPC').disabled && $('btnPhone').disabled) return; if (G.isPhone) setTouch(true); try { G.lab.fromCover(); } catch (e) { G.report('laboratorio gráfico', e); } };   // laboratorio gráfico (5.1)
     if ($('btnParty')) $('btnParty').onclick = () => openFromCover(wrap(G.extras.partyMenu()));
     if ($('btnGallery')) $('btnGallery').onclick = () => { if ($('btnPC').disabled) return; if (G.device === 'quest' && navigator.xr) { G.vrPending = { gallery: true }; G.startVR(); } else { if (G.isPhone) setTouch(true); G.play2.startGallery(); } };
     G.openCoverMenu = (def) => openFromCover(wrap(def));
@@ -710,7 +713,7 @@ export function createGame(base) {
     try { G.story.update(rdt); } catch (e) { G.report('modo historia', e); }
     try { G.coop.update(gdt, rdt); } catch (e) { G.report('jugador 2', e); }
     try { G.gfx.update(rdt, gdt); } catch (e) { G.report('gráficos 4.8', e); }
-    if (G.state === 'photo') try { G.capture.photoStep(rdt); } catch (e) { G.report('modo foto', e); }
+    if (G.state === 'photo') { try { G.capture.photoStep(rdt); } catch (e) { G.report('modo foto', e); } try { G.lab.update(); } catch (e) { G.report('laboratorio gráfico', e); } }
     if (G.world.wind) G.audio.wind(G.state === 'menu' ? 0.35 : G.state === 'paused' ? 0.18 : 0.55);         // azotea: viento constante con ráfagas
   };
   // música dinámica: más capas con más enemigos, jefe, eventos o poca vida; las fases del jefe aceleran el tempo

@@ -2,13 +2,13 @@
 // · Código (HTML, JS, CSS): primero la red, así siempre se juega la versión más nueva; sin conexión, la copia guardada.
 // · Texturas, cielo, música e iconos: primero la copia guardada (no cambian entre versiones).
 // · Una versión nueva se instala en segundo plano y la página ofrece recargar (nunca se fuerza a media partida).
-const VERSION = '5.0.1';
+const VERSION = '5.1';
 const CACHE = 'patio-urbano-' + VERSION;
 const CORE = [
   './', 'index.html', 'main.js', 'style.css', 'manifest.webmanifest',
   'assets/libs/three/three.module.min.js', 'assets/libs/three/addons/loaders/RGBELoader.js', 'assets/libs/three/addons/utils/BufferGeometryUtils.js', 'assets/libs/cannon-es.js',
   ...['postprocessing/EffectComposer', 'postprocessing/Pass', 'postprocessing/MaskPass', 'postprocessing/RenderPass', 'postprocessing/ShaderPass', 'postprocessing/OutputPass', 'postprocessing/UnrealBloomPass', 'postprocessing/GTAOPass', 'shaders/GTAOShader', 'shaders/PoissonDenoiseShader', 'math/SimplexNoise', 'shaders/CopyShader', 'shaders/LuminosityHighPassShader', 'shaders/OutputShader'].map((n) => 'assets/libs/three/addons/' + n + '.js'),   // efectos de imagen (sin estos, sin internet no cargaba el juego tras una actualización)
-  ...['abilities', 'arena_azotea', 'arena_estacionamiento', 'arena_ferroviario', 'arena_patio', 'arena_subestacion', 'story', 'storydata', 'coop', 'arena_tianguis', 'arenakit', 'arsenal', 'atmos', 'audio', 'bestiary', 'billboards', 'bolts', 'bossbase', 'bosses', 'bosses2', 'bosses3', 'bossmoves', 'extras', 'capture', 'gfxfx', 'play2', 'enemies4', 'config', 'destruct', 'elites', 'enemies', 'enemies2', 'enemies3', 'enemybase', 'events', 'fx', 'game', 'hudutil',
+  ...['abilities', 'arena_azotea', 'arena_estacionamiento', 'arena_ferroviario', 'arena_patio', 'arena_subestacion', 'story', 'storydata', 'coop', 'lab', 'arena_tianguis', 'arenakit', 'arsenal', 'atmos', 'audio', 'bestiary', 'billboards', 'bolts', 'bossbase', 'bosses', 'bosses2', 'bosses3', 'bossmoves', 'extras', 'capture', 'gfxfx', 'play2', 'enemies4', 'config', 'destruct', 'elites', 'enemies', 'enemies2', 'enemies3', 'enemybase', 'events', 'fx', 'game', 'hudutil',
     'input', 'minis', 'missions', 'mr', 'defenses', 'mods', 'legacy', 'share', 'ghost', 'music', 'physics', 'pickups', 'player', 'progress', 'score', 'sky', 'stats', 'streaks', 'textures', 'touch', 'tutorial', 'ui', 'upgrades', 'util', 'voice', 'vrui', 'waves', 'weapons', 'world'].map((n) => 'js/' + n + '.js'),
 ];
 const ASSETS = [

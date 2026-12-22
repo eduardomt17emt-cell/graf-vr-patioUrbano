@@ -1,0 +1,180 @@
+// lab.js — LABORATORIO GRÁFICO (versión 5.1): sobre la escena real del juego (congelada, con la cámara libre del
+// modo foto) muestra cómo se dibuja: malla de alambre, normales, profundidad, solo luz y sin luz; y capas que se
+// encienden encima: ejes y transformaciones (con la matriz del modelo), formas de colisión, la cámara del mapa de
+// sombras, proyección ortográfica, sombras, niebla, luz del entorno HDR y luces. Cada opción trae una explicación
+// corta con el tema de Graficación que muestra, y un panel con lo que la GPU dibuja en ese cuadro.
+// Solo en computadora y teléfono (en el visor no hay modo foto ni panel HTML).
+import * as THREE from 'three';
+import { CFG } from './config.js';
+
+const MODES = [
+  { id: 'final', name: 'IMAGEN FINAL', info: 'Lo que ves al jugar: materiales PBR (color, rugosidad y metal), luz del entorno HDR, niebla, mapa de sombras y tonemapping ACES. Las demás vistas separan esas piezas.' },
+  { id: 'wire', name: 'MALLA DE ALAMBRE', info: 'Todo objeto 3D es una malla de triángulos (vértices unidos por aristas). Aquí se ven solo las aristas: más triángulos dan más detalle pero más trabajo para la GPU.' },
+  { id: 'normal', name: 'NORMALES', info: 'El color muestra hacia dónde mira cada cara (su vector normal): rojo = eje X, verde = eje Y, azul = eje Z, vistos desde la cámara. La iluminación se calcula con estas normales.' },
+  { id: 'depth', name: 'PROFUNDIDAD', info: 'El búfer de profundidad (Z-buffer): blanco = cerca de la cámara, negro = lejos (60 m o más). Con él la GPU decide qué objeto tapa a cuál, píxel por píxel.' },
+  { id: 'clay', name: 'SOLO LUZ', info: 'Todos los materiales en gris mate: sin colores ni texturas quedan solo la forma, la luz, el sombreado y las sombras. Así se revisa la iluminación de una escena.' },
+  { id: 'albedo', name: 'SIN LUZ', info: 'Solo el color y las texturas de cada material, sin luces ni sombras (como MeshBasicMaterial). Compárala con SOLO LUZ: la imagen final es la mezcla de las dos.' },
+];
+const LAYERS = [
+  { id: 'axes', name: 'EJES Y TRANSFORMACIONES', info: 'Cada objeto tiene su propio sistema de coordenadas (local) dentro del mundo: rojo = X, verde = Y, azul = Z. Su posición, rotación y escala forman la matriz del modelo (4×4) que la GPU aplica a cada vértice. Abajo ves la del enemigo al que apuntas.' },
+  { id: 'cols', name: 'FORMAS DE COLISIÓN', info: 'La física no usa los modelos detallados sino formas simples: cajas y cilindros del escenario (amarillo) y la caja que envuelve a cada enemigo (cian). Revisar si dos cajas se tocan es mucho más rápido que revisar miles de triángulos.' },
+  { id: 'shcam', name: 'CÁMARA DE LA SOMBRA', info: 'Para las sombras, la escena se dibuja también desde la luna hacia una textura de profundidad (mapa de sombras). Este volumen es lo que ve esa cámara ortográfica; lo que queda fuera no proyecta sombra.' },
+  { id: 'ortho', name: 'PROYECCIÓN ORTOGRÁFICA', info: 'Vista desde arriba con proyección ortográfica: las líneas paralelas no se juntan y las cosas no se ven más chicas con la distancia, como en un plano. El juego usa proyección en perspectiva.' },
+  { id: 'shadows', name: 'SOMBRAS', on: true, info: 'Apágalas para ver cuánto aportan: sin el mapa de sombras los objetos parecen flotar porque no hay contacto visual con el piso.' },
+  { id: 'fog', name: 'NIEBLA', on: true, info: 'La niebla mezcla el color de cada píxel con el del cielo según su distancia: da profundidad y esconde dónde termina el mundo.' },
+  { id: 'env', name: 'LUZ DEL ENTORNO (HDR)', on: true, info: 'Una imagen HDR de 360° ilumina y se refleja en los materiales (iluminación basada en imagen). Sin ella solo quedan las luces directas y todo se ve más plano.' },
+  { id: 'lights', name: 'LUCES DIRECTAS', on: true, info: 'La luna (luz direccional) y las luces de apoyo. Al apagarlas solo queda la luz del entorno: desaparecen los brillos y las sombras.' },
+];
+
+export class Lab {
+  constructor(G) { this.G = G; G.lab = this; this.on = false; this.mode = 'final'; this.L = {}; this.saved = null; this.cache = new Map(); this.helpers = []; }
+
+  // desde la portada: arranca una demostración en la oleada 9, deja que lleguen enemigos y entra al laboratorio
+  fromCover() {
+    const G = this.G; G.startDemo({ wave: 9 }); const god = G.godMode; G.godMode = true;
+    for (let i = 0; i < 240 && !(G.enemies.list.filter((e) => !e.dead).length >= 4); i++) G.tick(1 / 30);
+    for (let i = 0; i < 30; i++) G.tick(1 / 30);
+    G.godMode = god; G.pause(); this.open();
+  }
+
+  open() {
+    const G = this.G; if (this.on || G.renderer.xr.isPresenting) return;
+    if (!G.capture.photo) G.capture.startPhoto(); if (!G.capture.photo) return;
+    const S = G.settings, W = G.world;
+    this.on = true; this.saved = { post: S.post, bg: G.scene.background, fog: G.scene.fog, env: G.scene.environment, shadow: G.renderer.shadowMap.enabled, lights: [], hidden: [] };
+    S.post = false;                                                                     // el posprocesado (sombras de contacto) se apaga mientras: cada vista se dibuja directo
+    G.scene.traverse((o) => { if (o.isLight && !o.isAmbientLight && !o.isHemisphereLight) this.saved.lights.push([o, o.visible]); });
+    this.L = {}; for (const l of LAYERS) this.L[l.id] = !!l.on;
+    this.depthMat = new THREE.ShaderMaterial({
+      uniforms: { far: { value: 60 } },
+      vertexShader: 'varying float vZ;\n#include <common>\nvoid main() {\n#include <begin_vertex>\n#include <project_vertex>\n  vZ = -mvPosition.z;\n}',
+      fragmentShader: 'uniform float far; varying float vZ;\nvoid main() { float d = 1.0 - clamp(vZ / far, 0.0, 1.0); gl_FragColor = vec4(vec3(pow(d, 1.5)), 1.0); }',
+    });
+    this.ov = { wire: new THREE.MeshBasicMaterial({ color: 0x7fe9ff, wireframe: true, fog: false }), normal: new THREE.MeshNormalMaterial(), depth: this.depthMat, clay: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, metalness: 0 }) };
+    this.buildPanel(); this.setMode('final'); this.applyLayers();
+    this._key = (e) => { if (!this.on) return; const n = +e.key; if (n >= 1 && n <= MODES.length) { this.setMode(MODES[n - 1].id); e.preventDefault(); } };
+    addEventListener('keydown', this._key);
+    G.audio.play('ui');
+  }
+
+  // fromPhoto = true cuando el modo foto se está cerrando por su cuenta (ESC o su botón SALIR)
+  close(fromPhoto = false) {
+    const G = this.G; if (!this.on) return; this.on = false;
+    this.setMode('final', true); this.L = {}; this.applyLayers();
+    const s = this.saved; G.settings.post = s.post; G.scene.background = s.bg; G.scene.fog = s.fog; G.scene.environment = s.env;
+    if (G.renderer.shadowMap.enabled !== s.shadow) { G.renderer.shadowMap.enabled = s.shadow; this.dirtyMaterials(); }
+    for (const [l, v] of s.lights) l.visible = v;
+    this.restoreProjection(); removeEventListener('keydown', this._key);
+    for (const m of Object.values(this.ov)) m.dispose(); for (const m of this.cache.values()) m.dispose(); this.cache.clear();
+    if (this.panel) { this.panel.remove(); this.panel = null; } document.body.classList.remove('labmode');
+    if (!fromPhoto) G.capture.endPhoto();
+  }
+
+  /* ───── vistas (materiales que reemplazan a los de la escena) ───── */
+  setMode(id, quiet = false) {
+    const G = this.G, sc = G.scene, s = this.saved; this.mode = id;
+    // deshacer la vista anterior
+    sc.overrideMaterial = null; for (const [o, m] of this.swapped || []) o.material = m; this.swapped = null;
+    for (const [o, v] of s.hidden) o.visible = v; s.hidden = [];
+    sc.background = s.bg;
+    if (id !== 'final') {
+      // efectos brillantes (sumas de luz), letreros y partículas no tienen forma real: se esconden para que se vea la geometría
+      sc.traverse((o) => { if (!o.visible) return; const m = o.material; if (o.isSprite || o.isPoints || (m && !Array.isArray(m) && m.blending === THREE.AdditiveBlending)) { s.hidden.push([o, true]); o.visible = false; } });
+      if (id === 'albedo') {
+        this.swapped = [];
+        sc.traverse((o) => { if (!(o.isMesh || o.isInstancedMesh) || !o.material || Array.isArray(o.material) || o.material.isShaderMaterial) return; this.swapped.push([o, o.material]); o.material = this.basicOf(o.material); });
+      } else sc.overrideMaterial = this.ov[id];
+      if (id === 'normal' || id === 'depth' || id === 'wire') sc.background = new THREE.Color(id === 'wire' ? 0x02060e : 0x000000);
+    }
+    if (this.panel) { for (const b of this.panel.querySelectorAll('[data-mode]')) b.classList.toggle('on', b.dataset.mode === id); this.info((MODES.find((m) => m.id === id) || MODES[0]).info); }
+    if (!quiet) G.audio.play('ui', { vol: 0.5 });
+  }
+  basicOf(m) {
+    let b = this.cache.get(m); if (b) return b;
+    b = new THREE.MeshBasicMaterial({ color: m.color ? m.color.clone() : 0xffffff, map: m.map || null, transparent: m.transparent, opacity: m.opacity, side: m.side, alphaTest: m.alphaTest || 0, vertexColors: !!m.vertexColors, depthWrite: m.depthWrite, fog: false });
+    if (m.emissive && m.emissiveIntensity > 0.5 && m.emissive.getHex() !== 0) b.color.copy(m.emissive);    // lo que brilla por sí mismo conserva su color
+    this.cache.set(m, b); return b;
+  }
+  dirtyMaterials() { this.G.scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { m.needsUpdate = true; }); }); }
+
+  /* ───── capas que se encienden encima ───── */
+  toggle(id) { this.L[id] = !this.L[id]; this.applyLayers(); this.info(LAYERS.find((l) => l.id === id).info); this.G.audio.play('ui', { vol: 0.5 }); this.paintButtons(); }
+  applyLayers() {
+    const G = this.G, W = G.world, L = this.L, s = this.saved;
+    for (const h of this.helpers) { h.parent && h.parent.remove(h); if (h.geometry) h.geometry.dispose(); if (h.material) [].concat(h.material).forEach((m) => m.dispose()); } this.helpers = [];
+    const add = (h, parent = G.scene) => { h.userData.lab = true; parent.add(h); this.helpers.push(h); return h; };
+    if (L.axes) {
+      // cuadrícula de 2 m y ejes del mundo y de cada enemigo, dibujados encima de todo para que no los tape el escenario
+      const top = (h) => { [].concat(h.material).forEach((m) => { m.depthTest = false; m.transparent = true; }); h.renderOrder = 990; return h; };
+      const R = CFG.ARENA_R, grid = add(new THREE.GridHelper(R * 2, Math.round(R), 0x8fe9ff, 0x3a78b0)); grid.position.y = 0.04; grid.material.transparent = true; grid.material.opacity = 0.5;
+      const wa = add(top(new THREE.AxesHelper(9))); wa.position.y = 0.1;
+      for (const e of G.enemies.list) if (!e.dead && e.group) add(top(new THREE.AxesHelper(1.6 / Math.max(0.2, e.group.scale.x || 1))), e.group);
+    }
+    if (L.cols) {
+      const pts = [], P = (x, y, z) => pts.push(x, y, z);
+      for (const c of W.colliders || []) {
+        if (c.k === 'b') {
+          const co = Math.cos(c.rot || 0), si = Math.sin(c.rot || 0), cor = [[-c.hx, -c.hz], [c.hx, -c.hz], [c.hx, c.hz], [-c.hx, c.hz]].map(([a, b]) => [c.x + a * co + b * si, c.z - a * si + b * co]);
+          for (let i = 0; i < 4; i++) { const [ax, az] = cor[i], [bx, bz] = cor[(i + 1) % 4]; P(ax, 0.02, az); P(bx, 0.02, bz); P(ax, c.h, az); P(bx, c.h, bz); P(ax, 0.02, az); P(ax, c.h, az); }
+        } else if (c.k === 'c') {
+          const n = 14; for (let i = 0; i < n; i++) { const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2; for (const y of [0.02, c.h || 1]) { P(c.x + Math.cos(a0) * c.r, y, c.z + Math.sin(a0) * c.r); P(c.x + Math.cos(a1) * c.r, y, c.z + Math.sin(a1) * c.r); } if (i % 4 === 0) { P(c.x + Math.cos(a0) * c.r, 0.02, c.z + Math.sin(a0) * c.r); P(c.x + Math.cos(a0) * c.r, c.h || 1, c.z + Math.sin(a0) * c.r); } }
+        }
+      }
+      if (pts.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xffd23a, fog: false }))); }
+      for (const e of G.enemies.list) if (!e.dead && e.group) { const b = new THREE.Box3().setFromObject(e.group); if (!b.isEmpty()) add(new THREE.Box3Helper(b, 0x38e8ff)); }
+    }
+    const moon = W.lights && W.lights.moon;
+    if (L.shcam && moon) { moon.shadow.camera.updateProjectionMatrix(); const h = add(new THREE.CameraHelper(moon.shadow.camera)); h.update(); }
+    // interruptores de la escena
+    const wantSh = s.shadow && L.shadows !== false && (this.on ? L.shadows : true); if (G.renderer.shadowMap.enabled !== !!wantSh) { G.renderer.shadowMap.enabled = !!wantSh; this.dirtyMaterials(); }
+    G.scene.fog = this.on && !L.fog ? null : s.fog; G.scene.environment = this.on && !L.env ? null : s.env;
+    for (const [l, v] of s.lights) l.visible = this.on && !L.lights ? false : v;
+    if (this.on && L.ortho) this.setOrtho(); else this.restoreProjection();
+  }
+
+  /* ───── proyección ortográfica desde arriba ───── */
+  setOrtho() {
+    const G = this.G, P = G.capture.photo; if (!P) return;
+    if (!this.orthoSaved) this.orthoSaved = { y: P.y, pitch: P.pitch, yaw: P.yaw, x: G.rig.position.x, z: G.rig.position.z };
+    P.y = 70; P.pitch = -Math.PI / 2 + 1e-4; G.rig.position.set(0, 0, 0); this.orthoOn = true; this.orthoMatrix();
+  }
+  orthoMatrix() { const G = this.G, c = G.camera, R = CFG.ARENA_R * 1.08, a = innerWidth / Math.max(1, innerHeight); c.projectionMatrix.makeOrthographic(-R * a, R * a, R, -R, 0.1, 300); c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); }
+  restoreProjection() {
+    if (!this.orthoOn) return; const G = this.G, P = G.capture.photo, o = this.orthoSaved; this.orthoOn = false;
+    if (P && o) { P.y = o.y; P.pitch = o.pitch; P.yaw = o.yaw; G.rig.position.set(o.x, 0, o.z); } this.orthoSaved = null; G.camera.updateProjectionMatrix();
+  }
+
+  /* ───── cada cuadro (lo llama el bucle del juego mientras está abierto) ───── */
+  update() {
+    if (!this.on) return; const G = this.G;
+    if (this.orthoOn) this.orthoMatrix();                                                // el modo foto vuelve a fijar la cámara: se reaplica la proyección
+    if ((this._t = (this._t || 0) + 1) % 12 !== 0 || !this.panel) return;
+    const I = G.renderer.info, cv = G.renderer.domElement; let meshes = 0, lights = 0; G.scene.traverse((o) => { if (o.visible) { if (o.isMesh || o.isInstancedMesh) meshes++; if (o.isLight) lights++; } });
+    let txt = 'Llamadas de dibujo  ' + I.render.calls + '\nTriángulos          ' + I.render.triangles.toLocaleString('es-MX') + (I.render.lines ? '\nLíneas              ' + I.render.lines.toLocaleString('es-MX') : '') + '\nMallas visibles     ' + meshes + '\nLuces               ' + lights + '\nProgramas (shaders) ' + (I.programs ? I.programs.length : '?') + '\nGeometrías          ' + I.memory.geometries + '\nTexturas            ' + I.memory.textures + '\nResolución          ' + cv.width + '×' + cv.height;
+    if (this.L.axes) { const e = this.aimed(); if (e) { const g = e.group, M = g.matrixWorld.elements, f = (v) => (v >= 0 ? ' ' : '') + v.toFixed(2); txt += '\n\n' + (e.title || e.name || e.type || 'enemigo').toUpperCase() + '\nposición  ' + [g.position.x, g.position.y, g.position.z].map((v) => v.toFixed(1)).join(', ') + '\nrotación Y ' + Math.round(THREE.MathUtils.radToDeg(g.rotation.y)) + '°   escala ' + g.scale.x.toFixed(2) + '\nmatriz del modelo:\n' + [0, 1, 2, 3].map((r) => '[' + [0, 4, 8, 12].map((c) => f(M[c + r])).join(' ') + ' ]').join('\n'); } }
+    this.panel.querySelector('.lstats').textContent = txt;
+  }
+  // enemigo más cercano al centro de la vista
+  aimed() {
+    const G = this.G, cam = G.camera, d = new THREE.Vector3(), p = new THREE.Vector3(), cp = new THREE.Vector3(); cam.getWorldDirection(d); cam.getWorldPosition(cp); let best = null, bs = 0.5;
+    for (const e of G.enemies.list) { if (e.dead || !e.group) continue; e.group.getWorldPosition(p); p.sub(cp); const l = p.length(); if (l < 0.5) continue; const s = p.dot(d) / l; if (s > 1 - bs * 0.2 && (!best || s > best.s)) best = { e, s }; }
+    if (best) return best.e;
+    let near = null, nd = 1e9; for (const e of G.enemies.list) { if (e.dead || !e.group) continue; e.group.getWorldPosition(p); const l = p.distanceTo(cp); if (l < nd) { nd = l; near = e; } }   // si no apuntas a ninguno: el más cercano
+    return near;
+  }
+
+  /* ───── panel ───── */
+  buildPanel() {
+    const p = this.panel = document.createElement('div'); p.id = 'labPanel'; document.body.classList.add('labmode');
+    p.innerHTML = '<h3>LABORATORIO GRÁFICO</h3><small>Vistas <kbd>1</kbd>–<kbd>' + MODES.length + '</kbd> · la cámara se mueve como en el modo foto</small><div class="lmodes"></div><b class="lsub">CAPAS</b><div class="llayers"></div><p class="linfo"></p><pre class="lstats"></pre><button class="lexit">SALIR DEL LABORATORIO</button>';
+    const md = p.querySelector('.lmodes'), ly = p.querySelector('.llayers');
+    MODES.forEach((m, i) => { const b = document.createElement('button'); b.dataset.mode = m.id; b.innerHTML = '<kbd>' + (i + 1) + '</kbd>' + m.name; b.onclick = () => this.setMode(m.id); md.appendChild(b); });
+    for (const l of LAYERS) { const b = document.createElement('button'); b.dataset.layer = l.id; b.textContent = l.name; b.onclick = () => this.toggle(l.id); ly.appendChild(b); }
+    p.querySelector('.lexit').onclick = () => this.close();
+    for (const ev of ['mousedown', 'wheel', 'touchstart']) p.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });     // usar el panel no mueve la cámara
+    document.body.appendChild(p); this.paintButtons();
+  }
+  paintButtons() { if (!this.panel) return; for (const b of this.panel.querySelectorAll('[data-layer]')) b.classList.toggle('on', !!this.L[b.dataset.layer]); }
+  info(t) { if (this.panel) this.panel.querySelector('.linfo').textContent = t; }
+}
+export const LAB_MODES = MODES, LAB_LAYERS = LAYERS;

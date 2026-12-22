@@ -442,3 +442,22 @@ body.touchmode #demoTag { transform: translateX(calc(-100% - 4px)); } body.touch
 body.touchmode #demoTag.hidden + #crosshair ~ #evTag { transform: translateX(-50%); }   /* sin DEMO, el evento queda centrado */
 /* ventanas angostas de computadora: si la barra de armas sube a dos filas, el aviso sube con ella */
 @media (max-width: 1180px) { body:not(.touchmode) #hint { bottom: calc(18% + 44px); } }
+
+/* ───── 5.1 · laboratorio gráfico ───── */
+#labPanel { position: fixed; z-index: 46; top: 12px; right: 12px; width: 330px; max-height: calc(100vh - 90px); overflow-y: auto; padding: 14px 14px 12px; border-radius: 14px; background: rgba(4, 9, 22, .86); border: 1px solid rgba(120, 200, 255, .35); box-shadow: 0 10px 40px rgba(0, 0, 0, .45); color: #dce9ff; font: 500 13px/1.45 "Segoe UI", system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+#labPanel h3 { margin: 0 0 2px; font-size: 15px; letter-spacing: .16em; color: #8fe9ff; }
+#labPanel > small { display: block; margin-bottom: 10px; color: #8ea4c8; font-size: 11px; }
+#labPanel kbd { display: inline-block; min-width: 16px; margin-right: 6px; padding: 0 4px; border-radius: 4px; background: rgba(255, 255, 255, .12); font: 700 10px/16px "Segoe UI", sans-serif; text-align: center; color: #fff; }
+#labPanel .lmodes, #labPanel .llayers { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#labPanel button { appearance: none; cursor: pointer; padding: 7px 8px; border-radius: 8px; border: 1px solid rgba(120, 190, 255, .28); background: rgba(14, 30, 60, .7); color: #dce9ff; font: 800 10.5px/1.25 "Segoe UI", system-ui, sans-serif; letter-spacing: .06em; text-align: left; }
+#labPanel button:hover { border-color: #8fe9ff; }
+#labPanel button.on { border-color: #ffb23a; background: rgba(90, 50, 10, .75); color: #fff; box-shadow: 0 0 12px -4px #ffb23a; }
+#labPanel .lsub { display: block; margin: 12px 0 6px; font-size: 11px; letter-spacing: .18em; color: #8ea4c8; }
+#labPanel .linfo { margin: 12px 0 8px; padding: 9px 10px; border-radius: 8px; background: rgba(56, 212, 255, .08); border-left: 3px solid #38d4ff; font-size: 12.5px; }
+#labPanel .lstats { margin: 0 0 10px; padding: 8px 10px; border-radius: 8px; background: rgba(0, 0, 0, .35); font: 600 11px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; color: #bfe7c9; white-space: pre; overflow-x: auto; }
+#labPanel .lexit { width: 100%; text-align: center; background: linear-gradient(135deg, #ffb23a, #ff6a10); color: #1b0d02; border: 0; padding: 10px; font-size: 12px; }
+body.labmode #photoBar b { color: #8fe9ff; }
+body.labmode #photoBar { left: calc(50% - 176px); max-width: calc(100vw - 380px); }
+body.touchmode.labmode #photoBar, body.isphone.labmode #photoBar { left: calc(50% - 130px); max-width: calc(100vw - 280px); font-size: 11px; }
+body.touchmode #labPanel, body.isphone #labPanel { width: 250px; top: 6px; right: 6px; max-height: calc(100vh - 70px); padding: 10px; font-size: 11.5px; }
+body.touchmode #labPanel .lmodes, body.touchmode #labPanel .llayers { grid-template-columns: 1fr; }
