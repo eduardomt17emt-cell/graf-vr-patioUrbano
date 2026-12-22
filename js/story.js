@@ -341,12 +341,30 @@ export class Story {
   brief(i) {
     const G = this.G, C = CHAPTERS[i], s = this.starsOf(C.id), got = C.chips.filter((_, k) => this.hasChip(C.id + '-' + k)).length, boss = C.steps.filter((x) => x.boss).map((x) => BOSS_NAMES[x.boss] || x.boss).join(' y ');
     const other = C.arena !== ARENA.id;
-    return { title: 'CAPÍTULO ' + C.n + ' · ' + C.title, primary: () => this.launch(i),
+    return { title: 'CAPÍTULO ' + C.n + ' · ' + C.title, primary: () => this.launch(i), view: this.poster(C), viewDraw: true,
       lines: [{ t: C.place + ' · ' + C.time, cls: 'big' }, { t: C.blurb }, { t: 'Arena: ' + arenaName(C.arena) + ' · ' + C.steps.length + ' misiones · jefe' + (boss.includes(' y ') ? 's' : '') + ': ' + boss, cls: 'small' },
         { t: 'Estrellas: ' + s.map((v) => (v ? '★' : '☆')).join(' ') + ' (terminar · sin reintentos · los 3 chips) · chips encontrados ' + got + '/3' + (this.save.best[C.id] ? ' · mejor puntaje ' + fmt(this.save.best[C.id]) : ''), cls: 'small' },
         { t: 'Dificultad: ' + this.diffK.name, cls: 'small' },
         ...(other ? [{ t: 'Este capítulo se juega en ' + arenaName(C.arena) + ': el juego se recarga en esa arena' + (G.renderer.xr.isPresenting ? ' y sale de VR; luego pulsa otra vez ENTRAR EN VR.' : '.'), cls: 'small warn' }] : [])],
       items: [{ label: other ? 'IR A ' + arenaName(C.arena).toUpperCase() : 'COMENZAR', primary: true, onClick: () => this.launch(i) }, { label: 'VOLVER', onClick: () => { if (!G.ui.pop()) G.ui.showMenu(this.menu()); } }] };
+  }
+  // 5.2: póster del capítulo (número, título, lugar y los personajes que aparecen) para la ficha antes de jugar
+  poster(C) {
+    const cv = this._poster || (this._poster = Object.assign(document.createElement('canvas'), { width: 360, height: 360, className: 'castview' })), c = cv.getContext('2d'), W = 360;
+    const who = []; const add = (L) => { for (const l of L || []) if (l && CAST[l[0]] && l[0] !== 'N' && !who.includes(l[0])) who.push(l[0]); };
+    add(C.intro); for (const st of C.steps) { add(st.start); add(st.end); add(st.mid); add(st.bl); }
+    const g = c.createLinearGradient(0, 0, 0, W); g.addColorStop(0, '#0a1430'); g.addColorStop(1, '#02050c'); c.fillStyle = g; rr(c, 0, 0, W, W, 26); c.fill();
+    const hl = c.createRadialGradient(W / 2, 110, 10, W / 2, 110, 240); hl.addColorStop(0, C.accent + '55'); hl.addColorStop(1, C.accent + '00'); c.fillStyle = hl; c.fillRect(0, 0, W, W);
+    c.save(); c.globalAlpha = 0.16; c.strokeStyle = C.accent; c.lineWidth = 3; c.font = `900 220px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.strokeText(String(C.n).padStart(2, '0'), W / 2, 120); c.restore();
+    c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = C.accent; c.font = `800 15px ${FONT}`; c.fillText('C A P Í T U L O   ' + C.n, W / 2, 46);
+    c.fillStyle = '#fff'; c.shadowColor = C.accent; c.shadowBlur = 18; c.font = `900 ${C.title.length > 15 ? 30 : 36}px ${FONT}`; c.fillText(C.title, W / 2, 136, W - 30); c.shadowBlur = 0;
+    const lg = c.createLinearGradient(60, 0, W - 60, 0); lg.addColorStop(0, C.accent + '00'); lg.addColorStop(0.5, C.accent); lg.addColorStop(1, C.accent + '00'); c.fillStyle = lg; c.fillRect(60, 152, W - 120, 2);
+    c.fillStyle = '#c9d8f2'; c.font = `600 14px ${FONT}`; c.fillText(C.place + '  ·  ' + C.time, W / 2, 178, W - 30);
+    const n = Math.min(who.length, 4), sz = 70, gap = 12, x0 = (W - (n * sz + (n - 1) * gap)) / 2, pc = document.createElement('canvas'); pc.width = pc.height = sz * 2;
+    who.slice(0, 4).forEach((k, j) => { drawPortrait(pc.getContext('2d'), k, sz * 2, 1.3 + j); c.drawImage(pc, x0 + j * (sz + gap), 214, sz, sz); c.fillStyle = CAST[k].color; c.font = `800 10px ${FONT}`; c.fillText(CAST[k].short || '', x0 + j * (sz + gap) + sz / 2, 300); });
+    c.fillStyle = 'rgba(200,216,242,.55)'; c.font = `700 11px ${FONT}`; c.fillText(n ? 'EN ESTE CAPÍTULO' : '', W / 2, 330);
+    c.strokeStyle = C.accent + '88'; c.lineWidth = 2; rr(c, 1, 1, W - 2, W - 2, 26); c.stroke();
+    return cv;
   }
   archiveMenu() {
     const G = this.G;
