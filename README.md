@@ -215,6 +215,7 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 ## Novedades (versión 5.2)
 
 - **Iluminación corregida** (se veía lavada y los enemigos perdían detalle): el brillo de cine solo actúa sobre lo que de verdad brilla (umbral 1.0) y al 60 %; los halos de farolas y letreros bajaron a la mitad y se apagan en el APAGÓN; la emisión de ojos y neones de los enemigos bajó de 2.0 a 1.3; el aura de las élites es más chica y tenue; la niebla del atardecer y la madrugada es más oscura (antes lavaba el Tianguis y la Subestación); la linterna del apagón ya no deja blancos a los enemigos de cerca; el haz de entrada por las compuertas y los láseres de aviso se atenúan cerca de los ojos.
+- **Brillo** nuevo en AJUSTES → GRÁFICOS (60 % a 150 %, se guarda): sube o baja la exposición de toda la imagen, en PC, teléfono y visor.
 - **Modo historia con presentación de cine**:
   - Sin voz: ni los personajes ni el locutor hablan durante los capítulos (solo un tono corto al cambiar de personaje y el tecleo del texto).
   - Retratos nuevos dibujados en el juego (`js/portraits.js`): sombreado de cara, luz de contorno del color de cada personaje, ojos que parpadean, boca que se mueve mientras habla, fondo con luces de la ciudad y marco holográfico con la etiqueta del canal.

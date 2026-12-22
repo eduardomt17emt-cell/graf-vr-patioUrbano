@@ -77,7 +77,7 @@ export function createGame(base) {
   if (!saved || typeof saved !== 'object' || Array.isArray(saved)) saved = {};                        // datos dañados (null, número, lista): se usan los de fábrica
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);   // en Windows el ratón no tiene la aceleración del trackpad de Mac: sensibilidad base mayor
   const DEF = { sens: isMac ? 0.0022 : 0.0042, sensY: 0, invertY: false, smoothTurn: true, turnSpeed: 120, snapDeg: 30, volume: 0.9, music: 0.55, sfx: 1, haptics: 1, vrMenu: 1.3, fps: false,
-    vignette: 'suave', stance: 'pie', heightOff: 0, lefty: false, initials: 'JUG', keys: {}, padSens: 1, musicMode: 'dinamica', voice: true, autoGfx: false, calm: false, touchSens: 1, touchLayout: {}, coop: false, aimAssist: true, holsters: true, teleport: false, mods: [], skinW: 'std', skinG: 'clasico', impact: 'fuerte', ghost: true, ...EXTRA_DEF };
+    vignette: 'suave', stance: 'pie', heightOff: 0, lefty: false, initials: 'JUG', keys: {}, padSens: 1, musicMode: 'dinamica', voice: true, autoGfx: false, calm: false, touchSens: 1, touchLayout: {}, coop: false, aimAssist: true, holsters: true, teleport: false, mods: [], skinW: 'std', skinG: 'clasico', impact: 'fuerte', ghost: true, bright: 1, ...EXTRA_DEF };
   if (saved.turnPref) saved.smoothTurn = saved.turnPref === 'smooth';                                    // ajustes de versiones anteriores
   // gráficos (no se guardan: siempre abre en ALTA): resolución, sombras, partículas, clima y reflejos
   const GFX_ALTA = { autoGfx: false, quality: 'alta', res: 1, shadows: 'alta', particles: 'high', weather: true, reflections: true, vrScale: CFG.VR_SCALE };
@@ -85,7 +85,7 @@ export function createGame(base) {
   G.settings = { ...DEF, ...Object.fromEntries(Object.entries(saved).filter(([k, v]) => k in DEF && sameKind(k, v))), ...GFX_ALTA };   // un dato de otro tipo (texto en vez de número, etc.) se ignora
   { const S = G.settings, lim = (k, a, b) => { S[k] = clamp(S[k], a, b); };                                 // y los números fuera de rango se acomodan a lo que permite el menú
     lim('sens', 0.0007, 0.012); if (S.sensY) lim('sensY', 0.0007, 0.012); lim('turnSpeed', 45, 240); lim('snapDeg', 15, 90); lim('heightOff', -0.5, 1.2); lim('padSens', 0.4, 2.5); lim('touchSens', 0.3, 3);
-    for (const k of ['volume', 'music', 'sfx', 'haptics']) lim(k, 0, 1); if (![1, 1.3, 1.6].includes(S.vrMenu)) S.vrMenu = 1.3; }
+    for (const k of ['volume', 'music', 'sfx', 'haptics']) lim(k, 0, 1); lim('bright', 0.6, 1.5); if (![1, 1.3, 1.6].includes(S.vrMenu)) S.vrMenu = 1.3; }
   G.settings.keys = { ...DEFAULT_KEYS, ...(saved.keys && typeof saved.keys === 'object' ? Object.fromEntries(Object.entries(saved.keys).filter(([, v]) => typeof v === 'string' && v)) : {}) };       // teclas reasignadas (se completan con las de fábrica)
   const NOSAVE = new Set(Object.keys(GFX_ALTA));
   const saveSettings = () => { try { localStorage.setItem(SKEY, JSON.stringify(Object.fromEntries(Object.entries(G.settings).filter(([k]) => !NOSAVE.has(k))))); } catch (e) { /* sin almacenamiento */ } };
@@ -295,6 +295,7 @@ export function createGame(base) {
     a.push({ label: () => 'Preajuste  ' + ({ alta: 'ALTA', baja: 'BAJA', personal: 'PERSONAL' }[S.quality]), onClick: () => G.setQuality(S.quality === 'alta' ? 'baja' : 'alta') });
     if (!vr) a.push({ label: () => 'Resolución  ' + Math.round(S.res * 100) + '%', dec: () => { S.res = clamp(Math.round((S.res - 0.1) * 10) / 10, 0.5, 1); pers(); }, inc: () => { S.res = clamp(Math.round((S.res + 0.1) * 10) / 10, 0.5, 1); pers(); } });
     else a.push({ label: () => 'Resolución VR  ' + Math.round(S.vrScale * 100) + '%*', dec: () => { S.vrScale = clamp(Math.round((S.vrScale - 0.1) * 10) / 10, 0.6, 1.3); }, inc: () => { S.vrScale = clamp(Math.round((S.vrScale + 0.1) * 10) / 10, 0.6, 1.3); } });
+    a.push({ label: () => 'Brillo  ' + Math.round((S.bright || 1) * 100) + '%', dec: () => { S.bright = clamp(Math.round(((S.bright || 1) - 0.05) * 100) / 100, 0.6, 1.5); saveSettings(); }, inc: () => { S.bright = clamp(Math.round(((S.bright || 1) + 0.05) * 100) / 100, 0.6, 1.5); saveSettings(); } });   // 5.2: brillo de la imagen (se guarda)
     a.push({ label: () => 'Sombras  ' + ({ alta: 'ALTAS', media: 'MEDIAS', no: 'NO' }[S.shadows]), onClick: () => { S.shadows = cyc(['alta', 'media', 'no'], S.shadows); pers(); } });
     a.push({ label: () => 'Partículas  ' + ({ high: 'ALTAS', mid: 'MEDIAS', low: 'BAJAS' }[S.particles]), onClick: () => { S.particles = cyc(['high', 'mid', 'low'], S.particles); pers(); } });
     a.push({ label: () => 'Lluvia y clima  ' + (S.weather ? 'SÍ' : 'NO'), onClick: () => { S.weather = !S.weather; pers(); } });
@@ -302,7 +303,7 @@ export function createGame(base) {
     a.push({ label: () => 'Ajuste automático  ' + (S.autoGfx ? 'SÍ' : 'NO'), onClick: () => { S.autoGfx = !S.autoGfx; saveSettings(); } });
     if (!vr) a.push({ label: () => 'Suavizado  ' + (Q.aa === false ? 'NO' : 'SÍ') + ' (recarga)', onClick: () => { const u = new URL(location.href); u.searchParams.set('aa', Q.aa === false ? '1' : '0'); location.href = u.toString(); } });
     a.push(back);
-    return { title: 'GRÁFICOS', grid: true, lines: [{ t: (vr ? '* La resolución de VR se aplica la próxima vez que entres a VR. ' : 'El suavizado de bordes cambia al recargar la página. ') + 'Nada de esto se guarda: el juego siempre abre en ALTA (PC, VR y teléfono) y solo cambia si tú la bajas. El ajuste automático viene apagado; si lo enciendes, baja la calidad cuando el juego va lento' + (G.perf.steps ? ' (ya bajó ' + G.perf.steps + (G.perf.steps > 1 ? ' pasos)' : ' paso)') : '') + '.', cls: 'small' }], items: a, foot: vr ? 'Y para volver' : 'Esc para volver' };
+    return { title: 'GRÁFICOS', grid: true, lines: [{ t: (vr ? '* La resolución de VR se aplica la próxima vez que entres a VR. ' : 'El suavizado de bordes cambia al recargar la página. ') + 'El brillo sí se guarda. Lo demás no: el juego siempre abre en ALTA (PC, VR y teléfono) y solo cambia si tú la bajas. El ajuste automático viene apagado; si lo enciendes, baja la calidad cuando el juego va lento' + (G.perf.steps ? ' (ya bajó ' + G.perf.steps + (G.perf.steps > 1 ? ' pasos)' : ' paso)') : '') + '.', cls: 'small' }], items: a, foot: vr ? 'Y para volver' : 'Esc para volver' };
   }
   // Controles de PC: sensibilidad horizontal y vertical por separado, invertir Y, mando de consola y teclas reasignables
   const sx = (v) => (v / 0.0022).toFixed(1) + '×';
