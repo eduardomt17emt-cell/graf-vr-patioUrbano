@@ -29,14 +29,26 @@ export class Capture {
     this.photo.yaw = e.y; this.photo.pitch = e.x; rig.position.set(wp.x, 0, wp.z); rig.rotation.set(0, 0, 0); camera.position.set(0, wp.y, 0); this.photo.y = wp.y;
     G.state = 'photo'; document.body.classList.add('photomode');
     let p = document.getElementById('photoBar'); if (!p) { p = document.createElement('div'); p.id = 'photoBar'; document.body.appendChild(p); }
-    p.innerHTML = '<b>MODO FOTO</b> <span>Arrastra para mirar · WASD moverte · Q/E subir y bajar · rueda: zoom · F: filtro <i id="phF"></i> · ESPACIO: guardar foto · ESC: salir</span> <button id="phSave">GUARDAR FOTO</button> <button id="phExit">SALIR</button>';
-    p.querySelector('#phSave').onclick = () => this.savePhoto(); p.querySelector('#phExit').onclick = () => this.endPhoto(); this.setFilter(0);
+    const touch = G.touch || document.body.classList.contains('touchmode');
+    p.innerHTML = '<b>MODO FOTO</b> <span>' + (touch ? 'Un dedo: mirar · dos dedos: pellizca para avanzar o retroceder y arrastra para subir, bajar o ir de lado · filtro <i id="phF"></i>' : 'Arrastra para mirar · WASD moverte · Q/E subir y bajar · rueda: zoom · F: filtro <i id="phF"></i> · ESPACIO: guardar foto · ESC: salir') + '</span> <button id="phSave">GUARDAR FOTO</button> <button id="phFilt">FILTRO</button> <button id="phExit">SALIR</button>';
+    p.querySelector('#phSave').onclick = () => this.savePhoto(); p.querySelector('#phExit').onclick = () => this.endPhoto(); p.querySelector('#phFilt').onclick = () => { if (this.photo) this.setFilter(this.photo.f + 1); }; this.setFilter(0);
     const cv = G.renderer.domElement;
     this._md = (ev) => { this.photo && (this.photo.drag = [ev.clientX, ev.clientY]); }; this._mu = () => { this.photo && (this.photo.drag = null); };
     this._mm = (ev) => { const P = this.photo; if (!P || !P.drag) return; P.yaw -= (ev.clientX - P.drag[0]) * 0.004; P.pitch = Math.max(-1.45, Math.min(1.45, P.pitch - (ev.clientY - P.drag[1]) * 0.004)); P.drag = [ev.clientX, ev.clientY]; };
     this._wh = (ev) => { const P = this.photo; if (!P) return; camera.fov = Math.max(15, Math.min(100, camera.fov + Math.sign(ev.deltaY) * 4)); camera.updateProjectionMatrix(); };
-    this._tp = null; this._ts = (ev) => { const t = ev.touches[0]; if (t) this.photo.drag = [t.clientX, t.clientY]; }; this._tm = (ev) => { const t = ev.touches[0]; if (t) this._mm({ clientX: t.clientX, clientY: t.clientY }); };
-    cv.addEventListener('mousedown', this._md); addEventListener('mouseup', this._mu); addEventListener('mousemove', this._mm); cv.addEventListener('wheel', this._wh, { passive: true }); cv.addEventListener('touchstart', this._ts, { passive: true }); cv.addEventListener('touchmove', this._tm, { passive: true });
+    // táctil: un dedo mira; dos dedos: pellizcar = avanzar/retroceder, arrastrar = subir/bajar y moverse de lado
+    const two = (ev) => { const [a, b] = ev.touches; return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 }; };
+    this._tp = null; this._ts = (ev) => { const P = this.photo; if (!P) return; if (ev.touches.length >= 2) { this._tp = two(ev); P.drag = null; } else { const t = ev.touches[0]; if (t) P.drag = [t.clientX, t.clientY]; } };
+    this._tm = (ev) => {
+      const P = this.photo; if (!P) return;
+      if (ev.touches.length >= 2 && this._tp) {
+        const n = two(ev), o = this._tp, f = new THREE.Vector3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)), r = new THREE.Vector3(-f.z, 0, f.x);
+        rig.position.addScaledVector(f, (n.d - o.d) * 0.03).addScaledVector(r, -(n.x - o.x) * 0.02); P.y = Math.max(0.2, Math.min(30, P.y - (n.y - o.y) * 0.02)); this._tp = n; return;
+      }
+      const t = ev.touches[0]; if (t) this._mm({ clientX: t.clientX, clientY: t.clientY });
+    };
+    this._te = (ev) => { const P = this.photo; if (!P) return; this._tp = ev.touches.length >= 2 ? two(ev) : null; const t = ev.touches[0]; P.drag = t ? [t.clientX, t.clientY] : null; };
+    cv.addEventListener('mousedown', this._md); addEventListener('mouseup', this._mu); addEventListener('mousemove', this._mm); cv.addEventListener('wheel', this._wh, { passive: true }); cv.addEventListener('touchstart', this._ts, { passive: true }); cv.addEventListener('touchmove', this._tm, { passive: true }); cv.addEventListener('touchend', this._te, { passive: true });
   }
   setFilter(i) { const P = this.photo; P.f = (i + FILTERS.length) % FILTERS.length; this.G.renderer.domElement.style.filter = FILTERS[P.f][1]; const el = document.getElementById('phF'); if (el) el.textContent = '(' + FILTERS[P.f][0] + ')'; }
   photoStep(rdt) {
@@ -62,7 +74,7 @@ export class Capture {
     const G = this.G, P = this.photo; if (!P) return; if (G.lab && G.lab.on) G.lab.close(true);     // si el laboratorio gráfico estaba abierto, primero deja la escena como estaba
     const { rig, camera } = G, cv = G.renderer.domElement;
     rig.position.copy(P.rp); rig.rotation.copy(P.rr); camera.position.copy(P.cp); camera.quaternion.copy(P.cq); camera.fov = P.fov; camera.updateProjectionMatrix(); rig.updateMatrixWorld(true);
-    cv.style.filter = ''; cv.removeEventListener('mousedown', this._md); removeEventListener('mouseup', this._mu); removeEventListener('mousemove', this._mm); cv.removeEventListener('wheel', this._wh); cv.removeEventListener('touchstart', this._ts); cv.removeEventListener('touchmove', this._tm);
+    cv.style.filter = ''; cv.removeEventListener('mousedown', this._md); removeEventListener('mouseup', this._mu); removeEventListener('mousemove', this._mm); cv.removeEventListener('wheel', this._wh); cv.removeEventListener('touchstart', this._ts); cv.removeEventListener('touchmove', this._tm); cv.removeEventListener('touchend', this._te);
     const bar = document.getElementById('photoBar'); if (bar) bar.remove(); document.body.classList.remove('photomode');
     this.photo = null;
   }
