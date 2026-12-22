@@ -168,7 +168,7 @@ body.pad .mbtn:focus, body.pad .ucard:focus, body.pad #cover button:focus, body.
 .mini.pulse.ready .bar i#hPulse { background: linear-gradient(90deg, #8fe9ff, #ffffff); }
 .bar.heat i { background: linear-gradient(90deg, #38d4ff, #ffe36a, #ff3d4a); background-size: 200% 100%; background-position: 0 0; }
 #hudBR { position: absolute; right: 22px; bottom: 22px; width: min(230px, 30vw); display: flex; flex-direction: column; gap: 9px; }
-#radar { position: absolute; right: 22px; top: 100px; width: 128px; height: 128px; opacity: .92; }
+#radar { position: absolute; right: 22px; top: 100px; width: 140px; height: 140px; opacity: 1; }
 #wbar { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; }
 #wbar div { min-width: 86px; padding: 5px 8px 4px; border-radius: 8px; background: rgba(5, 10, 24, .62); border: 1px solid rgba(120, 190, 255, .22); font: 800 11px/1.25 "Segoe UI", sans-serif; letter-spacing: .08em; color: #c9d8f2; text-align: center; }
 #wbar div kbd { font-size: 10px; padding: 0 4px; min-width: 0; margin-right: 3px; }
@@ -288,7 +288,7 @@ body.touchmode #hudBL { left: calc(12px + env(safe-area-inset-left)); top: 74px;
 body.touchmode #hudBL kbd, body.touchmode #hudBR kbd { display: none; }
 body.touchmode #hudBR { display: flex; right: calc(12px + env(safe-area-inset-right)); top: 74px; bottom: auto; width: 170px; gap: 5px; transform: scale(.8); transform-origin: top right; }
 body.touchmode #hudBR .mini { display: none; }
-body.touchmode #radar { top: auto; right: auto; left: calc(12px + env(safe-area-inset-left)); bottom: 12px; width: 84px; height: 84px; opacity: .8; }
+body.touchmode #radar { top: auto; right: auto; left: calc(12px + env(safe-area-inset-left)); bottom: 12px; width: 88px; height: 88px; opacity: .95; }
 /* barra de armas en el teléfono: vive entre el radar (izquierda) y los botones (derecha); si no cabe, se acomoda en dos filas hacia arriba */
 body.touchmode #wbar { bottom: 6px; left: calc(108px + env(safe-area-inset-left)); right: calc(284px + env(safe-area-inset-right)); transform: none; flex-wrap: wrap-reverse; justify-content: center; align-content: flex-start; pointer-events: auto; gap: 4px; touch-action: none; }
 body.touchmode #hud { touch-action: none; }

@@ -24,12 +24,23 @@ const RC = { medusa: '#8dff3a', mine: '#ff9a3a', brute: '#ff7a1a', turret: '#ff4
 export function drawRadar(c, cx, cy, rad, G, t) {
   const RANGE = 56, s = rad / RANGE;
   c.save(); c.beginPath(); c.arc(cx, cy, rad, 0, Math.PI * 2); c.clip();
-  const g = c.createRadialGradient(cx, cy, 0, cx, cy, rad); g.addColorStop(0, 'rgba(20,60,110,.55)'); g.addColorStop(1, 'rgba(6,16,36,.75)'); c.fillStyle = g; c.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
-  c.strokeStyle = 'rgba(120,200,255,.28)'; c.lineWidth = 1; for (const k of [0.33, 0.66]) { c.beginPath(); c.arc(cx, cy, rad * k, 0, 7); c.stroke(); }
-  c.beginPath(); c.moveTo(cx - rad, cy); c.lineTo(cx + rad, cy); c.moveTo(cx, cy - rad); c.lineTo(cx, cy + rad); c.stroke();
+  // 5.2: fondo casi opaco (antes se veían las ventanas a través y costaba leerlo)
+  const g = c.createRadialGradient(cx, cy, 0, cx, cy, rad); g.addColorStop(0, 'rgba(14,40,78,.86)'); g.addColorStop(1, 'rgba(4,10,24,.93)'); c.fillStyle = g; c.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
   // dirección de la mirada
   const hd = G.head; G.camera.getWorldDirection(G._v1); let fx = G._v1.x, fz = G._v1.z; const l = Math.hypot(fx, fz) || 1; fx /= l; fz /= l; const rx = -fz, rz = fx;
   const P = (x, z) => { const dx = x - hd.x, dz = z - hd.z; return [cx + (dx * rx + dz * rz) * s, cy - (dx * fx + dz * fz) * s]; };
+  // 5.2: plano de la arena (obstáculos vistos desde arriba), dibujado una vez y girado con la mirada
+  const M = arenaMap(G); if (M) { const k = M.k, ox = -M.L - hd.x, oz = -M.L - hd.z; c.save(); c.transform(s * rx * k, -s * fx * k, s * rz * k, -s * fz * k, cx + s * (rx * ox + rz * oz), cy - s * (fx * ox + fz * oz)); c.drawImage(M.cv, 0, 0); c.restore(); }
+  c.strokeStyle = 'rgba(120,200,255,.2)'; c.lineWidth = 1; for (const k of [0.33, 0.66]) { c.beginPath(); c.arc(cx, cy, rad * k, 0, 7); c.stroke(); }
+  c.beginPath(); c.moveTo(cx - rad, cy); c.lineTo(cx + rad, cy); c.moveTo(cx, cy - rad); c.lineTo(cx, cy + rad); c.stroke();
+  // compuertas de salida de enemigos (naranja; parpadean cuando sale uno)
+  if (G.world && G.world.gates) for (const gt of G.world.gates) { const [px, py] = P(gt.outX, gt.outZ); c.globalAlpha = 0.55 + 0.45 * Math.min(1, gt.flash || 0); c.fillStyle = '#ff9a3a'; c.beginPath(); c.moveTo(px, py - 4); c.lineTo(px + 4, py); c.lineTo(px, py + 4); c.lineTo(px - 4, py); c.closePath(); c.fill(); c.globalAlpha = 1; }
+  // objetivos: generador, bombas, zona y chip de memoria del modo historia (rombo con pulso; en la orilla si están lejos)
+  const goal = (x, z, col) => { let [px, py] = P(x, z); const dx = px - cx, dy = py - cy, d = Math.hypot(dx, dy), lim = rad - 7; if (d > lim) { px = cx + dx / d * lim; py = cy + dy / d * lim; }
+    const pk = 0.5 + 0.5 * Math.sin(t * 5); c.strokeStyle = col; c.lineWidth = 2; c.globalAlpha = 0.5 + 0.5 * pk; c.beginPath(); c.arc(px, py, 6 + pk * 3, 0, 7); c.stroke(); c.globalAlpha = 1;
+    c.fillStyle = col; c.beginPath(); c.moveTo(px, py - 5); c.lineTo(px + 5, py); c.lineTo(px, py + 5); c.lineTo(px - 5, py); c.closePath(); c.fill(); };
+  const O = G.play2 && G.play2.obj; if (O) { if (O.p && O.k !== 'bombs') goal(O.p.x, O.p.z, '#ffd34d'); if (O.b) for (const bb of O.b) if (!bb.done) goal(bb.p.x, bb.p.z, '#ff5a3a'); }
+  const ch = G.story && G.story.active && G.story.chip; if (ch && ch.p) goal(ch.p.x, ch.p.z, G.story.ch ? G.story.ch.accent : '#7fe9ff');
   // límite de la arena (círculo de radio ARENA_R centrado en el origen)
   c.strokeStyle = 'rgba(80,190,255,.65)'; c.lineWidth = 2; c.beginPath();
   for (let i = 0; i <= 48; i++) { const a = (i / 48) * Math.PI * 2, [px, py] = P(Math.cos(a) * CFG.ARENA_R, Math.sin(a) * CFG.ARENA_R); i ? c.lineTo(px, py) : c.moveTo(px, py); } c.stroke();
@@ -46,6 +57,21 @@ export function drawRadar(c, cx, cy, rad, G, t) {
   // barrido
   const a = (t * 1.6) % (Math.PI * 2); c.strokeStyle = 'rgba(120,230,255,.22)'; c.lineWidth = 2; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad); c.stroke();
   c.restore(); c.strokeStyle = 'rgba(120,210,255,.85)'; c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, rad, 0, Math.PI * 2); c.stroke();
+}
+
+// plano de la arena para el radar: contorno y obstáculos (cajas y columnas de las colisiones) en un canvas de 256 px
+let MAP = null;
+function arenaMap(G) {
+  const W = G.world; if (!W || !W.colliders) return null; if (MAP && MAP.w === W) return MAP;
+  const R = CFG.ARENA_R || 44, L = R + 4, N = 256, k = (2 * L) / N, cv = document.createElement('canvas'); cv.width = cv.height = N; const c = cv.getContext('2d');
+  c.translate(N / 2, N / 2); c.scale(1 / k, 1 / k);                                           // de metros a píxeles del plano (x → derecha, z → abajo)
+  c.fillStyle = 'rgba(40,90,150,.28)'; c.beginPath(); c.arc(0, 0, R, 0, 7); c.fill();
+  c.fillStyle = 'rgba(150,190,235,.5)'; c.strokeStyle = 'rgba(190,225,255,.55)'; c.lineWidth = 0.25;
+  for (const o of W.colliders) {
+    if (o.k === 'b' && o.hx > 0.25 && o.hz > 0.25 && Math.hypot(o.x, o.z) < L) { c.save(); c.translate(o.x, o.z); c.rotate(-(o.rot || 0)); c.fillRect(-o.hx, -o.hz, o.hx * 2, o.hz * 2); c.strokeRect(-o.hx, -o.hz, o.hx * 2, o.hz * 2); c.restore(); }
+    else if (o.k === 'c' && o.r >= 0.3 && Math.hypot(o.x, o.z) < L) { c.beginPath(); c.arc(o.x, o.z, o.r, 0, 7); c.fill(); }
+  }
+  MAP = { w: W, cv, k, L }; return MAP;
 }
 
 export const barFrac = (v, max) => clamp(v / max, 0, 1);
