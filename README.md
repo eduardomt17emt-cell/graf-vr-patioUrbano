@@ -210,6 +210,7 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 | Visión y 2 controles de mando | Visión estéreo WebXR (`immersive-vr`, piso local), locomoción por palanca, giro suave o por pasos, un arma por mano, agarre y lanzamiento, vibración distinta por arma |
 | Portada web | Título, instrucciones e integrantes en `index.html` |
 | Estructura `assets` y peso | Ver árbol anterior (≈ 10.2 MB) |
+| Temas de Graficación a la vista | **Laboratorio gráfico**: malla de alambre, normales, Z-buffer, PBR, sombreado plano, Lambert y Phong, coordenadas UV, sobredibujo, matrices M · V · P, proyección ortográfica (en VR, maqueta con render-to-texture), mapa de sombras y luz direccional movible |
 
 ## Novedades (versión 5.1)
 
@@ -223,7 +224,7 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
   - **Vista desde arriba en el visor**: como cada ojo usa su propia perspectiva, en VR la proyección ortográfica se muestra en una maqueta a la altura de la cintura (mira hacia abajo): una segunda cámara ortográfica dibuja la arena en una textura (render-to-texture), con un punto azul donde estás tú y «adelante» siempre arriba.
   - Un panel con lo que la GPU dibuja en ese cuadro: llamadas de dibujo, triángulos, líneas, mallas, luces, programas de shaders, geometrías, texturas y resolución. Al salir, la escena queda exactamente como estaba.
 
-### Arreglos 5.0.1
+### Arreglos (5.0.1 y 5.1)
 - **El HUD ya no se encima** en laptops de 1280–1440 px: la barra de armas queda entre el bloque de vida y el de armas y chatarra; si no cabe usa casillas compactas con nombres cortos y, en ventanas angostas, sube a dos filas.
 - **Teléfonos chicos** (360–440 px de alto en horizontal): arriba a la derecha solo queda la chatarra (las armas ya están en la barra), los avisos suben para no taparse con los botones y las etiquetas DEMO y de evento van junto a la pausa.
 - **Avisos en VR en varios renglones**: antes se cortaban con «…» a los 70 caracteres; ahora se acomodan hasta en 4 renglones y duran según su largo.
