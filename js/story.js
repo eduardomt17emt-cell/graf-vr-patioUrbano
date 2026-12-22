@@ -1,5 +1,5 @@
 // story.js — MODO HISTORIA "LA NOCHE DE LAS MÁQUINAS" (102)
-// 6 capítulos (uno por arena) con misiones armadas a mano, escenas con retrato y texto que se escribe solo, voz por personaje,
+// 6 capítulos (uno por arena) con misiones armadas a mano, escenas con retrato animado y texto que se escribe solo (sin voz desde 5.2),
 // tarjeta de título con barras de cine y cámara que sobrevuela la arena (PC/teléfono), panel de diálogo propio en VR,
 // chips de memoria para coleccionar (ARCHIVO), estrellas por capítulo, 3 dificultades, final con epílogo y créditos.
 import * as THREE from 'three';

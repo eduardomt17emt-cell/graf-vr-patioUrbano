@@ -145,7 +145,7 @@ graf-vr-patioUrbano/
 ├── main.js           arranque: renderer WebXR, barra de carga real, mundo, juego, versión y aviso de versión nueva
 ├── sw.js · manifest.webmanifest   funcionamiento sin internet (PWA) e instalación
 ├── js/               módulos del juego
-│   ├── story.js · storydata.js  modo historia (escenas, voces, capítulos y guion)
+│   ├── story.js · storydata.js · portraits.js  modo historia (escenas, cámara de cine, retratos, capítulos y guion)
 │   ├── coop.js       cooperativo local: el dron del jugador 2
 │   ├── config.js     parámetros y las 6 arenas (radio, muro, inicio y compuertas de cada una)
 │   ├── world.js      lo común a las arenas: cielo, luces, piso PBR, portales, límite invisible, choques y rayos
