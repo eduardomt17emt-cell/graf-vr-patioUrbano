@@ -8,6 +8,7 @@ import { CFG, GATES } from './config.js';
 import { seeded, TAU } from './util.js';
 import * as TX from './textures.js';
 import * as K from './arenakit.js';
+import { papelTex, papelSway } from './papel.js';
 
 const { at, rotTan, rotRad, nearGate } = K;
 export const STYLE = { floorTint: 0xc8b6a4, outer: true, outerTint: 0x6d6a6e, fog: 0.0064, paint: 'Tendiendo los puestos…', tile: 2.4, skyGlow: [0.2, 0.06, 0.14], glow: 720 };
@@ -75,7 +76,7 @@ export function build(B) {
   lona.castShadow = true; lona.receiveShadow = true; group.add(lona);
 
   /* — series de foquitos y papel picado sobre los pasillos (catenarias entre postes) — */
-  const papel = [], PAPEL_COL = [0xff3d8b, 0x2fb8ff, 0xffd02a, 0x55e06b, 0xff8a2a, 0xb06cff];
+  const PW = { value: 0 }, papel = [], PAPEL_COL = [0xff3d8b, 0x2fb8ff, 0xffd02a, 0x55e06b, 0xff8a2a, 0xb06cff];
   const string = (ax, az, bx, bz, y0, sag, n, picado) => {
     for (let k = 0; k <= n; k++) {
       const t = k / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, y = y0 - sag * 4 * t * (1 - t);
@@ -91,9 +92,9 @@ export function build(B) {
   }
   // del kiosco hacia el anillo interior (como rayos de una sombrilla)
   for (const p of POSTS.filter((o) => o.r === 22)) { const ka = Math.atan2(p.x - KIOSK[0], p.z - KIOSK[1]); string(KIOSK[0] + Math.sin(ka) * 2.9, KIOSK[1] + Math.cos(ka) * 2.9, p.x, p.z, 4.7, 0.7, 16, true); }
-  const pp = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.34, 0.42), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8, emissive: 0xffffff, emissiveIntensity: 0.18, transparent: true, opacity: 0.92 }), papel.length);
+  const pp = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.34, 0.42), papelSway(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8, emissive: 0xffffff, emissiveIntensity: 0.32, alphaMap: papelTex(), alphaTest: 0.5 }), 0.42, PW), papel.length);
   papel.forEach(([x, y, z, yaw, c], i) => { pp.setMatrixAt(i, mat4(x, y, z, yaw + (i % 3 - 1) * 0.15)); pp.setColorAt(i, new THREE.Color(c)); });
-  pp.name = 'papel_picado'; group.add(pp);
+  pp.name = 'papel_picado'; group.add(pp); world.anim.push((t) => { PW.value = t; });   // 5.2: recortes y vaivén con el viento
 
   /* — kiosco al centro: base, 8 columnas, techo de lámina roja y foco — */
   const [kx, kz] = KIOSK;

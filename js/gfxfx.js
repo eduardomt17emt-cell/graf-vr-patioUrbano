@@ -16,6 +16,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { ARENA, CFG } from './config.js';
 import { merge, rod, sp } from './enemybase.js';
+import { papelTex, papelSway } from './papel.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _s = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _z = new THREE.Vector3(0, 0, 1);
 const R = (a, b) => a + Math.random() * (b - a);
@@ -246,7 +247,7 @@ void main(){ vec2 d = vUv - 0.5; float r = length(d) * 2.0; if (r > 1.0 || vF <=
       const ang = Math.random() * 6.28; tree.position.set(Math.cos(ang) * A * 0.92, 0, Math.sin(ang) * A * 0.92); g.add(tree); this.star = star;
     }
     if (flags.length) {
-      const geo = new THREE.PlaneGeometry(0.55, 0.7, 1, 1), mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, transparent: true, opacity: 0.92, alphaTest: 0.1 }), im = new THREE.InstancedMesh(geo, mat, flags.length);
+      const geo = new THREE.PlaneGeometry(0.55, 0.7, 1, 1), mat = papelSway(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, alphaMap: papelTex(), alphaTest: 0.5 }), 0.7, this._pw || (this._pw = { value: 0 })), im = new THREE.InstancedMesh(geo, mat, flags.length);
       flags.forEach(([p, c, a], i) => { _q.setFromAxisAngle(_up, -a); _m.compose(_w.set(p.x, p.y - 0.35, p.z), _q, _s.set(1, 1, 1)); im.setMatrixAt(i, _m); im.setColorAt(i, new THREE.Color(c)); }); g.add(im);
     }
     if (s === 'muertos') {                                                    // pétalos de cempasúchil en el suelo
@@ -277,6 +278,7 @@ void main(){ vec2 d = vUv - 0.5; float r = length(d) * 2.0; if (r > 1.0 || vF <=
 
   update(rdt, gdt) {
     const G = this.G;
+    if (this._pw) this._pw.value += rdt;                                              // vaivén del papel picado de temporada
     try { this.tickDying(rdt); } catch (e) { G.report('disolución', e); }
     try { this.tickMarks(gdt || (G.state === 'menu' ? rdt : 0)); } catch (e) { G.report('marcas', e); }
     try { this.tickBlobs(rdt); } catch (e) { G.report('sombras falsas', e); }
