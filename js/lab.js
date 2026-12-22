@@ -95,14 +95,16 @@ export class Lab {
 
   // menú del visor: las vistas, las capas (sin la proyección ortográfica: en el visor la proyección la pone cada ojo) y las estadísticas
   vrMenu() {
-    const items = MODES.map((m) => ({ label: () => (this.mode === m.id ? '▶ ' : '') + m.name, onClick: () => { this.setMode(m.id); this.G.ui.refresh(); } }));
-    for (const l of LAYERS) if (l.id !== 'ortho') items.push({ label: () => l.name + '  ' + (this.L[l.id] ? 'SÍ' : 'NO'), onClick: () => { this.toggle(l.id); this.G.ui.refresh(); } });
+    const stop = () => { if (this.tourOn) this.tour(false); };
+    const items = MODES.map((m) => ({ label: () => (this.mode === m.id ? '▶ ' : '') + m.name, onClick: () => { stop(); this.setMode(m.id); this.G.ui.refresh(); } }));
+    for (const l of LAYERS) if (l.id !== 'ortho') items.push({ label: () => l.name + '  ' + (this.L[l.id] ? 'SÍ' : 'NO'), onClick: () => { stop(); this.toggle(l.id); this.G.ui.refresh(); } });
     if (this.G.world.lights && this.G.world.lights.moon) items.push({ label: () => 'SOMBRA  ' + this.G.world.lights.moon.shadow.mapSize.x + ' px', onClick: () => { this.shadowResNext(); this.G.ui.refresh(); } });
     items.push({ label: () => 'VISTA DESDE ARRIBA  ' + (this.mini && this.mini.on ? 'SÍ' : 'NO'), onClick: () => { this.setMini(!(this.mini && this.mini.on)); this.G.ui.refresh(); } });
     if (this.G.world.lights && this.G.world.lights.moon) {
       const step = (da, de) => { const o = this.sunGet(); this.sunSet(o.az + da, o.el + de); };
       items.push({ label: () => 'LUNA: DIRECCIÓN ' + this.sunGet().az + '°', dec: () => step(-15, 0), inc: () => step(15, 0) }, { label: () => 'LUNA: ALTURA ' + this.sunGet().el + '°', dec: () => step(0, -8), inc: () => step(0, 8) });
     }
+    items.push({ label: () => 'RECORRIDO DE VISTAS  ' + (this.tourOn ? 'SÍ' : 'NO'), onClick: () => { this.tour(!this.tourOn); this.G.ui.refresh(); } });
     items.push({ label: 'SALIR DEL LABORATORIO', primary: true, onClick: () => this.close() });
     return { title: 'LABORATORIO GRÁFICO', grid: true, lines: [{ t: () => this.infoTxt }, { t: () => this.statsLine(), cls: 'small' }, { t: 'Palanca izquierda: recorrer la escena congelada · derecha: girar · al salir regresas a tu lugar', cls: 'small' }], items, back: () => this.close() };
   }
@@ -145,7 +147,7 @@ export class Lab {
   dirtyMaterials() { this.G.scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { m.needsUpdate = true; }); }); }
 
   /* ───── capas que se encienden encima ───── */
-  toggle(id) { this.L[id] = !this.L[id]; this.applyLayers(); this.info(LAYERS.find((l) => l.id === id).info); this.G.audio.play('ui', { vol: 0.5 }); this.paintButtons(); }
+  toggle(id, quiet = false) { this.L[id] = !this.L[id]; this.applyLayers(); this.info(LAYERS.find((l) => l.id === id).info); if (!quiet) this.G.audio.play('ui', { vol: 0.5 }); this.paintButtons(); }
   applyLayers() {
     const G = this.G, W = G.world, L = this.L, s = this.saved;
     for (const h of this.helpers) { h.parent && h.parent.remove(h); if (h.geometry) h.geometry.dispose(); if (h.material) [].concat(h.material).forEach((m) => m.dispose()); } this.helpers = [];
@@ -224,21 +226,22 @@ export class Lab {
 
   /* ───── recorrido automático: la cámara gira alrededor de la arena y pasa por las vistas (para proyectar en el salón) ───── */
   tour(on) {
-    const G = this.G, P = G.capture.photo; if (!P) return; this.tourOn = !!on; this._tourClick = true; setTimeout(() => { this._tourClick = false; }, 0);
+    const G = this.G, P = G.capture.photo; if (!P && !this.inVR) return; this.tourOn = !!on; this._tourClick = true; setTimeout(() => { this._tourClick = false; }, 0);
     const b = this.panel && this.panel.querySelector('.ltour'); if (b) { b.classList.toggle('on', this.tourOn); b.textContent = this.tourOn ? '■ DETENER RECORRIDO' : '▶ RECORRIDO AUTOMÁTICO (para proyectar)'; }
-    document.body.classList.toggle('labtour', this.tourOn);
+    if (!this.inVR) document.body.classList.toggle('labtour', this.tourOn);
     if (this.tourOn) { if (this.L.ortho) this.toggle('ortho'); this.tourT = 0; this.tourI = -1; this.tourA = Math.atan2(G.rig.position.x, G.rig.position.z) || 0; }
     else this.setMode('final', true);
   }
   tourStep(rdt) {
-    const G = this.G, P = G.capture.photo; if (!P) { this.tourOn = false; return; }
+    const G = this.G, P = G.capture.photo; if (!P && !this.inVR) { this.tourOn = false; return; }
     const STEPS = [['final', null], ['wire', null], ['normal', null], ['depth', null], ['clay', 'shcam'], ['flat', null], ['lambert', null], ['phong', null], ['albedo', null], ['uv', null], ['over', null], ['final', 'cols'], ['final', 'axes']];
     this.tourT -= rdt; if (this.tourT <= 0) {
       this.tourT = 7; this.tourI = (this.tourI + 1) % STEPS.length; const [m, layer] = STEPS[this.tourI];
-      for (const l of ['shcam', 'cols', 'axes']) if (this.L[l] && l !== layer) this.toggle(l);
-      this.setMode(m, true); if (layer && !this.L[layer]) this.toggle(layer);
+      for (const l of ['shcam', 'cols', 'axes']) if (this.L[l] && l !== layer) this.toggle(l, true);
+      this.setMode(m, true); if (layer && !this.L[layer]) this.toggle(layer, true);
       if (layer) this.info(LAYERS.find((l) => l.id === layer).info);
     }
+    if (this.inVR || !P) return;                                                          // en el visor la cámara es tu cabeza: solo cambian las vistas (moverla marearía)
     const R = CFG.ARENA_R * 0.62; this.tourA += rdt * 0.09;                                   // una vuelta completa cada ~70 s
     G.rig.position.set(Math.sin(this.tourA) * R, 0, Math.cos(this.tourA) * R); P.y = 7 + Math.sin(this.tourA * 2) * 2.5;
     P.yaw = this.tourA; P.pitch = -Math.atan2(P.y - 1.5, R);                                  // siempre mirando al centro
