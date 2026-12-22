@@ -77,7 +77,7 @@ export function createGame(base) {
   if (!saved || typeof saved !== 'object' || Array.isArray(saved)) saved = {};                        // datos dañados (null, número, lista): se usan los de fábrica
   const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);   // en Windows el ratón no tiene la aceleración del trackpad de Mac: sensibilidad base mayor
   const DEF = { sens: isMac ? 0.0022 : 0.0042, sensY: 0, invertY: false, smoothTurn: true, turnSpeed: 120, snapDeg: 30, volume: 0.9, music: 0.55, sfx: 1, haptics: 1, vrMenu: 1.3, fps: false,
-    vignette: 'suave', stance: 'pie', heightOff: 0, lefty: false, initials: 'JUG', keys: {}, padSens: 1, musicMode: 'dinamica', voice: true, autoGfx: false, calm: false, touchSens: 1, touchLayout: {}, coop: false, aimAssist: true, holsters: true, teleport: false, mods: [], skinW: 'std', skinG: 'clasico', impact: 'fuerte', ghost: true, bright: 1, ...EXTRA_DEF };
+    vignette: 'suave', seenMap: false, stance: 'pie', heightOff: 0, lefty: false, initials: 'JUG', keys: {}, padSens: 1, musicMode: 'dinamica', voice: true, autoGfx: false, calm: false, touchSens: 1, touchLayout: {}, coop: false, aimAssist: true, holsters: true, teleport: false, mods: [], skinW: 'std', skinG: 'clasico', impact: 'fuerte', ghost: true, bright: 1, ...EXTRA_DEF };
   if (saved.turnPref) saved.smoothTurn = saved.turnPref === 'smooth';                                    // ajustes de versiones anteriores
   // gráficos (no se guardan: siempre abre en ALTA): resolución, sombras, partículas, clima y reflejos
   const GFX_ALTA = { autoGfx: false, quality: 'alta', res: 1, shadows: 'alta', particles: 'high', weather: true, reflections: true, vrScale: CFG.VR_SCALE };
@@ -166,6 +166,8 @@ export function createGame(base) {
     else if (tutorial) { G.waves.reset(); G.tutorial.start(() => { G.stats.reset(); startedAt = G.rtime; G.waves.start(1); }); }          // primero el tutorial; al terminar empieza la oleada 1
     else G.waves.start(wave);
     if (!renderer.xr.isPresenting) G.input.lock();
+    // 5.2: aviso único del mapa grande nuevo (después de que se acomoden los avisos de inicio)
+    if (!G.settings.seenMap && !demo && !tutorial && !renderer.xr.isPresenting) setTimeout(() => { if (G.state === 'playing' && !renderer.xr.isPresenting && !G.settings.seenMap) { G.settings.seenMap = true; saveSettings(); G.ui.hint(G.touch ? 'Nuevo: toca el radar para ver el mapa de la arena' : 'Nuevo: ' + keyName(G.settings.keys.map || 'KeyG') + ' abre el mapa de la arena', 5); } }, 9000);
   }
   G.beginRun = beginRun;
 
