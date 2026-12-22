@@ -56,7 +56,7 @@ export class Legacy {
     const def = { title: () => 'MEJORAS PERMANENTES · ' + this.bank + ' DE RESERVA', cardH: 380, cards: cards(),
       lines: [{ t: 'Al terminar cada partida, la chatarra que juntaste se guarda en tu reserva (aunque la hayas gastado en el taller). Estas ventajas son pequeñas y se aplican al empezar cada partida. No cuentan en el reto semanal ni en los retos con código.', cls: 'small' },
         { t: () => msg || 'Tienes ' + this.owned() + ' de ' + this.total() + ' niveles · reserva juntada en total: ' + this.earnedTotal, cls: 'small' }],
-      items: [{ label: () => 'Usar mejoras permanentes  ' + (this.on ? 'SÍ' : 'NO'), onClick: () => { this.on = !this.on; this.save(); } }, back], foot: 'Clic o gatillo en una mejora para comprarla' };
+      items: [{ label: () => 'Usar mejoras permanentes  ' + (this.on ? 'SÍ' : 'NO'), onClick: () => { this.on = !this.on; this.save(); } }, back], foot: () => (this.G.renderer.xr.isPresenting ? 'Apunta con el láser y aprieta el gatillo para comprar' : 'Clic en una mejora para comprarla') };
     return def;
   }
 }

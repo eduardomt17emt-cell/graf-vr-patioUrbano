@@ -54,12 +54,17 @@ export class Capture {
     out.toBlob((b) => { if (b) { download(b, 'patio_urbano_foto_' + stamp() + '.png'); G.ui.toast('FOTO GUARDADA', 1.4); G.audio.play('ui'); } }, 'image/png');
   }
   endPhoto() {
+    const G = this.G; if (!this.photo) return; this.abort();
+    G.state = 'paused'; if (G.markPaused) G.markPaused(); G.ui.showMenu(G.menus.pauseMenu());
+  }
+  // cierra el modo foto (y el laboratorio) sin abrir la pausa: al regresar a la portada o al empezar otra partida
+  abort() {
     const G = this.G, P = this.photo; if (!P) return; if (G.lab && G.lab.on) G.lab.close(true);     // si el laboratorio gráfico estaba abierto, primero deja la escena como estaba
     const { rig, camera } = G, cv = G.renderer.domElement;
     rig.position.copy(P.rp); rig.rotation.copy(P.rr); camera.position.copy(P.cp); camera.quaternion.copy(P.cq); camera.fov = P.fov; camera.updateProjectionMatrix(); rig.updateMatrixWorld(true);
     cv.style.filter = ''; cv.removeEventListener('mousedown', this._md); removeEventListener('mouseup', this._mu); removeEventListener('mousemove', this._mm); cv.removeEventListener('wheel', this._wh); cv.removeEventListener('touchstart', this._ts); cv.removeEventListener('touchmove', this._tm);
     const bar = document.getElementById('photoBar'); if (bar) bar.remove(); document.body.classList.remove('photomode');
-    this.photo = null; G.state = 'paused'; if (G.markPaused) G.markPaused(); G.ui.showMenu(G.menus.pauseMenu());
+    this.photo = null;
   }
   key(e, down) {                                     // en el modo foto ESC solo cierra la foto: la partida sigue en pausa
     const P = this.photo;

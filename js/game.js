@@ -137,7 +137,7 @@ export function createGame(base) {
   const prepare = () => { G.tutorial.stop(); G.enemies.clearAll(); G.bolts.clear(); G.pickups.clear(); G.physics.reset(); G.destruct.reset(); G.fx.debris.clear(); G.events.reset(); G.defenses.reset(); G.atmos.clearWeather(); G.timeScale = 1; G.hitstop = 0; G.time = 0; G.cine = 0; G.fx.hurt = 0; G.fx.shakeAmt = 0; G.ui.hideMenu(); G.ui.bossBar(false); };
   // arranca una partida: desde la oleada 1, desde un punto guardado (continuar) o con una preparación (demostración)
   function beginRun({ wave = 1, picks = [], endless = false, demo = false, cp = null, tutorial = false, boss = null, mini = null, rush = false, weekly = false, chal = null, story = false } = {}) {
-    if (!story && G.story) G.story.stop(); if (G.coop) G.coop.reset();
+    if (!story && G.story) G.story.stop(); if (G.coop) G.coop.reset(); if (G.capture) G.capture.abort();
     prepare(); G.extras.onRunStart(); G.gallery = null; G.secretDone = false; G.secretWon = false; if (G.play2) G.play2.onRunStart(); G.player.reset(); G.weapons.resetUpgrades(); G.abilities.reset(); G.score.reset(); G.upgrades = {}; G.picks = []; G.enemies.resetCounters(); G._shown = null;
     G.demo = demo; G.storyRun = !!story; G.endless = endless; G.miniFirst = !!mini; G.rush = !!rush; G.rushT = 0; if (rush) G.checkpoint = null; G.stats.reset(); G.progress.resetRun(); endCache = null; lastEntry = null; G.scrap = 0; G.scrapEarned = 0; G.scrapBanked = 0; G.hpMult = 1; G.enemyDmg = 1; G.scoreMultE = 1;
     if (G.missions.day !== today()) G.missions.load(); if (!cp) G.missions.c0 = G.missions.count;      // para decir al final cuántas misiones cumpliste en esta partida
@@ -195,6 +195,7 @@ export function createGame(base) {
     G.ui.hideMenu(); G.state = 'playing'; G.pauseWhy = null; if (!renderer.xr.isPresenting) G.input.lock();
   };
   G.toMenu = () => {
+    if (G.capture) G.capture.abort();                                                     // por si quedó abierto el modo foto o el laboratorio
     if (G.story) G.story.stop();
     G.tutorial.stop(); G.voice.stop(); G.ghost.stop(); G.enemies.clearAll(); G.bolts.clear(); G.pickups.clear(); G.events.reset(); G.defenses.reset(); G.atmos.reset(); G.ui.bossBar(false); G.ui.hideMenu(); G.state = 'menu'; G.timeScale = 1; G.demo = false; G.audio.setMusic('off', 1.0); dropHeld();
     if (renderer.xr.isPresenting) { G.player.reset(); G.ui.showMenu(titleMenu()); } else { updateCover(); cover.classList.remove('gone'); }
@@ -222,7 +223,7 @@ export function createGame(base) {
     const shown = G._shown || new Set(), cards = pickUpgrades(G, G.upgrades, 4, again ? shown : null); G._shown = new Set(cards.map((u) => u.id));
     const choose = (u) => { u.apply(G); G.upgrades[u.id] = (G.upgrades[u.id] || 0) + 1; G.picks.push(u.id); G.progress.onPick(u.id); G._shown = null; G.audio.play('pickup'); afterCards(); };
     const items = G.rerolls > 0 ? [{ label: () => 'RELANZAR OPCIONES  (' + G.rerolls + ')', onClick: () => { if (G.rerolls > 0) { G.rerolls--; G.audio.play('ui'); G.openUpgrade(true); } } }] : [];
-    G.ui.showMenu({ title: 'ELIGE UNA MEJORA', lines: [(G.story && G.story.active ? 'Misión ' + (G.story.stepI + 1) + ' de ' + G.story.ch.steps.length + ' superada' : G.rush ? 'Jefe ' + G.waves.rushI + ' de ' + RUSH.length + ' derrotado · tiempo ' + fmtT(G.rushT) : 'Oleada ' + G.wave + ' superada') + ' · ' + Object.keys(G.upgrades).length + ' mejoras activas'], foot: 'Teclas 1 · 2 · 3 · 4 o clic / gatillo', items,
+    G.ui.showMenu({ title: 'ELIGE UNA MEJORA', lines: [(G.story && G.story.active ? 'Misión ' + (G.story.stepI + 1) + ' de ' + G.story.ch.steps.length + ' superada' : G.rush ? 'Jefe ' + G.waves.rushI + ' de ' + RUSH.length + ' derrotado · tiempo ' + fmtT(G.rushT) : 'Oleada ' + G.wave + ' superada') + ' · ' + Object.keys(G.upgrades).length + ' mejoras activas'], foot: () => (renderer.xr.isPresenting ? 'Apunta a una carta con el láser y aprieta el gatillo' : document.body.classList.contains('touchmode') ? 'Toca una carta para elegirla' : 'Teclas 1 · 2 · 3 · 4 o clic'), items,
       cards: cards.map((u) => cardOf(G, u, () => choose(u))) });
   };
   // después de las cartas: el TALLER (si alcanza la chatarra) y luego la siguiente oleada
