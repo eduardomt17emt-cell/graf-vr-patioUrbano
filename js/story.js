@@ -320,15 +320,16 @@ export class Story {
   openMenu() { const G = this.G; if (G.renderer.xr.isPresenting) G.ui.showMenu(this.menu()); else if (G.openCoverMenu) G.openCoverMenu(this.menu()); else G.ui.showMenu(this.menu()); }
   menu() {
     const G = this.G, D = Object.keys(DIFFS);
-    const items = CHAPTERS.map((C, i) => {
-      const ok = this.unlocked(i), s = this.starsOf(C.id);
-      return { label: () => ok ? 'CAP. ' + C.n + ' · ' + C.title + '   ' + s.map((v) => (v ? '★' : '☆')).join('') : '🔒  CAP. ' + C.n + ' · BLOQUEADO', dim: !ok, onClick: () => { if (ok) G.ui.push(this.brief(i)); else { G.audio.play('lock'); G.ui.toast('CAPÍTULO BLOQUEADO', 1.6, 'Termina el capítulo ' + (C.n - 1) + ' primero'); } } };
+    // 5.2: los capítulos son tarjetas (número, título, lugar y hora, estrellas o candado) en lugar de una lista de botones
+    const items = [], cards = CHAPTERS.map((C, i) => {
+      const ok = this.unlocked(i), s = this.starsOf(C.id), go = () => { if (ok) G.ui.push(this.brief(i)); else { G.audio.play('lock'); G.ui.toast('CAPÍTULO BLOQUEADO', 1.6, 'Termina el capítulo ' + (C.n - 1) + ' para abrirlo'); } };
+      return { tag: 'CAPÍTULO ' + C.n + (ok ? '' : ' · BLOQUEADO'), title: C.title, desc: ok ? C.place : 'Termina el capítulo ' + (C.n - 1) + ' para abrirlo', foot: ok ? s.map((v) => (v ? '★' : '☆')).join(' ') + '   ' + C.time : '🔒', col: ok ? C.accent : '#55607a', off: !ok, onClick: go };
     });
     items.push({ label: () => 'Dificultad  ' + this.diffK.name, dec: () => { this.save.diff = D[(D.indexOf(this.save.diff) + D.length - 1) % D.length]; this.store(); }, inc: () => { this.save.diff = D[(D.indexOf(this.save.diff) + 1) % D.length]; this.store(); } },
       { label: 'ARCHIVO  ' + this.save.chips.length + '/' + CHIP_TOTAL, onClick: () => G.ui.push(this.archiveMenu()) }, { label: 'PERSONAJES', onClick: () => G.ui.push(this.castMenu()) }, { label: 'VOLVER', onClick: () => { if (!G.ui.pop()) { G.ui.hideMenu(); document.body.classList.remove('covermenu'); if (G.renderer.xr.isPresenting && G.state === 'menu' && G.titleMenu) G.ui.showMenu(G.titleMenu()); } } });
     return { title: 'MODO HISTORIA', grid: true, back: () => { if (G.renderer.xr.isPresenting && G.titleMenu) G.ui.showMenu(G.titleMenu()); else { G.ui.hideMenu(); document.body.classList.remove('covermenu'); } },
       lines: [{ t: 'LA NOCHE DE LAS MÁQUINAS', cls: 'big' }, { t: 'Una noche, seis arenas. Los robots que cuidaban la ciudad ya no obedecen, y una voz que se hace llamar OMEGA quiere tomar el control antes del amanecer.', cls: 'small' },
-        { t: () => 'Estrellas ' + this.starCount() + '/' + CHAPTERS.length * 3 + ' · Chips de memoria ' + this.save.chips.length + '/' + CHIP_TOTAL + (this.save.done ? ' · HISTORIA COMPLETADA' : ''), cls: 'small' }, { t: () => this.diffK.desc, cls: 'small' }], items };
+        { t: () => 'Estrellas ' + this.starCount() + '/' + CHAPTERS.length * 3 + ' · Chips de memoria ' + this.save.chips.length + '/' + CHIP_TOTAL + (this.save.done ? ' · HISTORIA COMPLETADA' : ''), cls: 'small' }, { t: () => this.diffK.desc, cls: 'small' }], items, cards, cardH: 250, cardCols: 3 };
   }
   brief(i) {
     const G = this.G, C = CHAPTERS[i], s = this.starsOf(C.id), got = C.chips.filter((_, k) => this.hasChip(C.id + '-' + k)).length, boss = C.steps.filter((x) => x.boss).map((x) => BOSS_NAMES[x.boss] || x.boss).join(' y ');

@@ -544,3 +544,7 @@ body.isphone .story .srole, body.touchmode .story .srole { display: none; }
 .story.dip::after { content: ''; position: absolute; inset: 0; background: #000; pointer-events: none; animation: stDip .55s ease-out forwards; }
 @keyframes stDip { 0% { opacity: .92; } 100% { opacity: 0; } }
 .story .stitle.long { font-size: clamp(28px, 5.4vw, 74px); letter-spacing: .05em; }
+#mCards.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+#mCards.grid3 .ucard { max-width: none; min-height: 0; }
+#mCards.grid3 .ucard.off { opacity: .55; filter: saturate(.4); }
+.ucard b { overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }

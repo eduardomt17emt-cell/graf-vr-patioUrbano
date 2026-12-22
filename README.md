@@ -222,6 +222,8 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
   - Caja de diálogo nueva: retrato grande, nombre y rol del personaje, avance de la escena y desenfoque del fondo; el narrador sale como subtítulo de cine y OMEGA como señal hostil.
   - Cámara de cine: tomas que se alternan (general alta, grúa y travelling bajo) con lente más cerrado y corte a negro; cada toma busca un ángulo sin postes, árboles ni edificios en medio. Durante las escenas ya no se ven las pistolas.
   - En el visor, el panel de diálogo y el cartel de capítulo tienen el mismo diseño.
+  - El menú del modo historia muestra los 6 capítulos como tarjetas (3 × 2) con número, título, lugar, estrellas y hora, o candado; igual en PC, teléfono y visor.
+- En el visor, los títulos de las cartas con una palabra larga (p. ej. «Nanorreparación») achican la letra en lugar de salirse, y las descripciones que no caben terminan en «…».
 
 ## Novedades (versión 5.1)
 

@@ -119,7 +119,10 @@ export class VRUI {
     if (def.stats) { L.stats = { y, items: def.stats }; y += Math.ceil(def.stats.length / 3) * 88 + 8; }
     if (def.badges) { const B = str(def.badges); L.badges = { y, items: B }; y += Math.ceil(B.length / 2) * 118 + 6; }
     if (def.rows) { const R = str(def.rows); L.rows = { y, R }; y += 42 * (Math.max(1, R.data.length) + 1) + 12; }
-    if (def.cards && def.cards.length) { const n = def.cards.length, gap = n > 3 ? 14 : 22, cw = Math.min(300, Math.floor((W - 56 - (n - 1) * gap) / n)), x0 = (W - (n * cw + (n - 1) * gap)) / 2, ch = def.cardH || 380; def.cards.forEach((cd, i) => { const b = { x: x0 + i * (cw + gap), y, w: cw, h: ch, card: cd, i, onClick: cd.onClick, small: n > 3 }; boxes.push(b); }); y += ch + 20; }
+    if (def.cards && def.cards.length) {                                                // (cardCols: varias filas de tarjetas, p. ej. los 6 capítulos en 3 × 2)
+      const N = def.cards.length, cols = def.cardCols || N, rows = Math.ceil(N / cols), n = Math.min(N, cols), gap = n > 3 ? 14 : 22, cw = Math.min(300, Math.floor((W - 56 - (n - 1) * gap) / n)), x0 = (W - (n * cw + (n - 1) * gap)) / 2, ch = Math.round((def.cardH || 380) * k);
+      def.cards.forEach((cd, i) => { const r = Math.floor(i / cols), cI = i % cols; boxes.push({ x: x0 + cI * (cw + gap), y: y + r * (ch + 12), w: cw, h: ch, card: cd, i, onClick: cd.onClick, small: n > 3 || !!def.cardCols }); }); y += rows * (ch + 12) + 8;
+    }
     const items = (def.items || []).filter((it) => !it.input && it.vr !== false), grid = !!def.grid;
     const rows = grid ? Math.ceil(items.length / 2) : items.length, gap = Math.round((grid ? 12 : 14) * kb), fit = rows ? Math.floor((lim - y) / rows) - gap : 99;   // si no caben, los botones se hacen más bajos
     items.forEach((it, k) => {
@@ -159,8 +162,12 @@ export class VRUI {
         c.globalAlpha = cd.off ? 0.55 : 1; c.fillStyle = hov ? 'rgba(60,110,200,.8)' : 'rgba(30,60,120,.6)'; roundRect(c, b.x, b.y, b.w, b.h, 22); c.fill(); c.strokeStyle = hov ? '#ff9a3a' : col; c.lineWidth = hov ? 6 : 3.5; c.stroke();
         c.fillStyle = col; c.globalAlpha *= 0.9; roundRect(c, b.x + 14, b.y + 12, b.w - 28, 7, 3.5); c.fill(); c.globalAlpha = cd.off ? 0.55 : 1;
         c.textAlign = 'left'; c.font = `800 ${sm ? 17 : 20}px ${FONT}`; c.fillStyle = col; c.fillText((cd.rname ? cd.rname + ' · ' : '') + (cd.tag || 'MEJORA'), b.x + 16, b.y + 50, b.w - 60);
-        c.font = `900 ${sm ? 28 : 34}px ${FONT}`; c.fillStyle = '#fff'; const th = wrapText(c, cd.title, b.x + 16, b.y + 96, b.w - 32, sm ? 32 : 40);
-        c.font = `500 ${sm ? 21 : 25}px ${FONT}`; c.fillStyle = '#c4d4f0'; wrapText(c, cd.desc, b.x + 16, b.y + 96 + th + (sm ? 16 : 22), b.w - 32, sm ? 27 : 32);
+        let fs = sm ? 28 : 34; c.font = `900 ${fs}px ${FONT}`; const longW = () => Math.max(...String(cd.title).split(' ').map((w) => c.measureText(w).width)); while (fs > 18 && longW() > b.w - 32) { fs -= 2; c.font = `900 ${fs}px ${FONT}`; }   // una palabra larga achica la letra en vez de salirse
+        c.fillStyle = '#fff'; const th = wrapText(c, cd.title, b.x + 16, b.y + 96, b.w - 32, Math.round(fs * 1.17));
+        c.font = `500 ${sm ? 21 : 25}px ${FONT}`; c.fillStyle = '#c4d4f0';
+        { const lh = sm ? 27 : 32, y0 = b.y + 96 + th + (sm ? 16 : 22), room = Math.max(1, Math.floor((b.y + b.h - (sm ? 40 : 46) - y0) / lh) + 1), W2 = b.w - 32, L = [];   // la descripción usa solo los renglones que caben sobre el pie
+          let ln = ''; for (const w of String(cd.desc || '').split(' ')) { const tt = ln ? ln + ' ' + w : w; if (c.measureText(tt).width > W2 && ln) { L.push(ln); ln = w; } else ln = tt; } if (ln) L.push(ln);
+          if (L.length > room) { L.length = room; L[room - 1] = L[room - 1].replace(/\s*\S*$/, '') + '…'; } c.textAlign = 'left'; L.forEach((t, i) => c.fillText(t, b.x + 16, y0 + i * lh)); }
         c.textAlign = 'left'; c.font = `800 ${sm ? 17 : 20}px ${FONT}`; c.fillStyle = '#ffd27a'; const lvl = cd.foot || (cd.lv > 1 ? 'NIVEL ' + cd.lv + ' / ' + cd.max : cd.max > 1 && cd.max < 90 ? 'hasta nivel ' + cd.max : ''); if (lvl) c.fillText(lvl, b.x + 16, b.y + b.h - 18, b.w - 30);
         c.textAlign = 'right'; c.font = `900 28px ${FONT}`; c.fillStyle = 'rgba(255,255,255,.35)'; c.fillText(String(b.i + 1), b.x + b.w - 16, b.y + 52); c.globalAlpha = 1;
       } else if (b.step) {
