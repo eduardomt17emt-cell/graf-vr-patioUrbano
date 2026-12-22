@@ -225,6 +225,7 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 - **Teléfonos chicos** (360–440 px de alto en horizontal): arriba a la derecha solo queda la chatarra (las armas ya están en la barra), los avisos suben para no taparse con los botones y las etiquetas DEMO y de evento van junto a la pausa.
 - **Avisos en VR en varios renglones**: antes se cortaban con «…» a los 70 caracteres; ahora se acomodan hasta en 4 renglones y duran según su largo.
 - Al salir del modo foto con ESC la partida se queda en pausa (antes se reanudaba sola).
+- Modo historia en PC: el cartel de capítulo y los diálogos ya no salen dos veces (el cartel 3D del visor solo se ve en VR).
 
 ## Novedades (versión 5.0)
 

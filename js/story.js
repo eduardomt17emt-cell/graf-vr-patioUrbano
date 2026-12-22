@@ -115,9 +115,10 @@ export class Story {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5 * 300 / 1024), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false }));
     m.renderOrder = 1001; m.visible = false; m.frustumCulled = false; m.position.set(0, -0.32, -1.3); m.rotation.x = -0.18;
     this.G.camera.add(m); this.vr = { cv, c: cv.getContext('2d'), tx, m, dirty: false, pc: document.createElement('canvas') }; this.vr.pc.width = this.vr.pc.height = 220;
+    const R = this.G.renderer.xr; R.addEventListener('sessionstart', () => this.drawVR()); R.addEventListener('sessionend', () => { m.visible = false; });
   }
   drawVR() {
-    const V = this.vr, d = this.dlg || this.vrRadio; if (!d) { V.m.visible = false; return; }
+    const V = this.vr, d = this.dlg || this.vrRadio; if (!d || !this.G.renderer.xr.isPresenting) { V.m.visible = false; return; }   // este cartel es solo para el visor (en PC ya está el de la página)
     const c = V.c, P = CAST[d.who] || CAST.N; c.clearRect(0, 0, 1024, 300);
     if (d.card) {                                                                         // tarjeta de título en el visor
       c.fillStyle = 'rgba(3,6,14,.86)'; rr(c, 6, 6, 1012, 288, 28); c.fill(); c.strokeStyle = this.ch.accent; c.lineWidth = 4; c.stroke();
