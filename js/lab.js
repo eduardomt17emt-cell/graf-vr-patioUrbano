@@ -80,7 +80,7 @@ export class Lab {
     if (G.renderer.shadowMap.enabled !== s.shadow) { G.renderer.shadowMap.enabled = s.shadow; this.dirtyMaterials(); }
     for (const [l, v] of s.lights) l.visible = v;
     this.restoreProjection(); if (this._key) { removeEventListener('keydown', this._key); this._key = null; }
-    this.setSplit(false);
+    this.setSplit(false); this.dropMini();
     this.tourOn = false; document.body.classList.remove('labtour'); if (this._tourStop) { G.renderer.domElement.removeEventListener('mousedown', this._tourStop); this._tourStop = null; } if (this._tourKey) { removeEventListener('keydown', this._tourKey); this._tourKey = null; }
     for (const m of Object.values(this.ov)) m.dispose(); for (const m of this.cache.values()) m.dispose(); this.cache.clear();
     if (this.panel) { this.panel.remove(); this.panel = null; } document.body.classList.remove('labmode');
@@ -91,6 +91,7 @@ export class Lab {
   vrMenu() {
     const items = MODES.map((m) => ({ label: () => (this.mode === m.id ? '▶ ' : '') + m.name, onClick: () => { this.setMode(m.id); this.G.ui.refresh(); } }));
     for (const l of LAYERS) if (l.id !== 'ortho') items.push({ label: () => l.name + '  ' + (this.L[l.id] ? 'SÍ' : 'NO'), onClick: () => { this.toggle(l.id); this.G.ui.refresh(); } });
+    items.push({ label: () => 'VISTA DESDE ARRIBA  ' + (this.mini && this.mini.on ? 'SÍ' : 'NO'), onClick: () => { this.setMini(!(this.mini && this.mini.on)); this.G.ui.refresh(); } });
     if (this.G.world.lights && this.G.world.lights.moon) {
       const step = (da, de) => { const o = this.sunGet(); this.sunSet(o.az + da, o.el + de); };
       items.push({ label: () => 'LUNA: DIRECCIÓN ' + this.sunGet().az + '°', dec: () => step(-15, 0), inc: () => step(15, 0) }, { label: () => 'LUNA: ALTURA ' + this.sunGet().el + '°', dec: () => step(0, -8), inc: () => step(0, 8) });
@@ -187,6 +188,7 @@ export class Lab {
     if (!this.on) return; const G = this.G; if (this.tourOn) this.tourStep(rdt);
     if (this.inVR) {                                                                      // en el visor: si se salió del menú (botón B, continuar o fin de la sesión) se deja la escena como estaba
       if (G.ui.menu !== this.def || !G.renderer.xr.isPresenting || G.state !== 'paused') { this.def = null; this.close(); return; }
+      if (this.mini && this.mini.on) { this.miniPlace(); if ((this._t || 0) % 3 === 0) this.miniRender(); }
       if ((this._t = (this._t || 0) + 1) % 36 === 0) G.ui.refresh(); return;
     }
     if (this.orthoOn) this.orthoMatrix();                                                // el modo foto vuelve a fijar la cámara: se reaplica la proyección
@@ -252,6 +254,46 @@ export class Lab {
   restoreTransforms() {
     for (const [g, o] of this.edited) { g.position.copy(o.p); g.rotation.copy(o.r); g.scale.copy(o.s); g.updateMatrixWorld(true); } this.edited.clear(); this.sel = null;
     if (this.selAx) { this.selAx.parent && this.selAx.parent.remove(this.selAx); this.selAx.geometry.dispose(); this.selAx.material.dispose(); this.selAx = null; }
+  }
+
+  /* ───── visor: maqueta desde arriba (cámara ortográfica dibujada en una textura, junto al panel) ───── */
+  setMini(on) {
+    const G = this.G; on = !!on;
+    if (on && !this.mini) {
+      const R = CFG.ARENA_R * 1.06, rt = new THREE.WebGLRenderTarget(640, 640, { type: THREE.HalfFloatType }), cam = new THREE.OrthographicCamera(-R, R, R, -R, 1, 200);
+      cam.position.set(0, 90, 0); cam.up.set(0, 0, -1); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+      const grp = new THREE.Group(); grp.userData.lab = true;
+      const frame = new THREE.Mesh(new THREE.PlaneGeometry(0.68, 0.78), new THREE.MeshBasicMaterial({ color: 0x0b1630, depthTest: false })); frame.position.y = -0.04; frame.renderOrder = 996;
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), new THREE.MeshBasicMaterial({ map: rt.texture, depthTest: false, toneMapped: false, color: new THREE.Color(5, 5, 5) })); scr.renderOrder = 997;   // la noche vista desde arriba queda muy oscura: se aclara 5 veces para que el mapa se lea (el panel se dibuja encima si se cruzan)
+      const cv = document.createElement('canvas'); cv.width = 512; cv.height = 64; const c = cv.getContext('2d'); c.fillStyle = '#9fe9ff'; c.font = '800 23px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('VISTA DESDE ARRIBA · ORTOGRÁFICA', 256, 40, 500);
+      const lt = new THREE.CanvasTexture(cv); lt.colorSpace = THREE.SRGBColorSpace; const lbl = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.078), new THREE.MeshBasicMaterial({ map: lt, transparent: true, depthTest: false })); lbl.position.y = -0.36; lbl.renderOrder = 998;
+      for (const m of [frame, scr, lbl]) { m.userData.lab = true; grp.add(m); }
+      grp.rotation.order = 'YXZ';                                                               // como maqueta sobre una mesa: frente a ti, a la altura de la cintura e inclinada hacia arriba
+      // marcador de dónde estás tú (solo se ve en la maqueta)
+      const me = new THREE.Mesh(new THREE.CircleGeometry(1.3, 24), new THREE.MeshBasicMaterial({ color: 0x38d4ff, depthTest: false, toneMapped: false })); me.rotation.x = -Math.PI / 2; me.renderOrder = 999; me.visible = false; me.userData.lab = true; G.scene.add(me);
+      this.mini = { rt, cam, grp, me, on: false };
+    }
+    if (!this.mini) return;
+    this.mini.on = on;
+    if (on) { G.scene.add(this.mini.grp); this.miniPlace(); } else if (this.mini.grp.parent) this.mini.grp.parent.remove(this.mini.grp);
+    if (on) { this.miniRender(); this.info('Vista desde arriba: una segunda cámara, ortográfica, dibuja la arena en una textura (render-to-texture) que se pega en esta maqueta (mira hacia abajo). En la proyección ortográfica las cosas no se hacen chicas con la distancia; tus ojos usan perspectiva. El punto azul eres tú.'); }
+  }
+  miniPlace() {
+    const G = this.G, M = this.mini, V = G.ui.vr, yaw = V && V.panelYaw !== undefined ? V.panelYaw : 0, dx = Math.sin(yaw), dz = Math.cos(yaw);
+    M.grp.position.set(G.head.x + dx * 0.55, Math.max(0.3, G.head.y - 0.78), G.head.z + dz * 0.55); M.grp.rotation.set(-1.05, yaw + Math.PI, 0);
+    if (M.yaw !== yaw) { M.yaw = yaw; M.cam.up.set(dx, 0, dz); M.cam.position.set(0, 90, 0); M.cam.lookAt(0, 0, 0); M.cam.updateMatrixWorld(); }   // el mapa gira para que «adelante» quede arriba
+  }
+  miniRender() {
+    const G = this.G, r = G.renderer, M = this.mini, sc = G.scene, P = G.ui.vr && G.ui.vr.panel; if (!M) return; M.grp.visible = false;
+    M.me.position.set(G.head.x, 0.4, G.head.z); M.me.visible = true; const pv = P ? P.visible : false; if (P) P.visible = false;
+    const fog = sc.fog, xr = r.xr.enabled, prev = r.getRenderTarget(), sm = r.shadowMap.autoUpdate; sc.fog = null; r.xr.enabled = false; r.shadowMap.autoUpdate = false;
+    try { r.setRenderTarget(M.rt); r.clear(); r.render(sc, M.cam); }
+    finally { r.setRenderTarget(prev); r.xr.enabled = xr; r.shadowMap.autoUpdate = sm; sc.fog = fog; M.me.visible = false; M.grp.visible = true; if (P) P.visible = pv; }
+  }
+  dropMini() {
+    const M = this.mini; if (!M) return; if (M.grp.parent) M.grp.parent.remove(M.grp); if (M.me.parent) M.me.parent.remove(M.me);
+    M.grp.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map && o.material.map !== M.rt.texture) o.material.map.dispose(); o.material.dispose(); } });
+    M.me.geometry.dispose(); M.me.material.dispose(); M.rt.dispose(); this.mini = null;
   }
 
   /* ───── pantalla dividida: a la izquierda la imagen final, a la derecha la vista elegida (la línea se arrastra) ───── */

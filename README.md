@@ -220,7 +220,7 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
   - **Transformar un objeto** (PC y teléfono): eliges el enemigo al que apuntas, la cámara se acerca y con controles deslizantes lo trasladas, rotas y escalas mientras ves cambiar su matriz del modelo M = T · R · S. Al salir regresa a su lugar.
   - **Capas**: ejes y transformaciones (cuadrícula, ejes del mundo y de cada enemigo, y la matriz del modelo 4×4 del enemigo al que apuntas), formas de colisión (cajas y cilindros del escenario y la caja de cada enemigo), la cámara del mapa de sombras, proyección ortográfica desde arriba, y apagar sombras, niebla, luz del entorno HDR o luces directas.
   - **Recorrido automático** (PC y teléfono, botón ▶ en el panel): la cámara da vueltas sola alrededor de la arena y cada 7 segundos cambia de vista o de capa con su explicación, para dejarlo proyectado en clase. Se detiene con cualquier clic o tecla.
-  - En el visor la proyección ortográfica no aplica (cada ojo usa su propia proyección en perspectiva).
+  - **Vista desde arriba en el visor**: como cada ojo usa su propia perspectiva, en VR la proyección ortográfica se muestra en una maqueta a la altura de la cintura (mira hacia abajo): una segunda cámara ortográfica dibuja la arena en una textura (render-to-texture), con un punto azul donde estás tú y «adelante» siempre arriba.
   - Un panel con lo que la GPU dibuja en ese cuadro: llamadas de dibujo, triángulos, líneas, mallas, luces, programas de shaders, geometrías, texturas y resolución. Al salir, la escena queda exactamente como estaba.
 
 ### Arreglos 5.0.1

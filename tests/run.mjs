@@ -320,10 +320,11 @@ if (fs.existsSync(path.join(HERE, '.build', 'iwer.js'))) {
       const G = window.__game, wait = (ms) => new Promise((r) => setTimeout(r, ms)); G.pause(); await wait(300); G.lab.open(); await wait(300);
       const open = { on: G.lab.on, vr: G.lab.inVR, menu: String(G.ui.menu && G.ui.menu.title) }; G.lab.setMode('wire'); G.lab.toggle('cols'); await wait(800);
       let wire = 0; G.scene.traverse((o) => { if (o.isMesh && o.visible && o.material && o.material.wireframe) wire++; }); const panelOk = !G.ui.vr.panel.material.wireframe;
+      const mi = G.ui.menu.items.find((x) => /VISTA DESDE ARRIBA/.test(typeof x.label === 'function' ? x.label() : x.label)); if (mi) mi.onClick(); await wait(600); const mini = !!(G.lab.mini && G.lab.mini.on && G.lab.mini.grp.parent);
       G.ui.back(); await wait(800); let left = 0; G.scene.traverse((o) => { if (o.isMesh && o.material === G.lab.ov?.wire) left++; });
-      return { open, wire, panelOk, closed: !G.lab.on, left, helpers: G.lab.helpers.length, menu: String(G.ui.menu && G.ui.menu.title), errors: G.errors };
+      return { open, wire, panelOk, mini, miniGone: !G.lab.mini, closed: !G.lab.on, left, helpers: G.lab.helpers.length, menu: String(G.ui.menu && G.ui.menu.title), errors: G.errors };
     });
-    ok('visor: laboratorio gráfico abre, cambia la vista sin tocar el panel y se cierra al regresar', vl.open.on && vl.open.vr && vl.wire > 10 && vl.panelOk && vl.closed && vl.left === 0 && vl.helpers === 0 && vl.errors === 0, JSON.stringify(vl));
+    ok('visor: laboratorio gráfico abre, cambia la vista sin tocar el panel, muestra la maqueta desde arriba y se cierra al regresar', vl.open.on && vl.open.vr && vl.wire > 10 && vl.panelOk && vl.mini && vl.miniGone && vl.closed && vl.left === 0 && vl.helpers === 0 && vl.errors === 0, JSON.stringify(vl));
     ok('visor: consola sin errores', !errs.length, errs.slice(0, 4).join(' || '));
     // 93 · realidad aumentada del teléfono (el Quest simulado también da 'immersive-ar'): entra, dispara con el botón de la pantalla y sale con PAUSA
     await page.evaluate(async () => { const s = window.__game.renderer.xr.getSession(); if (s) await s.end(); });
