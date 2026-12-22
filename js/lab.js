@@ -30,6 +30,7 @@ const LAYERS = [
   { id: 'shadows', name: 'SOMBRAS', on: true, info: 'Apágalas para ver cuánto aportan: sin el mapa de sombras los objetos parecen flotar porque no hay contacto visual con el piso.' },
   { id: 'fog', name: 'NIEBLA', on: true, info: 'La niebla mezcla el color de cada píxel con el del cielo según su distancia: da profundidad y esconde dónde termina el mundo.' },
   { id: 'env', name: 'LUZ DEL ENTORNO (HDR)', on: true, info: 'Una imagen HDR de 360° ilumina y se refleja en los materiales (iluminación basada en imagen). Sin ella solo quedan las luces directas y todo se ve más plano.' },
+  { id: 'acne', name: 'SIN SESGO (ACNÉ)', info: 'Sin sesgo (bias) cada superficie se compara contra su propia profundidad guardada en el mapa de sombras y, por la falta de precisión, se sombrea a sí misma en franjas: el «acné de sombra». El juego usa un pequeño sesgo (bias y normal bias) para evitarlo.' },
   { id: 'lights', name: 'LUCES DIRECTAS', on: true, info: 'La luna (luz direccional) y las luces de apoyo. Al apagarlas solo queda la luz del entorno: desaparecen los brillos y las sombras.' },
 ];
 
@@ -48,7 +49,7 @@ export class Lab {
     const G = this.G; if (this.on || G.mr) return; const vr = G.renderer.xr.isPresenting;
     if (!vr) { if (!G.capture.photo) G.capture.startPhoto(); if (!G.capture.photo) return; }
     const S = G.settings;
-    this.on = true; this.inVR = vr; this.infoTxt = MODES[0].info; this.saved = { post: S.post, bg: G.scene.background, fog: G.scene.fog, env: G.scene.environment, shadow: G.renderer.shadowMap.enabled, lights: [], hidden: [], moonPos: G.world.lights && G.world.lights.moon ? G.world.lights.moon.position.clone() : null };
+    this.on = true; this.inVR = vr; this.infoTxt = MODES[0].info; this.saved = { post: S.post, bg: G.scene.background, fog: G.scene.fog, env: G.scene.environment, shadow: G.renderer.shadowMap.enabled, lights: [], hidden: [], moonPos: G.world.lights && G.world.lights.moon ? G.world.lights.moon.position.clone() : null, sh: G.world.lights && G.world.lights.moon ? { size: G.world.lights.moon.shadow.mapSize.x, bias: G.world.lights.moon.shadow.bias, nb: G.world.lights.moon.shadow.normalBias } : null };
     S.post = false;                                                                     // el posprocesado (sombras de contacto) se apaga mientras: cada vista se dibuja directo
     G.scene.traverse((o) => { if (o.isLight && !o.isAmbientLight && !o.isHemisphereLight) this.saved.lights.push([o, o.visible]); });
     this.L = {}; for (const l of LAYERS) this.L[l.id] = !!l.on;
@@ -81,6 +82,7 @@ export class Lab {
     for (const [l, v] of s.lights) l.visible = v;
     this.restoreProjection(); if (this._key) { removeEventListener('keydown', this._key); this._key = null; }
     this.setSplit(false); this.dropMini();
+    if (this.saved && this.saved.sh && G.world.lights.moon && G.world.lights.moon.shadow.mapSize.x !== this.saved.sh.size) this.shadowRes(this.saved.sh.size, true);
     if (this.rig0) { G.rig.position.copy(this.rig0.p); G.rig.rotation.copy(this.rig0.r); G.rig.updateMatrixWorld(true); this.rig0 = null; }   // en el visor: regresas a donde estabas
     this.tourOn = false; document.body.classList.remove('labtour'); if (this._tourStop) { G.renderer.domElement.removeEventListener('mousedown', this._tourStop); this._tourStop = null; } if (this._tourKey) { removeEventListener('keydown', this._tourKey); this._tourKey = null; }
     for (const m of Object.values(this.ov)) m.dispose(); for (const m of this.cache.values()) m.dispose(); this.cache.clear();
@@ -92,6 +94,7 @@ export class Lab {
   vrMenu() {
     const items = MODES.map((m) => ({ label: () => (this.mode === m.id ? '▶ ' : '') + m.name, onClick: () => { this.setMode(m.id); this.G.ui.refresh(); } }));
     for (const l of LAYERS) if (l.id !== 'ortho') items.push({ label: () => l.name + '  ' + (this.L[l.id] ? 'SÍ' : 'NO'), onClick: () => { this.toggle(l.id); this.G.ui.refresh(); } });
+    if (this.G.world.lights && this.G.world.lights.moon) items.push({ label: () => 'SOMBRA  ' + this.G.world.lights.moon.shadow.mapSize.x + ' px', onClick: () => { this.shadowResNext(); this.G.ui.refresh(); } });
     items.push({ label: () => 'VISTA DESDE ARRIBA  ' + (this.mini && this.mini.on ? 'SÍ' : 'NO'), onClick: () => { this.setMini(!(this.mini && this.mini.on)); this.G.ui.refresh(); } });
     if (this.G.world.lights && this.G.world.lights.moon) {
       const step = (da, de) => { const o = this.sunGet(); this.sunSet(o.az + da, o.el + de); };
@@ -169,6 +172,7 @@ export class Lab {
     const wantSh = s.shadow && L.shadows !== false && (this.on ? L.shadows : true); if (G.renderer.shadowMap.enabled !== !!wantSh) { G.renderer.shadowMap.enabled = !!wantSh; this.dirtyMaterials(); }
     G.scene.fog = this.on && (!L.fog || L.ortho) ? null : s.fog; G.scene.environment = this.on && !L.env ? null : s.env;   // en la vista de arriba no hay niebla: desde 70 m taparía el mapa
     for (const [l, v] of s.lights) l.visible = this.on && !L.lights ? false : v;
+    if (moon && s.sh) { moon.shadow.bias = this.on && L.acne ? 0 : s.sh.bias; moon.shadow.normalBias = this.on && L.acne ? 0 : s.sh.nb; }
     if (this.on && L.ortho) this.setOrtho(); else this.restoreProjection();
   }
 
@@ -261,6 +265,15 @@ export class Lab {
     for (const [g, o] of this.edited) { g.position.copy(o.p); g.rotation.copy(o.r); g.scale.copy(o.s); g.updateMatrixWorld(true); } this.edited.clear(); this.sel = null;
     if (this.selAx) { this.selAx.parent && this.selAx.parent.remove(this.selAx); this.selAx.geometry.dispose(); this.selAx.material.dispose(); this.selAx = null; }
   }
+
+  /* ───── resolución del mapa de sombras (para ver los bordes escalonados) ───── */
+  shadowRes(n, quiet) {
+    const m = this.G.world.lights.moon; if (!m) return; m.shadow.mapSize.set(n, n); if (m.shadow.map) { m.shadow.map.dispose(); m.shadow.map = null; }
+    if (quiet) return; const cm = Math.round(CFG.ARENA_R * 2 / n * 100);
+    this.info('El mapa de sombras es una imagen de profundidad vista desde la luna. Con menos píxeles cada uno cubre más piso y el borde de las sombras se ve escalonado; con más se ven nítidas pero gastan más memoria y tiempo de GPU. Ahora: ' + n + ' × ' + n + ' px, cada píxel cubre unos ' + cm + ' cm de la arena' + (n < 2048 ? ' (también sale algo de acné: el sesgo está calculado para 2048). Baja la luna y acércate a una sombra para verlo mejor.' : '.'));
+    const b = this.panel && this.panel.querySelector('.lshres'); if (b) b.textContent = 'RESOLUCIÓN DE SOMBRA  ' + n + ' px';
+  }
+  shadowResNext() { const m = this.G.world.lights.moon; if (!m) return; const L = [2048, 1024, 512, 256], k = L.indexOf(m.shadow.mapSize.x); this.shadowRes(L[(k + 1) % L.length]); this.G.audio.play('ui', { vol: 0.5 }); }
 
   /* ───── visor: palanca izquierda para recorrer la escena congelada, derecha para girar ───── */
   vrMove(rdt) {
@@ -371,6 +384,7 @@ export class Lab {
     const md = p.querySelector('.lmodes'), ly = p.querySelector('.llayers');
     MODES.forEach((m, i) => { const b = document.createElement('button'); b.dataset.mode = m.id; b.innerHTML = '<kbd>' + (i < 9 ? i + 1 : i === 9 ? '0' : '−') + '</kbd>' + m.name; b.onclick = () => this.setMode(m.id); md.appendChild(b); });
     for (const l of LAYERS) { const b = document.createElement('button'); b.dataset.layer = l.id; b.textContent = l.name; b.onclick = () => this.toggle(l.id); ly.appendChild(b); }
+    if (this.G.world.lights && this.G.world.lights.moon) { const b = document.createElement('button'); b.className = 'lshres'; b.textContent = 'RESOLUCIÓN DE SOMBRA  ' + this.G.world.lights.moon.shadow.mapSize.x + ' px'; b.onclick = () => this.shadowResNext(); ly.appendChild(b); }
     if (this.G.world.lights && this.G.world.lights.moon) this.buildSun(p.querySelector('.lsun'));
     p.querySelector('.lexit').onclick = () => this.close();
     p.querySelector('.lpick').onclick = () => this.pick();
