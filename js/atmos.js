@@ -6,10 +6,10 @@ import { clamp, damp, lerp, R, TAU } from './util.js';
 
 // preajustes de hora del día: tinte del cielo, resplandor del horizonte, luces, niebla, estrellas y ventanas
 const TOD = {
-  dusk:  { name: 'ATARDECER', tint: [1.3, 1.0, 0.86], hor: [0.62, 0.25, 0.06], moon: 0.9, warm: 1.7, env: 1.05, fog: [0.16, 0.115, 0.17], fogK: 0.9, stars: 0.3, fac: 0.75, mc: [0.9, 0.72, 0.68], exp: 0.98 },   // 5.2: niebla del atardecer más oscura (lavaba todo)
+  dusk:  { name: 'ATARDECER', tint: [1.12, 0.9, 0.8], hor: [0.32, 0.13, 0.03], moon: 0.9, warm: 1.45, env: 1.05, fog: [0.16, 0.115, 0.17], fogK: 0.9, stars: 0.3, fac: 0.75, mc: [0.9, 0.72, 0.68], exp: 0.98 },   // 5.2: niebla y cielo del atardecer más oscuros (lavaba todo)
   night: { name: 'NOCHE', tint: [1, 1, 1], hor: [0, 0, 0], moon: 1, warm: 1, env: 1, fog: [0.063, 0.235, 0.424], fogK: 1, stars: 1, fac: 1, mc: [0.66, 0.76, 1], exp: 1 },
   deep:  { name: 'NOCHE CERRADA', tint: [0.52, 0.6, 0.85], hor: [0, 0, 0.02], moon: 0.8, warm: 0.75, env: 0.62, fog: [0.03, 0.1, 0.22], fogK: 1.2, stars: 1.6, fac: 0.7, mc: [0.55, 0.66, 1], exp: 0.84 },
-  dawn:  { name: 'MADRUGADA', tint: [1.08, 0.92, 1.12], hor: [0.5, 0.2, 0.38], moon: 0.85, warm: 1.2, env: 1.0, fog: [0.14, 0.105, 0.2], fogK: 0.92, stars: 0.35, fac: 0.5, mc: [0.82, 0.72, 0.92], exp: 0.96 },
+  dawn:  { name: 'MADRUGADA', tint: [1.0, 0.86, 1.03], hor: [0.32, 0.13, 0.24], moon: 0.85, warm: 1.2, env: 1.0, fog: [0.14, 0.105, 0.2], fogK: 0.92, stars: 0.35, fac: 0.5, mc: [0.82, 0.72, 0.92], exp: 0.96 },
 };
 export const todFor = (n) => { const m = ((Math.max(1, n) - 1) % 20) + 1; return m <= 4 ? 'dusk' : m <= 12 ? 'night' : m <= 17 ? 'deep' : 'dawn'; };
 
@@ -94,7 +94,7 @@ export class Atmos {
     const b = this.b, r = this.r, f = this.f, dark = lerp(1, 0.22, b) * lerp(1, 0.62, r);
     // cielo
     S.uTint.value.setRGB(C.tint[0] * dark, C.tint[1] * dark, C.tint[2] * dark * lerp(1, 1.08, r)); const sg = W.skyGlow || [0, 0, 0], kh = (1 - b) * (1 - r * 0.7);   // (el tianguis tiñe el horizonte con sus luces; en el apagón se apaga)
-    S.uHorizon.value.setRGB((C.hor[0] + sg[0]) * kh, (C.hor[1] + sg[1]) * kh, (C.hor[2] + sg[2]) * kh);
+    S.uHorizon.value.setRGB((C.hor[0] + sg[0] * 0.6) * kh, (C.hor[1] + sg[1] * 0.6) * kh, (C.hor[2] + sg[2] * 0.6) * kh);   // 5.2: resplandor del horizonte más bajo (lavaba la base de los edificios)
     S.uStars.value = clamp(C.stars * lerp(1, 1.5, b) * (1 - r * 0.85) * (1 - f * 0.6), 0, 1.6); S.uFlash.value = fl * 0.9; S.uGray.value = clamp(r * 0.62 + f * 0.35, 0, 0.8);
     // luces
     L.moon.intensity = this.base.moon * C.moon * lerp(1, 0.2, b) * lerp(1, 0.55, r) + fl * 1.5; L.moon.color.setRGB(C.mc[0] + fl * 0.3, C.mc[1] + fl * 0.2, C.mc[2]);   // 5.2: relámpago menos cegador
@@ -111,7 +111,7 @@ export class Atmos {
     if (W.lampPools) W.lampPools.material.opacity = this.base.pools * lamp;
     if (W.moths) W.moths.material.uniforms.uOn.value = lamp * (1 - r * 0.8);                   // las polillas se esconden con la lluvia
     if (W.puddles) W.puddles.material.envMapIntensity = this.base.pud * (1 + r * 0.6) * (q.reflections === false ? 0.2 : 1);
-    G.enemies.glowBoost = 1 + 0.8 * b;
+    G.enemies.glowBoost = 1 + 0.45 * b;                                                       // 5.2: antes 1.8× (los ojos se volvían bolas de luz)
     if (G.enemies.rim) G.enemies.rim.value.setRGB(0.13, 0.2, 0.36).multiplyScalar((1 + 0.9 * b) * (1 + fl * 2));   // contorno de los enemigos: más marcado en el apagón y con el relámpago
     // linterna
     if (G.state !== 'menu') this.mountLight(vr);

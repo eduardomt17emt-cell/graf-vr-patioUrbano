@@ -275,7 +275,7 @@ class Sniper extends Enemy {
       G.fx.ring(_t.set(_w.x, _w.y, _w.z), 0.12 + 0.35 * ((this.age * 2.2) % 1), 0.1, col, 0.1);
       this.arrowT = (this.arrowT || 0) - dt; if (this.arrowT <= 0) { this.arrowT = 0.45; G.ui.damageFrom(P); }                                                  // flecha en pantalla hacia el francotirador
       if (!this.locked && Math.random() < dt * 25) G.fx.sparks(_t.set(_w.x + _v.x * R.range(1, end), _w.y + _v.y * R.range(1, end), _w.z + _v.z * R.range(1, end)), 1, { speed: 0.5, color: col, size: 0.04, life: 0.3 });
-      this.setGlow(_w.x, _w.y, _w.z, 0.7 + 1.5 * k, col, 0.5 + 0.6 * k);
+      this.setGlow(_w.x, _w.y, _w.z, 0.5 + 0.85 * k, col, 0.45 + 0.45 * k);   // 5.2: antes 2.2 m de halo (con el apagón tapaba media pantalla)
       if (!playing || !los && this.aim > 0.45) { this.state = 'idle'; this.cd = 1.2; }
       else if (this.aim <= 0) this.fire();
     }
