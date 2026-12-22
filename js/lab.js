@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { CFG } from './config.js';
 
+const _sz = new THREE.Vector2();
 const MODES = [
   { id: 'final', name: 'IMAGEN FINAL', info: 'Lo que ves al jugar: materiales PBR (color, rugosidad y metal), luz del entorno HDR, niebla, mapa de sombras y tonemapping ACES. Las demás vistas separan esas piezas.' },
   { id: 'wire', name: 'MALLA DE ALAMBRE', info: 'Todo objeto 3D es una malla de triángulos (vértices unidos por aristas). Aquí se ven solo las aristas: más triángulos dan más detalle pero más trabajo para la GPU.' },
@@ -79,6 +80,7 @@ export class Lab {
     if (G.renderer.shadowMap.enabled !== s.shadow) { G.renderer.shadowMap.enabled = s.shadow; this.dirtyMaterials(); }
     for (const [l, v] of s.lights) l.visible = v;
     this.restoreProjection(); if (this._key) { removeEventListener('keydown', this._key); this._key = null; }
+    this.setSplit(false);
     this.tourOn = false; document.body.classList.remove('labtour'); if (this._tourStop) { G.renderer.domElement.removeEventListener('mousedown', this._tourStop); this._tourStop = null; } if (this._tourKey) { removeEventListener('keydown', this._tourKey); this._tourKey = null; }
     for (const m of Object.values(this.ov)) m.dispose(); for (const m of this.cache.values()) m.dispose(); this.cache.clear();
     if (this.panel) { this.panel.remove(); this.panel = null; } document.body.classList.remove('labmode');
@@ -122,6 +124,7 @@ export class Lab {
     }
     this.info((MODES.find((m) => m.id === id) || MODES[0]).info);
     if (this.panel) for (const b of this.panel.querySelectorAll('[data-mode]')) b.classList.toggle('on', b.dataset.mode === id);
+    if (this.split) { const d = document.getElementById('labSplit'); if (d) d.querySelector('.r').textContent = (MODES.find((m) => m.id === id) || MODES[0]).name; }
     if (!quiet) G.audio.play('ui', { vol: 0.5 });
   }
   basicOf(m) {
@@ -251,6 +254,32 @@ export class Lab {
     if (this.selAx) { this.selAx.parent && this.selAx.parent.remove(this.selAx); this.selAx.geometry.dispose(); this.selAx.material.dispose(); this.selAx = null; }
   }
 
+  /* ───── pantalla dividida: a la izquierda la imagen final, a la derecha la vista elegida (la línea se arrastra) ───── */
+  setSplit(on) {
+    this.split = !!on; const G = this.G; let d = document.getElementById('labSplit');
+    if (this.split && !d) {
+      d = document.createElement('div'); d.id = 'labSplit'; d.innerHTML = '<i></i><b class="l">IMAGEN FINAL</b><b class="r"></b>'; document.body.appendChild(d);
+      const move = (x) => { this.splitX = Math.min(0.92, Math.max(0.08, x / innerWidth)); d.style.left = (this.splitX * 100) + '%'; };
+      d.onmousedown = (e) => { e.stopPropagation(); e.preventDefault(); const mm = (ev) => move(ev.clientX), mu = () => { removeEventListener('mousemove', mm); removeEventListener('mouseup', mu); }; addEventListener('mousemove', mm); addEventListener('mouseup', mu); };
+      d.addEventListener('touchstart', (e) => { e.stopPropagation(); }, { passive: true }); d.addEventListener('touchmove', (e) => { e.stopPropagation(); if (e.touches[0]) move(e.touches[0].clientX); }, { passive: true });
+      move((this.splitX || 0.5) * innerWidth);
+    }
+    if (!this.split && d) d.remove();
+    if (d) d.querySelector('.r').textContent = (MODES.find((m) => m.id === this.mode) || MODES[0]).name;
+    const b = this.panel && this.panel.querySelector('.lsplit'); if (b) { b.classList.toggle('on', this.split); }
+    if (this.split) this.info('Pantalla dividida: a la izquierda la imagen final y a la derecha la vista elegida, en el mismo cuadro. Arrastra la línea para comparar. (La GPU dibuja la escena dos veces, una por lado, con recorte o «scissor».)');
+  }
+  renderSplit() {
+    const G = this.G, rd = G.renderer, sc = G.scene, cam = G.camera, s = this.saved, v = rd.getSize(_sz), w = v.x, h = v.y, cut = Math.round(w * (this.splitX || 0.5));
+    rd.setScissorTest(true);
+    rd.setScissor(cut, 0, w - cut, h); rd.render(sc, cam);                                     // derecha: la vista del laboratorio
+    // izquierda: se ponen un momento los materiales originales y se dibuja solo esa mitad
+    const sw = this.swapped || [], back = sw.map(([o]) => [o, o.material, o.instanceColor]), bg = sc.background;
+    for (const [o, m, ic] of sw) { o.material = m; if (ic) o.instanceColor = ic; } for (const [o] of s.hidden) o.visible = true; sc.background = s.bg;
+    try { rd.setScissor(0, 0, cut, h); rd.render(sc, cam); }
+    finally { for (const [o, m, ic] of back) { o.material = m; o.instanceColor = ic; } for (const [o] of s.hidden) o.visible = false; sc.background = bg; rd.setScissorTest(false); }
+  }
+
   /* ───── luz principal (la luna): dirección y altura ───── */
   sunGet() { const m = this.G.world.lights.moon, d = m.position.clone().sub(m.target.position).normalize(); return { az: Math.round((THREE.MathUtils.radToDeg(Math.atan2(-d.x, -d.z)) + 360) % 360), el: Math.round(THREE.MathUtils.radToDeg(Math.asin(d.y))) }; }
   sunSet(az, el) {
@@ -277,7 +306,7 @@ export class Lab {
   /* ───── panel ───── */
   buildPanel() {
     const p = this.panel = document.createElement('div'); p.id = 'labPanel'; document.body.classList.add('labmode');
-    p.innerHTML = '<h3>LABORATORIO GRÁFICO</h3><small>Vistas <kbd>1</kbd>…<kbd>0</kbd> <kbd>−</kbd> · la cámara se mueve como en el modo foto</small><div class="lmodes"></div><button class="ltour">▶ RECORRIDO AUTOMÁTICO (para proyectar)</button><b class="lsub">CAPAS</b><div class="llayers"></div><p class="linfo"></p><b class="lsub">LUZ PRINCIPAL (LUNA)</b><div class="lsl lsun"></div><b class="lsub">TRANSFORMAR UN OBJETO</b><div class="ltr"><button class="lpick">ELEGIR EL ENEMIGO AL QUE APUNTAS</button><div class="lsl" hidden></div></div><pre class="lstats"></pre><button class="lexit">SALIR DEL LABORATORIO</button>';
+    p.innerHTML = '<h3>LABORATORIO GRÁFICO</h3><small>Vistas <kbd>1</kbd>…<kbd>0</kbd> <kbd>−</kbd> · la cámara se mueve como en el modo foto</small><div class="lmodes"></div><button class="ltour">▶ RECORRIDO AUTOMÁTICO (para proyectar)</button><button class="lsplit">◧ PANTALLA DIVIDIDA (comparar con la imagen final)</button><b class="lsub">CAPAS</b><div class="llayers"></div><p class="linfo"></p><b class="lsub">LUZ PRINCIPAL (LUNA)</b><div class="lsl lsun"></div><b class="lsub">TRANSFORMAR UN OBJETO</b><div class="ltr"><button class="lpick">ELEGIR EL ENEMIGO AL QUE APUNTAS</button><div class="lsl" hidden></div></div><pre class="lstats"></pre><button class="lexit">SALIR DEL LABORATORIO</button>';
     const md = p.querySelector('.lmodes'), ly = p.querySelector('.llayers');
     MODES.forEach((m, i) => { const b = document.createElement('button'); b.dataset.mode = m.id; b.innerHTML = '<kbd>' + (i < 9 ? i + 1 : i === 9 ? '0' : '−') + '</kbd>' + m.name; b.onclick = () => this.setMode(m.id); md.appendChild(b); });
     for (const l of LAYERS) { const b = document.createElement('button'); b.dataset.layer = l.id; b.textContent = l.name; b.onclick = () => this.toggle(l.id); ly.appendChild(b); }
@@ -285,6 +314,7 @@ export class Lab {
     p.querySelector('.lexit').onclick = () => this.close();
     p.querySelector('.lpick').onclick = () => this.pick();
     p.querySelector('.ltour').onclick = () => this.tour(!this.tourOn);
+    p.querySelector('.lsplit').onclick = () => this.setSplit(!this.split);
     const stopTour = () => { if (this.tourOn && !this._tourClick) this.tour(false); }; p.addEventListener('click', stopTour, true); this.G.renderer.domElement.addEventListener('mousedown', this._tourStop = stopTour); addEventListener('keydown', this._tourKey = stopTour);
     for (const ev of ['mousedown', 'wheel', 'touchstart']) p.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });     // usar el panel no mueve la cámara
     document.body.appendChild(p); this.paintButtons();

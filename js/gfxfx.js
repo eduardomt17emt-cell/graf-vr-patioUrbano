@@ -259,7 +259,7 @@ void main(){ vec2 d = vUv - 0.5; float r = length(d) * 2.0; if (r > 1.0 || vF <=
   wantPost() { const G = this.G, S = G.settings; return !G.renderer.xr.isPresenting && !G.touch && !G.isPhone && S.quality === 'alta' && S.post !== false && !this.postBroken; }
   render() {
     const G = this.G, rd = G.renderer;
-    if (!this.wantPost()) { rd.render(G.scene, G.camera); return; }
+    if (!this.wantPost()) { if (G.lab && G.lab.on && G.lab.split && !rd.xr.isPresenting) G.lab.renderSplit(); else rd.render(G.scene, G.camera); return; }   // laboratorio: pantalla dividida
     try {
       if (!this.comp) {
         const c = this.comp = new EffectComposer(rd), gr = GRADE[ARENA.id] || GRADE.patio; c.addPass(new RenderPass(G.scene, G.camera));

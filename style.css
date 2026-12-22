@@ -472,3 +472,11 @@ body.touchmode #labPanel .lmodes, body.touchmode #labPanel .llayers { grid-templ
 #labPanel .lsl button { margin-top: 4px; }
 
 body.labtour #photoBar { display: none; }
+
+/* laboratorio: pantalla dividida */
+#labSplit { position: fixed; top: 0; bottom: 0; left: 50%; width: 22px; margin-left: -11px; z-index: 45; cursor: ew-resize; touch-action: none; }
+#labSplit i { position: absolute; left: 10px; top: 0; bottom: 0; width: 2px; background: #fff; box-shadow: 0 0 8px rgba(0, 0, 0, .8); }
+#labSplit i::after { content: '◀ ▶'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; color: #10213d; font: 800 11px/1 system-ui, sans-serif; padding: 6px 7px; border-radius: 12px; white-space: nowrap; }
+#labSplit b { position: absolute; top: 14px; font: 800 11px/1 system-ui, sans-serif; letter-spacing: .08em; color: #fff; background: rgba(8, 16, 34, .78); padding: 6px 9px; border-radius: 8px; white-space: nowrap; }
+#labSplit b.l { right: 18px; } #labSplit b.r { left: 18px; }
+#labPanel .lsplit { width: 100%; margin-top: 6px; text-align: center; }

@@ -84,7 +84,8 @@ export class Input {
     cv.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('mousemove', (e) => { if (this.mouse.locked) { this.mouse.dx += e.movementX || 0; this.mouse.dy += e.movementY || 0; } this.pointer = { x: e.clientX, y: e.clientY }; if (Math.abs(e.movementX || 0) + Math.abs(e.movementY || 0) > 6) this.lastDevice = 'kb'; });
     addEventListener('gamepadconnected', (e) => { if (e.gamepad && e.gamepad.mapping === 'standard' && !this.vr) { this.G.ui && this.G.ui.toast('MANDO CONECTADO', 1.6, /054c|sony|playstation|dualsense|dualshock/i.test(e.gamepad.id) ? 'PlayStation' : 'Xbox / compatible'); } });
-    document.addEventListener('pointerlockchange', () => { const was = this.mouse.locked; this.mouse.locked = document.pointerLockElement === cv; if (was && !this.mouse.locked) G.onLockLost && G.onLockLost(); });
+    document.addEventListener('pointerlockchange', () => { const was = this.mouse.locked; this.mouse.locked = document.pointerLockElement === cv; if (was && !this.mouse.locked) G.onLockLost && G.onLockLost();
+      if (this.mouse.locked && G.wantsLock && !G.wantsLock()) document.exitPointerLock(); });   // el permiso llegó tarde (ya en pausa, modo foto o laboratorio): se suelta el ratón
     addEventListener('blur', () => { this.keys.clear(); this.edgeAcc = {}; this.mouse.left = this.mouse.right = this.mouse.clickQ = this.mouse.rclickQ = false; });
     this.pointer = { x: innerWidth / 2, y: innerHeight / 2 };
     this.touch = new Touch(G);                                                    // modo teléfono (controles en pantalla)
