@@ -209,6 +209,26 @@ export function lamps(B, list, { style = 'street', color = [1.0, 0.62, 0.3], poo
     }
   });
   group.add(pools); world.lampPools = pools;
+  moths(B, list.map(([x, z]) => { const dl = Math.hypot(x, z) || 1, dx = -x / dl, dz = -z / dl, k = style === 'street' ? 1.6 : style === 'flood' ? 0.4 : 0; return [x + dx * k, h - 0.25, z + dz * k]; }));
+}
+
+/* 5.2 · polillas: unos puntitos de luz que revolotean alrededor de cada farola (se apagan con el apagón) */
+function moths(B, heads) {
+  const { group, world } = B, PER = 6, N = heads.length * PER; if (!N) return;
+  const g = new THREE.InstancedBufferGeometry(), C = new Float32Array(N * 3), S = new Float32Array(N * 4);
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+  heads.forEach((p, i) => { for (let k = 0; k < PER; k++) { const j = i * PER + k; C.set(p, j * 3); for (let q = 0; q < 4; q++) S[j * 4 + q] = Math.random(); } });
+  g.setAttribute('iC', new THREE.InstancedBufferAttribute(C, 3)); g.setAttribute('iS', new THREE.InstancedBufferAttribute(S, 4)); g.instanceCount = N;
+  const prev = world.moths; const U = prev ? prev.material.uniforms : { uT: { value: 0 }, uOn: { value: 1 } };
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, uniforms: U,
+    vertexShader: `attribute vec3 iC; attribute vec4 iS; uniform float uT, uOn; varying vec2 vUv; varying float vA;
+      void main(){ float t = uT * (1.1 + iS.x * 1.4) + iS.y * 40.0;
+        vec3 p = iC + vec3(sin(t) * 0.42 * (0.5 + iS.z) + sin(t * 2.3 + iS.w * 9.0) * 0.12, sin(t * 1.7 + iS.x * 7.0) * 0.22 - 0.08, cos(t * 0.9) * 0.42 * (0.5 + iS.w) + cos(t * 3.1) * 0.1);
+        vec4 mv = viewMatrix * vec4(p, 1.0); mv.xy += position.xy * 0.035; vUv = position.xy + 0.5;
+        vA = uOn * (1.0 - smoothstep(24.0, 38.0, -mv.z)) * (0.55 + 0.45 * sin(t * 9.0)); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: 'varying vec2 vUv; varying float vA; void main(){ float r = length(vUv - 0.5) * 2.0; float a = (1.0 - smoothstep(0.0, 1.0, r)) * vA; gl_FragColor = vec4(vec3(1.0, 0.88, 0.66) * a, 1.0); }' });
+  const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 8; m.name = 'polillas'; group.add(m);
+  if (!prev) { world.moths = m; world.anim.push((t) => { U.uT.value = t; }); } else world.mothsMore = (world.mothsMore || []).concat(m);
 }
 
 /* ───────────── Carteles luminosos sobre el muro (de cara al centro): [ángulo, texto 1, texto 2, tono] ───────────── */

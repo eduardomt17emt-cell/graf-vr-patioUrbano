@@ -109,6 +109,7 @@ export class Atmos {
     const flk = b > 0.04 && b < 0.9 && !q.calm ? (Math.random() < 0.35 ? 0.15 : 1) : 1, lamp = (1 - b) * flk;
     if (W.lampGlow) for (const [i, a] of W.lampGlow) W.glow.setAlpha(i, a * lamp);
     if (W.lampPools) W.lampPools.material.opacity = this.base.pools * lamp;
+    if (W.moths) W.moths.material.uniforms.uOn.value = lamp * (1 - r * 0.8);                   // las polillas se esconden con la lluvia
     if (W.puddles) W.puddles.material.envMapIntensity = this.base.pud * (1 + r * 0.6) * (q.reflections === false ? 0.2 : 1);
     G.enemies.glowBoost = 1 + 0.8 * b;
     if (G.enemies.rim) G.enemies.rim.value.setRGB(0.13, 0.2, 0.36).multiplyScalar((1 + 0.9 * b) * (1 + fl * 2));   // contorno de los enemigos: más marcado en el apagón y con el relámpago

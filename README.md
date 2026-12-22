@@ -232,6 +232,8 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 - Los relámpagos de la tormenta ya no ciegan: el destello es más corto y suave.
 - Los charcos ya no reflejan la farola baja como una bola de luz fija frente al jugador: se baja solo el brillo directo de las luces y el reflejo de la ciudad queda igual.
 - Papel picado con recortes de verdad (flor calada, rombos, flecos y orilla en ondas, `js/papel.js`), con su color propio y un vaivén suave con el viento; en el tianguis las banderitas del lado oeste salían blancas (índice de color negativo) y ya tienen color.
+- Enemigos con luz de contorno fría (fresnel) en un material propio: la silueta se distingue del fondo oscuro sin subir el brillo de toda la pieza; en el apagón y con cada relámpago el contorno se marca más.
+- Polillas: puntitos de luz que revolotean alrededor de cada farola en todas las arenas; se apagan con el apagón y se esconden con la lluvia.
 - Temporada navideña (diciembre, o AJUSTES → tema de temporada): nevada suave de copos que sigue al jugador; se quita sola si llueve, en realidad mixta o con el clima apagado.
 - En el visor, los títulos de las cartas con una palabra larga (p. ej. «Nanorreparación») achican la letra en lugar de salirse, y las descripciones que no caben terminan en «…».
 
