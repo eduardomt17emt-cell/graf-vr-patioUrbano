@@ -16,7 +16,7 @@ Docente: M.T.I. Luis Alejandro Santana Valadez.
 
 La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges una de **6 arenas** (Patio, Azotea, Estacionamiento, Tianguis nocturno, Patio ferroviario o Subestación eléctrica) y con **un arma en cada mano** debes sobrevivir a **20 oleadas**: usa el entorno (agarra y lanza pelotas, cajas y barriles explosivos, revienta autos y vidrios), esquiva, ralentiza el tiempo, suelta el **PULSO** y derrota a **4 mini jefes** y **8 jefes distintos**. Las armas nuevas se desbloquean por oleada y se mejoran en el **taller**. Al ganar puedes seguir en **modo infinito**; también hay un modo **JEFES SEGUIDOS** contra el reloj.
 
-> **Versión 5.1.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 5.1](#novedades-versión-51), [Novedades 5.0](#novedades-versión-50), [Novedades 4.8](#novedades-versión-48), [Novedades 4.7](#novedades-versión-47), [Novedades 4.6](#novedades-versión-46), [Novedades 4.5](#novedades-versión-45), [Novedades 4.4](#novedades-versión-44), [Novedades 4.3](#novedades-versión-43), [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
+> **Versión 5.2.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 5.2](#novedades-versión-51), [Novedades 5.0](#novedades-versión-50), [Novedades 4.8](#novedades-versión-48), [Novedades 4.7](#novedades-versión-47), [Novedades 4.6](#novedades-versión-46), [Novedades 4.5](#novedades-versión-45), [Novedades 4.4](#novedades-versión-44), [Novedades 4.3](#novedades-versión-43), [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
 
 - **12 tipos de enemigos** que van apareciendo conforme avanzan las oleadas:
 
@@ -211,6 +211,17 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 | Portada web | Título, instrucciones e integrantes en `index.html` |
 | Estructura `assets` y peso | Ver árbol anterior (≈ 10.2 MB) |
 | Temas de Graficación a la vista | **Laboratorio gráfico**: malla de alambre, normales, Z-buffer, PBR, sombreado plano, Lambert y Phong, coordenadas UV, sobredibujo, matrices M · V · P, proyección ortográfica (en VR, maqueta con render-to-texture), mapa de sombras y luz direccional movible |
+
+## Novedades (versión 5.2)
+
+- **Iluminación corregida** (se veía lavada y los enemigos perdían detalle): el brillo de cine solo actúa sobre lo que de verdad brilla (umbral 1.0) y al 60 %; los halos de farolas y letreros bajaron a la mitad y se apagan en el APAGÓN; la emisión de ojos y neones de los enemigos bajó de 2.0 a 1.3; el aura de las élites es más chica y tenue; la niebla del atardecer y la madrugada es más oscura (antes lavaba el Tianguis y la Subestación); la linterna del apagón ya no deja blancos a los enemigos de cerca; el haz de entrada por las compuertas y los láseres de aviso se atenúan cerca de los ojos.
+- **Modo historia con presentación de cine**:
+  - Sin voz: ni los personajes ni el locutor hablan durante los capítulos (solo un tono corto al cambiar de personaje y el tecleo del texto).
+  - Retratos nuevos dibujados en el juego (`js/portraits.js`): sombreado de cara, luz de contorno del color de cada personaje, ojos que parpadean, boca que se mueve mientras habla, fondo con luces de la ciudad y marco holográfico con la etiqueta del canal.
+  - Cartel de capítulo con el número gigante de fondo, título que entra letra por letra, línea de color y lugar y hora.
+  - Caja de diálogo nueva: retrato grande, nombre y rol del personaje, avance de la escena y desenfoque del fondo; el narrador sale como subtítulo de cine y OMEGA como señal hostil.
+  - Cámara de cine: tomas que se alternan (general alta, grúa y travelling bajo) con lente más cerrado y corte a negro; cada toma busca un ángulo sin postes, árboles ni edificios en medio. Durante las escenas ya no se ven las pistolas.
+  - En el visor, el panel de diálogo y el cartel de capítulo tienen el mismo diseño.
 
 ## Novedades (versión 5.1)
 

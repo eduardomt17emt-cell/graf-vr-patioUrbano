@@ -20,6 +20,7 @@ export class Voice {
   say(text, o = {}) { return this.speak(text, o); }
   // speak: lo mismo que say, sin subtítulos (el modo historia muestra su propio texto) y con tono y velocidad por personaje
   speak(text, { key = null, cool = 0, urgent = false, hold = 0, pitch = 0.92, rate = 1.06 } = {}) {
+    if (this.G && this.G.story && this.G.story.active) return false;                       // 5.2: el modo historia va sin voz (ni personajes ni locutor)
     const G = this.G; if (!this.available || !G.settings.voice || G.audio.muted) return false;
     const now = G.rtime || 0; if (key) { if (this.last[key] !== undefined && now - this.last[key] < cool) return false; this.last[key] = now; }
     try {

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { ARENA, ARENAS, CFG, chooseArena } from './config.js';
 import { CAST, CHAPTERS, DIFFS, EPILOGUE, CHIP_TOTAL } from './storydata.js';
 import { BOSS_NAMES } from './waves.js';
-import { words } from './voice.js';
+import { drawPortraitPro } from './portraits.js';
 
 const SAVE = 'patioUrbano.historia', PEND = 'patioUrbano.historiaPendiente';
 const TAU = Math.PI * 2;
@@ -15,55 +15,8 @@ const arenaName = (id) => (ARENAS.find((a) => a.id === id) || {}).name || id;
 const fmt = (n) => Math.round(n).toLocaleString('es-MX');
 const _v = new THREE.Vector3();
 
-/* ───── retratos dibujados en un canvas (los mismos para la pantalla y para el visor) ───── */
-export function drawPortrait(c, who, s, t = 0) {
-  const P = CAST[who] || CAST.N, col = P.color;
-  c.save(); c.clearRect(0, 0, s, s);
-  const g = c.createRadialGradient(s / 2, s * 0.42, s * 0.05, s / 2, s / 2, s * 0.7); g.addColorStop(0, col + '55'); g.addColorStop(1, '#050a16');
-  c.fillStyle = g; rr(c, 2, 2, s - 4, s - 4, s * 0.16); c.fill();
-  c.strokeStyle = col; c.lineWidth = s * 0.03; c.stroke();
-  // líneas de escaneo
-  c.globalAlpha = 0.12; c.fillStyle = '#ffffff'; for (let y = (t * 30) % 6; y < s; y += 6) c.fillRect(0, y, s, 1); c.globalAlpha = 1;
-  const cx = s / 2, k = s / 100;
-  const bust = (shirt) => { c.fillStyle = shirt; c.beginPath(); c.ellipse(cx, s * 1.02, 38 * k, 30 * k, 0, Math.PI, 0); c.fill(); c.fillStyle = '#c48c68'; c.fillRect(cx - 7 * k, 62 * k, 14 * k, 12 * k); };
-  const head = (skin) => { c.fillStyle = skin; c.beginPath(); c.ellipse(cx, 48 * k, 17 * k, 20 * k, 0, 0, TAU); c.fill(); };
-  const eyes = (y = 47, blink = Math.sin(t * 1.7) > 0.985) => { c.fillStyle = '#1a1210'; if (blink) { c.fillRect(cx - 9 * k, y * k, 6 * k, 1.4 * k); c.fillRect(cx + 3 * k, y * k, 6 * k, 1.4 * k); } else { c.beginPath(); c.arc(cx - 6 * k, y * k, 2 * k, 0, TAU); c.arc(cx + 6 * k, y * k, 2 * k, 0, TAU); c.fill(); } };
-  if (who === 'R') {
-    bust('#2a3b58'); c.fillStyle = '#2a1a14'; c.beginPath(); c.ellipse(cx, 42 * k, 20 * k, 20 * k, 0, Math.PI, 0); c.fill(); c.beginPath(); c.arc(cx + 14 * k, 32 * k, 8 * k, 0, TAU); c.fill();   // cabello con chongo
-    head('#c98f6b'); eyes(); c.fillStyle = '#7a3b2e'; c.fillRect(cx - 4 * k, 58 * k, 8 * k, 1.6 * k);
-    c.strokeStyle = col; c.lineWidth = 3.5 * k; c.beginPath(); c.arc(cx, 46 * k, 22 * k, Math.PI * 1.05, Math.PI * 1.95); c.stroke();                  // diadema
-    c.fillStyle = col; c.fillRect(cx - 24 * k, 42 * k, 6 * k, 12 * k); c.beginPath(); c.moveTo(cx - 21 * k, 54 * k); c.quadraticCurveTo(cx - 18 * k, 64 * k, cx - 6 * k, 62 * k); c.stroke();   // micrófono
-  } else if (who === 'C') {
-    const by = 50 + Math.sin(t * 3) * 3;
-    c.strokeStyle = '#9fb6d6'; c.lineWidth = 2 * k; for (const sx of [-1, 1]) { c.beginPath(); c.moveTo(cx + sx * 14 * k, (by - 18) * k); c.lineTo(cx + sx * 24 * k, (by - 26) * k); c.stroke(); c.save(); c.translate(cx + sx * 24 * k, (by - 27) * k); c.scale(1, 0.22); c.beginPath(); c.arc(0, 0, (10 + Math.sin(t * 40) * 2) * k, 0, TAU); c.restore(); c.stroke(); }
-    c.fillStyle = '#1c2a3e'; c.beginPath(); c.arc(cx, by * k, 26 * k, 0, TAU); c.fill(); c.strokeStyle = col; c.lineWidth = 3 * k; c.stroke();
-    c.shadowColor = col; c.shadowBlur = 18 * k; c.fillStyle = col; const ex = Math.sin(t * 0.9) * 5; c.beginPath(); c.arc(cx + ex * k, by * k, 10 * k, 0, TAU); c.fill(); c.shadowBlur = 0;
-    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(cx + (ex + 3) * k, (by - 3) * k, 3 * k, 0, TAU); c.fill();
-    c.strokeStyle = col; c.lineWidth = 2 * k; c.beginPath(); c.arc(cx, (by + 14) * k, 6 * k, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();          // sonrisa
-  } else if (who === 'M') {
-    bust('#f2f2ee'); c.fillStyle = '#b6382c'; c.fillRect(cx - 30 * k, 82 * k, 60 * k, 20 * k);                                                   // mandil
-    head('#b57a55'); eyes(48); c.fillStyle = '#d9d4cc'; c.beginPath(); c.ellipse(cx, 57 * k, 11 * k, 4 * k, 0, 0, TAU); c.fill();                  // bigote canoso
-    c.fillStyle = '#c42f2f'; c.beginPath(); c.ellipse(cx, 34 * k, 19 * k, 10 * k, 0, Math.PI, 0); c.fill(); c.fillRect(cx - 4 * k, 32 * k, 26 * k, 4 * k);   // gorra
-    c.fillStyle = '#ffffff'; c.font = `900 ${7 * k}px ${FONT}`; c.textAlign = 'center'; c.fillText('TACOS', cx, 92 * k);
-  } else if (who === 'V') {
-    bust('#e9edf5'); c.fillStyle = '#2b3550'; c.fillRect(cx - 6 * k, 74 * k, 12 * k, 26 * k);
-    c.fillStyle = '#1b1222'; c.beginPath(); c.ellipse(cx, 44 * k, 21 * k, 23 * k, 0, Math.PI * 0.9, Math.PI * 2.1); c.fill(); c.beginPath(); c.ellipse(cx + 20 * k, 56 * k, 5 * k, 16 * k, 0.3, 0, TAU); c.fill();   // cola de caballo
-    head('#d8a585'); eyes();
-    c.strokeStyle = col; c.lineWidth = 2.4 * k; c.strokeRect(cx - 11 * k, 43 * k, 9 * k, 7 * k); c.strokeRect(cx + 2 * k, 43 * k, 9 * k, 7 * k); c.beginPath(); c.moveTo(cx - 2 * k, 46 * k); c.lineTo(cx + 2 * k, 46 * k); c.stroke();   // lentes
-    c.fillStyle = '#8a4a52'; c.fillRect(cx - 4 * k, 58 * k, 8 * k, 1.6 * k);
-  } else if (who === 'O') {
-    c.fillStyle = '#0a0306'; c.beginPath(); c.arc(cx, 50 * k, 32 * k, 0, TAU); c.fill();
-    for (let i = 0; i < 3; i++) { c.strokeStyle = 'rgba(255,59,79,' + (0.35 + 0.2 * i) + ')'; c.lineWidth = 2 * k; c.beginPath(); c.ellipse(cx, 50 * k, (36 - i * 8) * k, (12 + i * 6) * k, t * (0.6 + i * 0.4) * (i % 2 ? -1 : 1), 0, TAU); c.stroke(); }
-    c.shadowColor = col; c.shadowBlur = 26 * k; c.fillStyle = col; c.beginPath(); c.moveTo(cx, 36 * k); c.lineTo(cx + 15 * k, 60 * k); c.lineTo(cx - 15 * k, 60 * k); c.closePath(); c.fill(); c.shadowBlur = 0;
-    c.fillStyle = '#fff'; c.beginPath(); c.arc(cx, 52 * k, 3.5 * k, 0, TAU); c.fill();
-    for (let i = 0; i < 4; i++) { if (Math.random() < 0.5) continue; const y = Math.random() * s; c.fillStyle = 'rgba(255,40,70,.35)'; c.fillRect(Math.random() * s * 0.3, y, s * (0.4 + Math.random() * 0.5), 2 + Math.random() * 5); }   // interferencia
-  } else {
-    c.strokeStyle = col; c.lineWidth = 3 * k; c.globalAlpha = 0.85;
-    for (let i = 1; i <= 3; i++) { c.beginPath(); c.arc(cx, 54 * k, i * 11 * k, -Math.PI * 0.8, -Math.PI * 0.2); c.stroke(); }
-    c.fillStyle = col; c.beginPath(); c.arc(cx, 54 * k, 5 * k, 0, TAU); c.fill(); c.globalAlpha = 1;
-  }
-  c.restore();
-}
+/* ───── retratos: ver portraits.js (5.2: dibujados con sombreado, luz de contorno y boca que se mueve al hablar) ───── */
+export function drawPortrait(c, who, s, t = 0, talk = 0) { drawPortraitPro(c, who, s, t, talk, (CAST[who] || CAST.N).color); }
 function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 function wrap(c, text, maxW) { const out = []; let line = ''; for (const w of text.split(' ')) { const t = line ? line + ' ' + w : w; if (c.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; } if (line) out.push(line); return out; }
 
@@ -97,15 +50,15 @@ export class Story {
   /* ───── pantalla: barras de cine, tarjeta de título y caja de diálogo ───── */
   buildDom() {
     const el = document.createElement('div'); el.id = 'story'; el.className = 'story';
-    el.innerHTML = '<div class="sbar top"></div><div class="sbar bot"></div>'
-      + '<div class="scard"><div class="snum"></div><div class="stitle" data-t=""></div><div class="sline"></div><div class="splace"></div></div>'
-      + '<div class="sdlg"><canvas class="spor" width="200" height="200"></canvas><div class="sbody"><div class="sname"></div><div class="stext"></div><div class="shelp">Clic, Enter o toca para seguir · Tab para saltar</div></div><i class="snext">▼</i></div>'
-      + '<div class="sradio"><canvas class="spor" width="120" height="120"></canvas><div><b></b><span></span></div></div>'
+    el.innerHTML = '<div class="svig"></div><div class="sbar top"><i></i></div><div class="sbar bot"><i></i></div>'
+      + '<div class="scard"><div class="sbig"></div><div class="snum"></div><div class="stitle" data-t=""></div><div class="sline"></div><div class="splace"></div></div>'
+      + '<div class="sdlg"><div class="sporw"><canvas class="spor" width="300" height="300"></canvas></div><div class="sbody"><div class="shead"><span class="sname"></span><span class="srole"></span></div><div class="stext"></div><div class="sfoot"><span class="sdots"></span><span class="shelp">Clic, Enter o toca para seguir · Tab para saltar</span></div></div><i class="snext">▼</i></div>'
+      + '<div class="sradio"><canvas class="spor" width="160" height="160"></canvas><div><b></b><span></span></div></div>'
       + '<button class="sskip" type="button">SALTAR ▸▸</button>'
       + '<div class="sobj"></div>';
     document.body.appendChild(el); this.el = el;
     const q = (s) => el.querySelector(s);
-    this.E = { card: q('.scard'), num: q('.snum'), title: q('.stitle'), place: q('.splace'), dlg: q('.sdlg'), por: q('.sdlg .spor'), name: q('.sname'), text: q('.stext'), next: q('.snext'), radio: q('.sradio'), rpor: q('.sradio .spor'), rname: q('.sradio b'), rtext: q('.sradio span'), skip: q('.sskip'), obj: q('.sobj') };
+    this.E = { card: q('.scard'), num: q('.snum'), title: q('.stitle'), place: q('.splace'), dlg: q('.sdlg'), por: q('.sdlg .spor'), name: q('.sname'), text: q('.stext'), next: q('.snext'), role: q('.srole'), dots: q('.sdots'), big: q('.sbig'), radio: q('.sradio'), rpor: q('.sradio .spor'), rname: q('.sradio b'), rtext: q('.sradio span'), skip: q('.sskip'), obj: q('.sobj') };
     this.E.dlg.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.advance(); });
     this.E.skip.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.skipAll(); });
   }
@@ -114,25 +67,29 @@ export class Story {
     const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 300; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5 * 300 / 1024), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false }));
     m.renderOrder = 1001; m.visible = false; m.frustumCulled = false; m.position.set(0, -0.32, -1.3); m.rotation.x = -0.18;
-    this.G.camera.add(m); this.vr = { cv, c: cv.getContext('2d'), tx, m, dirty: false, pc: document.createElement('canvas') }; this.vr.pc.width = this.vr.pc.height = 220;
+    this.G.camera.add(m); this.vr = { cv, c: cv.getContext('2d'), tx, m, dirty: false, pc: document.createElement('canvas') }; this.vr.pc.width = this.vr.pc.height = 240;
     const R = this.G.renderer.xr; R.addEventListener('sessionstart', () => this.drawVR()); R.addEventListener('sessionend', () => { m.visible = false; });
   }
   drawVR() {
     const V = this.vr, d = this.dlg || this.vrRadio; if (!d || !this.G.renderer.xr.isPresenting) { V.m.visible = false; return; }   // este cartel es solo para el visor (en PC ya está el de la página)
-    const c = V.c, P = CAST[d.who] || CAST.N; c.clearRect(0, 0, 1024, 300);
+    const c = V.c, P = CAST[d.who] || CAST.N, W = 1024, H = 300; c.clearRect(0, 0, W, H);
+    const panel = (col) => { const g = c.createLinearGradient(0, 0, W, 0); g.addColorStop(0, 'rgba(5,10,22,.96)'); g.addColorStop(1, 'rgba(5,10,22,.82)'); c.fillStyle = g; rr(c, 6, 6, W - 12, H - 12, 22); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,.1)'; c.lineWidth = 2; c.stroke(); c.fillStyle = col; rr(c, 6, 6, 8, H - 12, 4); c.fill(); };
     if (d.card) {                                                                         // tarjeta de título en el visor
-      c.fillStyle = 'rgba(3,6,14,.86)'; rr(c, 6, 6, 1012, 288, 28); c.fill(); c.strokeStyle = this.ch.accent; c.lineWidth = 4; c.stroke();
-      c.textAlign = 'center'; c.fillStyle = this.ch.accent; c.font = `800 34px ${FONT}`; c.fillText('CAPÍTULO ' + this.ch.n, 512, 74);
-      c.fillStyle = '#ffffff'; c.font = `900 84px ${FONT}`; c.fillText(this.ch.title, 512, 166, 980); c.fillStyle = '#b9cae6'; c.font = `600 32px ${FONT}`; c.fillText(this.ch.place + ' · ' + this.ch.time, 512, 236, 980);
+      panel(this.ch.accent); c.save(); c.globalAlpha = 0.14; c.strokeStyle = this.ch.accent; c.lineWidth = 3; c.font = `900 300px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.strokeText(String(this.ch.n).padStart(2, '0'), W / 2, H / 2 + 14); c.restore();
+      c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = this.ch.accent; c.font = `800 26px ${FONT}`; c.fillText('C A P Í T U L O   ' + this.ch.n, W / 2, 70);
+      c.shadowColor = this.ch.accent; c.shadowBlur = 24; c.fillStyle = '#ffffff'; c.font = `900 80px ${FONT}`; c.fillText(this.ch.title, W / 2, 160, 960); c.shadowBlur = 0;
+      const lg = c.createLinearGradient(212, 0, 812, 0); lg.addColorStop(0, 'rgba(0,0,0,0)'); lg.addColorStop(0.5, this.ch.accent); lg.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = lg; c.fillRect(212, 186, 600, 3);
+      c.fillStyle = '#c9d8f2'; c.font = `600 28px ${FONT}`; c.fillText(this.ch.place + '  ·  ' + this.ch.time, W / 2, 236, 960);
     } else {
-      c.fillStyle = 'rgba(4,9,22,.88)'; rr(c, 6, 6, 1012, 288, 28); c.fill(); c.strokeStyle = P.color; c.lineWidth = 4; c.stroke();
-      const hasP = d.who !== 'N', x0 = hasP ? 262 : 48;
-      if (hasP) { drawPortrait(V.pc.getContext('2d'), d.who, 220, this.t); c.drawImage(V.pc, 26, 40, 220, 220); }
+      panel(P.color); const hasP = d.who !== 'N', x0 = hasP ? 292 : 60;
+      if (hasP) { drawPortrait(V.pc.getContext('2d'), d.who, 240, this.t, d.done === false ? 1 : 0); c.save(); c.shadowColor = P.color; c.shadowBlur = 22; c.drawImage(V.pc, 30, 30, 240, 240); c.restore(); }
       c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-      if (P.name) { c.fillStyle = P.color; c.font = `900 36px ${FONT}`; c.fillText(P.name, x0, 66, 720); }
-      c.fillStyle = d.who === 'N' ? '#d9e8ff' : '#ffffff'; c.font = `${d.who === 'N' ? 'italic 500' : '600'} 34px ${FONT}`;
-      const L = wrap(c, d.shown, 1024 - x0 - 40).slice(0, 5); L.forEach((ln, i) => c.fillText(ln, x0, (P.name ? 116 : 80) + i * 42));
-      if (d.block) { c.fillStyle = 'rgba(190,215,255,.6)'; c.font = `600 22px ${FONT}`; c.textAlign = 'right'; c.fillText(d.done ? 'GATILLO: SIGUIENTE ▼' : 'GATILLO: COMPLETAR', 996, 278); }
+      if (P.name) { c.fillStyle = P.color; c.font = `900 34px ${FONT}`; c.fillText(P.name, x0, 66, 420); const nw = Math.min(420, c.measureText(P.name).width); if (P.role) { c.fillStyle = 'rgba(200,216,242,.6)'; c.font = `600 20px ${FONT}`; c.fillText(P.role.toUpperCase(), x0 + nw + 18, 64, W - x0 - nw - 60); } }
+      c.fillStyle = d.who === 'N' ? '#e6eefb' : '#ffffff'; c.font = `${d.who === 'N' ? 'italic 500' : '600'} 33px ${d.who === 'N' ? 'Georgia, serif' : FONT}`;
+      const L = wrap(c, d.shown, W - x0 - 50).slice(0, 4); L.forEach((ln, i) => c.fillText(ln, x0, (P.name ? 116 : 92) + i * 44));
+      const s = this.seq; if (s && d.block) { for (let k = 0; k < s.lines.length; k++) { c.fillStyle = k < s.i ? 'rgba(255,255,255,.42)' : k === s.i ? P.color : 'rgba(255,255,255,.14)'; rr(c, x0 + k * 24, 268, 18, 5, 2); c.fill(); } }
+      if (d.block) { c.fillStyle = 'rgba(200,220,255,.65)'; c.font = `700 21px ${FONT}`; c.textAlign = 'right'; c.fillText(d.done ? 'GATILLO: SIGUIENTE  ▼' : 'GATILLO: COMPLETAR', W - 34, 276); }
     }
     V.tx.needsUpdate = true; V.m.visible = true;
   }
@@ -147,10 +104,11 @@ export class Story {
     if (card) this.showCard(() => this.nextLine()); else this.nextLine();
   }
   showCard(then) {
-    const G = this.G, E = this.E, ch = this.ch; E.num.textContent = 'CAPÍTULO ' + ch.n; E.title.textContent = ch.title; E.title.dataset.t = ch.title; E.place.textContent = ch.place + '  ·  ' + ch.time;
+    const G = this.G, E = this.E, ch = this.ch; E.num.textContent = 'CAPÍTULO ' + ch.n + '  ·  LA NOCHE DE LAS MÁQUINAS'; E.big.textContent = String(ch.n).padStart(2, '0'); E.title.dataset.t = ch.title;
+    E.title.innerHTML = ''; E.title.classList.toggle('long', ch.title.length > 15); [...ch.title].forEach((L, i) => { const sp = document.createElement('span'); sp.textContent = L === ' ' ? '\u00a0' : L; sp.style.animationDelay = (0.35 + i * 0.045) + 's'; E.title.appendChild(sp); });   // el título entra letra por letra
+    E.place.textContent = ch.place + '  ·  ' + ch.time;
     this.el.style.setProperty('--acc', ch.accent); E.card.classList.remove('go'); void E.card.offsetWidth; E.card.classList.add('go');
     G.audio.play('boss', { vol: 0.55 }); try { G.audio.play('thunder', { vol: 0.4 }); } catch (e) { /* opcional */ }
-    G.voice.speak && G.voice.speak('Capítulo ' + words(ch.n) + '. ' + cap1(ch.title), { pitch: 0.85, rate: 0.98, urgent: true });
     this.dlg = { card: true, who: 'N', shown: '', block: true, done: true, t: 0, wait: 3.4, then }; this.drawVR();
   }
   nextLine() {
@@ -159,12 +117,12 @@ export class Story {
     const [who, text] = s.lines[s.i], P = CAST[who] || CAST.N, E = this.E;
     this.dlg = { who, text, shown: '', i: 0, block: true, done: false, t: 0, wait: Math.max(2.2, text.length * 0.055) };
     E.dlg.classList.remove('in'); void E.dlg.offsetWidth; E.dlg.classList.add('in'); E.dlg.classList.toggle('narr', who === 'N'); E.dlg.classList.toggle('omega', who === 'O');
-    E.dlg.style.setProperty('--pc', P.color); E.name.textContent = P.name; E.text.textContent = ''; E.next.style.opacity = 0;
-    this.say(who, text); this.G.audio.play(who === 'O' ? 'blink' : 'ui', { vol: 0.35 });
+    E.dlg.style.setProperty('--pc', P.color); E.name.textContent = P.name; E.role.textContent = P.role || ''; E.text.textContent = ''; E.next.style.opacity = 0;
+    E.dots.innerHTML = s.lines.map((_, k) => '<i class="' + (k < s.i ? 'p' : k === s.i ? 'c' : '') + '"></i>').join('');   // avance de la escena
+    this.say(who);
   }
-  say(who, text) {
-    const P = CAST[who] || CAST.N, V = this.G.voice, t = who === 'O' ? cap1(text.toLowerCase()) : text;
-    if (V.speak) V.speak(t, { pitch: P.pitch, rate: P.rate, urgent: true }); else V.say(t, { urgent: true });
+  say(who) {                                                                              // 5.2: el modo historia ya no usa voz sintetizada; solo un tono corto por personaje
+    const P = CAST[who] || CAST.N; this.G.audio.play(who === 'O' ? 'blink' : 'ui', { vol: who === 'N' ? 0.12 : 0.22, pitch: P.pitch || 1 });
   }
   advance() {
     const d = this.dlg; if (!d || !d.block) return;
@@ -173,6 +131,7 @@ export class Story {
     this.G.audio.play('click', { vol: 0.5 }); this.nextLine();
   }
   skipAll() { const s = this.seq; if (!s && !(this.dlg && this.dlg.card)) return; this.G.voice.stop(); if (this.dlg && this.dlg.card) { this.E.card.classList.remove('go'); } if (s) s.i = s.lines.length - 1; this.dlg = { block: true, done: true }; if (s) this.nextLine(); else { const d = this.dlg; this.dlg = null; if (d.then) d.then(); } }
+  inCut() { return !!this.el && this.el.classList.contains('cut'); }
   closeDlg(end) { this.dlg = null; this.E.dlg.classList.remove('in'); if (end) { this.el.classList.remove('cut'); document.body.classList.remove('incut'); this.cineEnd(); } this.drawVR(); }
 
   // radio: líneas cortas durante la pelea, abajo a la izquierda (y en el panel del visor)
@@ -181,25 +140,50 @@ export class Story {
     if (!this.radioQ.length || this.dlg) return;
     const [who, text] = this.radioQ.shift(), P = CAST[who] || CAST.N, E = this.E;
     this.radioCur = { t: 0, dur: Math.max(3.2, text.length * 0.065) };
-    E.radio.style.setProperty('--pc', P.color); E.rname.textContent = P.short || 'RADIO'; E.rtext.textContent = text; drawPortrait(E.rpor.getContext('2d'), who, 120, this.t); this.el.classList.add('on'); E.radio.classList.add('on'); E.radio.classList.toggle('omega', who === 'O');
-    this.say(who, text); this.G.audio.play('ui', { vol: 0.3 });
+    E.radio.style.setProperty('--pc', P.color); E.rname.textContent = P.short || 'RADIO'; E.rtext.textContent = text; drawPortrait(E.rpor.getContext('2d'), who, 160, this.t, 1); this.el.classList.add('on'); E.radio.classList.add('on'); E.radio.classList.toggle('omega', who === 'O');
+    this.say(who);
     if (this.G.renderer.xr.isPresenting) { this.vrRadio = { who, text, shown: text, block: false }; this.drawVR(); }
   }
 
   /* ───── cámara de cine (PC y teléfono): sobrevuela la arena mientras hablan en una escena ───── */
+  // 5.2: secuencia de tomas (general alta, grúa media, travelling bajo) con lente de cine; cada toma busca un ángulo sin postes ni árboles en medio
   cineStart(kind = 'orbit') {
     const G = this.G; if (G.renderer.xr.isPresenting || this.cine) return;
     const P = G.player, rig = G.rig || G.camera.parent; if (!rig) return;
-    this.cine = { t: 0, kind, rig, save: { pos: rig.position.clone(), ry: rig.rotation.y, cx: G.camera.rotation.x, cp: G.camera.position.clone(), yaw: P.yaw, pitch: P.pitch }, a0: Math.random() * TAU };
+    this.cine = { t: 0, kind, rig, shot: -1, st: 0, save: { pos: rig.position.clone(), ry: rig.rotation.y, cx: G.camera.rotation.x, cp: G.camera.position.clone(), yaw: P.yaw, pitch: P.pitch, fov: G.camera.fov }, a0: Math.random() * TAU };
+    G.camera.fov = 52; G.camera.updateProjectionMatrix(); this.cineShot();
+  }
+  cineShots(kind) {
+    const R = CFG.ARENA_R || 40;
+    if (kind === 'boss') return [{ r0: R * 0.46, r1: R * 0.4, h0: 3.2, h1: 4.6, spin: 0.06, look: 3.2, dur: 99 }];
+    return [{ r0: R * 0.66, r1: R * 0.6, h0: 14, h1: 11.5, spin: 0.05, look: 1.5, dur: 6.5 },          // general alta que baja
+      { r0: R * 0.42, r1: R * 0.38, h0: 4.5, h1: 8.5, spin: -0.07, look: 2.5, dur: 6.5 },               // grúa que sube
+      { r0: R * 0.34, r1: R * 0.24, h0: 2.3, h1: 2.6, spin: 0.04, look: 2.0, dur: 6.5 }];               // travelling bajo hacia el centro
+  }
+  // rayos del punto de cámara al centro: ¿hay algo en medio?
+  cineClear(a, sh) {
+    const G = this.G, T = THREE, list = this._rayList || (this._rayList = []); if (!list.length) G.scene.traverse((o) => { if ((o.isMesh || o.isInstancedMesh) && o.visible && o.material && !o.userData.lab && !/techo_cielo|limite_invisible/.test(o.name || '') && !(o.material.transparent && o.material.blending === T.AdditiveBlending) && !o.material.isShaderMaterial) list.push(o); });
+    const rc = this._rc || (this._rc = new T.Raycaster()); let worst = 1;
+    for (const u of [0, 0.5, 1]) {
+      const r = sh.r0 + (sh.r1 - sh.r0) * u, h = sh.h0 + (sh.h1 - sh.h0) * u, aa = a + sh.spin * sh.dur * u, o = _v.set(Math.cos(aa) * r, h, Math.sin(aa) * r), tgt = new T.Vector3(0, sh.look, 0), d = tgt.clone().sub(o), L = d.length();
+      rc.set(o, d.normalize()); rc.far = L - 1.5; const hit = rc.intersectObjects(list, false)[0]; if (hit) worst = Math.min(worst, hit.distance / L);
+    }
+    return worst;
+  }
+  cineShot() {
+    const c = this.cine, L = this.cineShots(c.kind); c.shot = (c.shot + 1) % L.length; c.st = 0; const sh = c.sh = L[c.shot];
+    let best = c.a0 + 2.1 * c.shot, bs = -1; for (let k = 0; k < 10; k++) { const a = c.a0 + 2.1 * c.shot + k * TAU / 10; const v = this.cineClear(a, sh); if (v > bs) { bs = v; best = a; } if (v >= 1) break; }
+    c.a = best; if (c.shot > 0 || c.t > 0.1) { this.el.classList.remove('dip'); void this.el.offsetWidth; this.el.classList.add('dip'); }   // corte con un parpadeo a negro
   }
   cineTick(dt) {
-    const c = this.cine; if (!c) return; c.t += dt; const G = this.G, R = (CFG.ARENA_R || 40) * (c.kind === 'boss' ? 0.42 : 0.58), a = c.a0 + c.t * 0.09, h = c.kind === 'boss' ? 4.5 : 9 - Math.min(3, c.t * 0.25);
-    const px = Math.cos(a) * R, pz = Math.sin(a) * R, tx = Math.cos(a + 2.2) * R * 0.15, tz = Math.sin(a + 2.2) * R * 0.15, dx = tx - px, dy = 1.8 - h, dz = tz - pz;
+    const c = this.cine; if (!c) return; c.t += dt; c.st += dt; const sh = c.sh; if (c.st > sh.dur) { this.cineShot(); return this.cineTick(0); }
+    const G = this.G, u = Math.min(1, c.st / sh.dur), e = u * u * (3 - 2 * u), r = sh.r0 + (sh.r1 - sh.r0) * e, h = sh.h0 + (sh.h1 - sh.h0) * e, a = c.a + sh.spin * c.st;
+    const px = Math.cos(a) * r, pz = Math.sin(a) * r, tx = Math.cos(a + 2.2) * r * 0.08, tz = Math.sin(a + 2.2) * r * 0.08, dx = tx - px, dy = sh.look - h, dz = tz - pz;
     c.rig.position.set(px, 0, pz); c.rig.rotation.set(0, Math.atan2(-dx, -dz), 0); G.camera.position.set(0, h, 0); G.camera.rotation.set(Math.atan2(dy, Math.hypot(dx, dz)), 0, 0); c.rig.updateMatrixWorld(true);
   }
   cineEnd() {
-    const c = this.cine; if (!c) return; this.cine = null; const G = this.G, S = c.save;
-    c.rig.position.copy(S.pos); c.rig.rotation.set(0, S.ry, 0); G.camera.position.copy(S.cp); G.camera.rotation.set(S.cx, 0, 0); G.player.yaw = S.yaw; G.player.pitch = S.pitch; c.rig.updateMatrixWorld(true);
+    const c = this.cine; if (!c) return; this.cine = null; this._rayList = null; const G = this.G, S = c.save;
+    c.rig.position.copy(S.pos); c.rig.rotation.set(0, S.ry, 0); G.camera.position.copy(S.cp); G.camera.rotation.set(S.cx, 0, 0); G.player.yaw = S.yaw; G.player.pitch = S.pitch; G.camera.fov = S.fov; G.camera.updateProjectionMatrix(); c.rig.updateMatrixWorld(true);
   }
 
   /* ───── partida ───── */
@@ -379,7 +363,7 @@ export class Story {
       if (d.card) { if (d.t >= d.wait) this.advance(); }
       else if (!d.done) { d.i += rdt * 52; const n = Math.min(d.text.length, Math.floor(d.i)); if (n !== d.shown.length) { d.shown = d.text.slice(0, n); this.E.text.textContent = d.shown; if (G.renderer.xr.isPresenting) this.drawVR(); if (n % 3 === 0) G.audio.play('click', { vol: 0.08, pitch: 1.6 + Math.random() * 0.3 }); } if (n >= d.text.length) { d.done = true; d.t = 0; this.E.next.style.opacity = 1; this.drawVR(); } }
       else if (G.renderer.xr.isPresenting && d.t > d.wait) this.advance();                    // en VR avanza solo después de leer (o con el gatillo)
-      if (!d.card && (this.t * 8 | 0) % 2 === 0) drawPortrait(this.E.por.getContext('2d'), d.who, 200, this.t);
+      if (!d.card && d.who !== 'N') drawPortrait(this.E.por.getContext('2d'), d.who, 300, this.t, d.done ? 0 : 1);
       if (G.renderer.xr.isPresenting && d.card && !this.vr.m.visible) this.drawVR();
     }
     this.radioTick(rdt); this.cineTick(rdt); this.chipTick(rdt);

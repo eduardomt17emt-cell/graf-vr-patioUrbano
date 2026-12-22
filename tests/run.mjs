@@ -57,19 +57,19 @@ const shot = (page, name) => page.screenshot({ path: path.join(OUT, name + '.png
 
 // MODO HISTORIA: juega un capítulo entero saltando los diálogos y despejando cada misión (con jefes reales)
 async function storyRun(page, ch) {
-  await page.evaluate((c) => { const G = window.__game; G.toMenu(); G.godMode = true; G.story.save.diff = 'normal'; G.startPC({ story: { ch: c } }); }, ch);
+  await page.evaluate((c) => { const G = window.__game; G.toMenu(); G.godMode = true; G.story.save.diff = 'normal'; window.__spk = 0; if (!G.voice.__spy) { G.voice.__spy = true; Object.defineProperty(G.voice, 'available', { get: () => true, configurable: true }); try { window.speechSynthesis.speak = () => { if (G.story.active) window.__spk++; }; window.speechSynthesis.cancel = () => {}; } catch (e) { /* sin voz */ } } G.startPC({ story: { ch: c } }); }, ch);   // 5.2: el modo historia no debe hablar
   const seen = { steps: [], chips: 0, cut: 0, upg: 0, boss: [] };
   for (let i = 0; i < 900; i++) {
     const st = await page.evaluate(() => {
       const G = window.__game, S = G.story, W = G.waves, out = { state: G.state, step: S.stepI, act: S.active, phase: W.phase, errors: G.errors, chip: !!S.chip, boss: G.ui.boss ? G.ui.boss.kind || G.ui.boss.type : null };
       if (G.extras.credEl && !G.extras.credEl.classList.contains('hidden')) G.extras.credEl.click();
-      if (S.dlg && S.dlg.block) { S.skipAll(); out.cut = 1; }
+      if (S.dlg && S.dlg.block) { out.gunsHidden = G.weapons.w.every((w) => !w.group.visible); S.skipAll(); out.cut = 1; }
       else if (G.state === 'upgrade' && G.ui.menu) { const m = G.ui.menu; if (m.cards && m.cards.length && /MEJORA/.test(String(typeof m.title === 'function' ? m.title() : m.title))) m.cards[0].onClick(); else m.primary(); out.upg = 1; }
       else if (G.state === 'playing' && W.phase === 'fight') { W.queue = W.queue.filter((t) => t === 'boss' && !G.enemies.bossesReady); for (const e of [...G.enemies.list]) { if (e.type === 'boss' && e.hp > e.maxHp * 0.3 && !e._hit) { e._hit = 1; e.hp = e.maxHp * 0.3; continue; } G.enemies.kill(e, { kind: 'chain' }, e.center(new G.THREE.Vector3())); } }
       for (let k = 0; k < 20; k++) G.tick(1 / 30); G.render(); out.menu = !!G.ui.menu && !(S.dlg && S.dlg.block);
       return out;
     });
-    if (st.cut) seen.cut++; if (st.upg) seen.upg++; if (st.chip) seen.chips++; if (st.boss && !seen.boss.includes(st.boss)) seen.boss.push(st.boss);
+    if (st.cut) { seen.cut++; if (st.gunsHidden === false) seen.gunsShown = (seen.gunsShown || 0) + 1; } if (st.upg) seen.upg++; if (st.chip) seen.chips++; if (st.boss && !seen.boss.includes(st.boss)) seen.boss.push(st.boss);
     if (!seen.steps.includes(st.step)) seen.steps.push(st.step);
     if (st.errors) return { ...seen, fail: 'errores ' + st.errors, st };
     if (st.state === 'win' && st.menu) break;
@@ -77,7 +77,8 @@ async function storyRun(page, ch) {
   const end = await page.evaluate(() => { const G = window.__game, m = G.ui.menu, t = m ? String(typeof m.title === 'function' ? m.title() : m.title) : ''; if (G.extras.credEl && !G.extras.credEl.classList.contains('hidden')) G.extras.credEl.click(); return { state: G.state, title: t, stars: G.story.save.stars, errors: G.errors }; });
   await page.waitForTimeout(400);
   const end2 = await page.evaluate(() => { const G = window.__game, m = G.ui.menu; return m ? String(typeof m.title === 'function' ? m.title() : m.title) : ''; });
-  return { ...seen, end, end2 };
+  const spoke = await page.evaluate(() => window.__spk || 0);
+  return { ...seen, end, end2, spoke };
 }
 
 /* ════════ 1) ESCRITORIO ════════ */
@@ -221,7 +222,7 @@ for (const arena of ARENAS) {
     if (arena === 'patio' || arena === 'subestacion') {
       const chI = arena === 'patio' ? 0 : 5, sr = await storyRun(page, chI);
       await shot(page, 'historia_' + arena);
-      ok('historia cap. ' + (chI + 1) + ': se juega completo sin errores (escenas, misiones, mejoras y jefe)', !sr.fail && sr.end.state === 'win' && /COMPLETAD/.test(sr.end.title + sr.end2) && sr.cut >= 4, JSON.stringify(sr).slice(0, 600));
+      ok('historia cap. ' + (chI + 1) + ': se juega completo sin errores (escenas sin voz y sin pistolas, misiones, mejoras y jefe)', !sr.fail && sr.end.state === 'win' && /COMPLETAD/.test(sr.end.title + sr.end2) && sr.cut >= 4 && sr.spoke === 0 && (sr.gunsShown || 0) <= 1, JSON.stringify(sr).slice(0, 600));
       const m = await page.evaluate(() => { const G = window.__game, S = G.story, bad = []; G.story.stop(); G.toMenu();
         try { const d = S.menu(); G.ui.showMenu(d); for (const it of d.items) if (it.onClick && it.label !== 'VOLVER') { it.onClick(); G.ui.hideMenu(); G.ui.showMenu(d); } G.ui.push(S.archiveMenu()); G.ui.push(S.castMenu()); G.ui.hideMenu(); } catch (e) { bad.push(e.message); }
         return { bad, errors: G.errors }; });

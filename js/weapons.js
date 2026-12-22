@@ -263,7 +263,7 @@ export class Weapons {
       // si la mano está agarrando un objeto, oculta el arma
       const h = G.physics.hands[w.i]; const grabbing = !!(h.prop || h.pulling);
       const Hn = G.input.hands[w.i], held = Hn.present && !Hn.isHand;                             // con las manos (sin control) no se dibuja el arma
-      w.group.visible = vr ? (held && !grabbing && !w.drawing) : (G.state !== 'menu' && !(w.i === 1 && grabbing) && !(w.i === 0 && this.w[1].wid === 'bow'));
+      w.group.visible = vr ? (held && !grabbing && !w.drawing) : (G.state !== 'menu' && !(G.story && G.story.inCut()) && !(w.i === 1 && grabbing) && !(w.i === 0 && this.w[1].wid === 'bow'));   // 5.2: en las escenas de historia no se ven las pistolas
       w.glove.visible = vr && held && (grabbing || w.drawing);
       if (w.wid === 'sword') { const L = BLADE_L * this.stat('sword').reach, on = w.group.visible && w.lock <= 0; w.blade[0].scale.z = L; w.blade[1].scale.z = L + 0.02; w.blade[1].material.opacity = 0.32 + 0.1 * Math.sin(G.rtime * 40 + w.i) + Math.min(0.3, w.tipSp * 0.03); for (const b of w.blade) b.visible = on; }
       // ráfaga del rifle en curso (sigue aunque se suelte el gatillo) y rayo visible
