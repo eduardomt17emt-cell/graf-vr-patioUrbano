@@ -111,6 +111,7 @@ export class Atmos {
     if (W.lampPools) W.lampPools.material.opacity = this.base.pools * lamp;
     if (W.puddles) W.puddles.material.envMapIntensity = this.base.pud * (1 + r * 0.6) * (q.reflections === false ? 0.2 : 1);
     G.enemies.glowBoost = 1 + 0.8 * b;
+    if (G.enemies.rim) G.enemies.rim.value.setRGB(0.13, 0.2, 0.36).multiplyScalar((1 + 0.9 * b) * (1 + fl * 2));   // contorno de los enemigos: más marcado en el apagón y con el relámpago
     // linterna
     if (G.state !== 'menu') this.mountLight(vr);
     this.spot.intensity = b * 15 * (G.state === 'menu' ? 0 : 1);   // 5.2: linterna del apagón a la mitad (de cerca dejaba blancos a los enemigos)
