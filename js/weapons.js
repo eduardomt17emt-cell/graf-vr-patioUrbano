@@ -90,7 +90,7 @@ export class Weapons {
   constructor(G) {
     this.G = G; const geos = weaponGeometries(), ggeo = gloveGeometry(); this.geos = geos; this.ggeo = ggeo;
     this.wMat = G.world.palMat.clone(); this.gMat = G.world.palMat.clone();                        // materiales propios para poder teñirlos (apariencia)
-    this.rim = { value: new THREE.Color(0.16, 0.22, 0.34) }; addRim(this.wMat, this.rim, 'armas', 1.4); addRim(this.gMat, this.rim, 'guantes', 1.4);   // 5.2: contorno para que las armas se lean de noche
+    this.rim = { value: new THREE.Color(0.16, 0.22, 0.34) }; addRim(this.wMat, this.rim, 'armas', 0.45); addRim(this.gMat, this.rim, 'guantes', 0.45);   // 5.2: contorno para que las armas se lean de noche
     this.w = [0, 1].map((i) => {
       const group = new THREE.Group(), meshes = {};
       for (const id of WIDS) { const m = new THREE.Mesh(geos[id], this.wMat); m.castShadow = false; m.visible = id === 'pistol'; group.add(m); meshes[id] = m; }

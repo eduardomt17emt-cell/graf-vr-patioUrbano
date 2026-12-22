@@ -347,7 +347,7 @@ export class Enemies {
     this.G = G; this.list = []; this.orbs = [];
     // 5.2: material propio de los enemigos con luz de contorno (fresnel) fría: la silueta se lee contra el fondo oscuro
     // sin subir el brillo de toda la pieza (antes se compensaba con más emisión y se perdía el detalle)
-    this.rim = { value: new THREE.Color(0.13, 0.2, 0.36) }; this.mat = addRim(G.world.palMat.clone(), this.rim, 'enemigos'); this.mat.name = 'enemigos';
+    this.rim = { value: new THREE.Color(0.13, 0.2, 0.36) }; this.mat = addRim(G.world.palMat.clone(), this.rim, 'enemigos', 1.1); this.mat.name = 'enemigos';
     this.flashW = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }); this.flashC = new THREE.MeshBasicMaterial({ color: 0x4a5566, toneMapped: false });   // destello al recibir un golpe (gris tenue con REDUCIR DESTELLOS)
     this.glow = new Billboards(150, { renderOrder: 15 }); this.glow.mat.uniforms.uK.value = 0.72; G.scene.add(this.glow.mesh); this.glowFree = [];
     for (let i = 0; i < 150; i++) { this.glow.add(0, -200, 0, 0, 0, 0, 0, 0, 0); this.glowFree.push(149 - i); }
