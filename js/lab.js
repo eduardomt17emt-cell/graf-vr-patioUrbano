@@ -23,7 +23,7 @@ const LAYERS = [
   { id: 'axes', name: 'EJES Y TRANSFORMACIONES', info: 'Cada objeto tiene su propio sistema de coordenadas (local) dentro del mundo: rojo = X, verde = Y, azul = Z. Su posición, rotación y escala forman la matriz del modelo (4×4) que la GPU aplica a cada vértice. Abajo ves la del enemigo al que apuntas.' },
   { id: 'cols', name: 'FORMAS DE COLISIÓN', info: 'La física no usa los modelos detallados sino formas simples: cajas y cilindros del escenario (amarillo) y la caja que envuelve a cada enemigo (cian). Revisar si dos cajas se tocan es mucho más rápido que revisar miles de triángulos.' },
   { id: 'shcam', name: 'CÁMARA DE LA SOMBRA', info: 'Para las sombras, la escena se dibuja también desde la luna hacia una textura de profundidad (mapa de sombras). Este volumen es lo que ve esa cámara ortográfica; lo que queda fuera no proyecta sombra.' },
-  { id: 'ortho', name: 'PROYECCIÓN ORTOGRÁFICA', info: 'Vista desde arriba con proyección ortográfica: las líneas paralelas no se juntan y las cosas no se ven más chicas con la distancia, como en un plano. El juego usa proyección en perspectiva.' },
+  { id: 'ortho', name: 'PROYECCIÓN ORTOGRÁFICA', info: 'Vista desde arriba con proyección ortográfica: las líneas paralelas no se juntan y las cosas no se ven más chicas con la distancia, como en un plano. El juego usa proyección en perspectiva. (Aquí se quita la niebla: a 70 m taparía todo el mapa.)' },
   { id: 'shadows', name: 'SOMBRAS', on: true, info: 'Apágalas para ver cuánto aportan: sin el mapa de sombras los objetos parecen flotar porque no hay contacto visual con el piso.' },
   { id: 'fog', name: 'NIEBLA', on: true, info: 'La niebla mezcla el color de cada píxel con el del cielo según su distancia: da profundidad y esconde dónde termina el mundo.' },
   { id: 'env', name: 'LUZ DEL ENTORNO (HDR)', on: true, info: 'Una imagen HDR de 360° ilumina y se refleja en los materiales (iluminación basada en imagen). Sin ella solo quedan las luces directas y todo se ve más plano.' },
@@ -149,7 +149,7 @@ export class Lab {
     if (L.shcam && moon) { moon.shadow.camera.updateProjectionMatrix(); const h = add(new THREE.CameraHelper(moon.shadow.camera)); h.update(); }
     // interruptores de la escena
     const wantSh = s.shadow && L.shadows !== false && (this.on ? L.shadows : true); if (G.renderer.shadowMap.enabled !== !!wantSh) { G.renderer.shadowMap.enabled = !!wantSh; this.dirtyMaterials(); }
-    G.scene.fog = this.on && !L.fog ? null : s.fog; G.scene.environment = this.on && !L.env ? null : s.env;
+    G.scene.fog = this.on && (!L.fog || L.ortho) ? null : s.fog;                         // desde 70 m la niebla taparía el mapa G.scene.environment = this.on && !L.env ? null : s.env;
     for (const [l, v] of s.lights) l.visible = this.on && !L.lights ? false : v;
     if (this.on && L.ortho) this.setOrtho(); else this.restoreProjection();
   }
