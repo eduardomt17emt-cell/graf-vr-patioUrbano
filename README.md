@@ -217,6 +217,7 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
   - **Vistas** (teclas 1 a 9): imagen final, malla de alambre, normales, profundidad (Z-buffer), solo luz con sombreado PBR, sombreado plano, Lambert (solo difuso), Phong (difuso más brillo especular) y sin luz (solo colores y texturas).
   - **Transformar un objeto** (PC y teléfono): eliges el enemigo al que apuntas, la cámara se acerca y con controles deslizantes lo trasladas, rotas y escalas mientras ves cambiar su matriz del modelo M = T · R · S. Al salir regresa a su lugar.
   - **Capas**: ejes y transformaciones (cuadrícula, ejes del mundo y de cada enemigo, y la matriz del modelo 4×4 del enemigo al que apuntas), formas de colisión (cajas y cilindros del escenario y la caja de cada enemigo), la cámara del mapa de sombras, proyección ortográfica desde arriba, y apagar sombras, niebla, luz del entorno HDR o luces directas.
+  - **Recorrido automático** (PC y teléfono, botón ▶ en el panel): la cámara da vueltas sola alrededor de la arena y cada 7 segundos cambia de vista o de capa con su explicación, para dejarlo proyectado en clase. Se detiene con cualquier clic o tecla.
   - En el visor la proyección ortográfica no aplica (cada ojo usa su propia proyección en perspectiva).
   - Un panel con lo que la GPU dibuja en ese cuadro: llamadas de dibujo, triángulos, líneas, mallas, luces, programas de shaders, geometrías, texturas y resolución. Al salir, la escena queda exactamente como estaba.
 

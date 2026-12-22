@@ -70,6 +70,7 @@ export class Lab {
     if (G.renderer.shadowMap.enabled !== s.shadow) { G.renderer.shadowMap.enabled = s.shadow; this.dirtyMaterials(); }
     for (const [l, v] of s.lights) l.visible = v;
     this.restoreProjection(); if (this._key) { removeEventListener('keydown', this._key); this._key = null; }
+    this.tourOn = false; document.body.classList.remove('labtour'); if (this._tourStop) { G.renderer.domElement.removeEventListener('mousedown', this._tourStop); this._tourStop = null; } if (this._tourKey) { removeEventListener('keydown', this._tourKey); this._tourKey = null; }
     for (const m of Object.values(this.ov)) m.dispose(); for (const m of this.cache.values()) m.dispose(); this.cache.clear();
     if (this.panel) { this.panel.remove(); this.panel = null; } document.body.classList.remove('labmode');
     if (this.inVR) { if (G.ui.menu === this.def) G.ui.back(); this.def = null; } else if (!fromPhoto) G.capture.endPhoto();
@@ -166,8 +167,8 @@ export class Lab {
   }
 
   /* ───── cada cuadro (lo llama el bucle del juego mientras está abierto) ───── */
-  update() {
-    if (!this.on) return; const G = this.G;
+  update(rdt = 1 / 60) {
+    if (!this.on) return; const G = this.G; if (this.tourOn) this.tourStep(rdt);
     if (this.inVR) {                                                                      // en el visor: si se salió del menú (botón B, continuar o fin de la sesión) se deja la escena como estaba
       if (G.ui.menu !== this.def || !G.renderer.xr.isPresenting || G.state !== 'paused') { this.def = null; this.close(); return; }
       if ((this._t = (this._t || 0) + 1) % 36 === 0) G.ui.refresh(); return;
@@ -186,6 +187,28 @@ export class Lab {
     if (best) return best.e;
     let near = null, nd = 1e9; for (const e of G.enemies.list) { if (e.dead || !e.group) continue; e.group.getWorldPosition(p); const l = p.distanceTo(cp); if (l < nd) { nd = l; near = e; } }   // si no apuntas a ninguno: el más cercano
     return near;
+  }
+
+  /* ───── recorrido automático: la cámara gira alrededor de la arena y pasa por las vistas (para proyectar en el salón) ───── */
+  tour(on) {
+    const G = this.G, P = G.capture.photo; if (!P) return; this.tourOn = !!on; this._tourClick = true; setTimeout(() => { this._tourClick = false; }, 0);
+    const b = this.panel && this.panel.querySelector('.ltour'); if (b) { b.classList.toggle('on', this.tourOn); b.textContent = this.tourOn ? '■ DETENER RECORRIDO' : '▶ RECORRIDO AUTOMÁTICO (para proyectar)'; }
+    document.body.classList.toggle('labtour', this.tourOn);
+    if (this.tourOn) { if (this.L.ortho) this.toggle('ortho'); this.tourT = 0; this.tourI = -1; this.tourA = Math.atan2(G.rig.position.x, G.rig.position.z) || 0; }
+    else this.setMode('final', true);
+  }
+  tourStep(rdt) {
+    const G = this.G, P = G.capture.photo; if (!P) { this.tourOn = false; return; }
+    const STEPS = [['final', null], ['wire', null], ['normal', null], ['depth', null], ['clay', 'shcam'], ['flat', null], ['lambert', null], ['phong', null], ['albedo', null], ['final', 'cols'], ['final', 'axes']];
+    this.tourT -= rdt; if (this.tourT <= 0) {
+      this.tourT = 7; this.tourI = (this.tourI + 1) % STEPS.length; const [m, layer] = STEPS[this.tourI];
+      for (const l of ['shcam', 'cols', 'axes']) if (this.L[l] && l !== layer) this.toggle(l);
+      this.setMode(m, true); if (layer && !this.L[layer]) this.toggle(layer);
+      if (layer) this.info(LAYERS.find((l) => l.id === layer).info);
+    }
+    const R = CFG.ARENA_R * 0.62; this.tourA += rdt * 0.09;                                   // una vuelta completa cada ~70 s
+    G.rig.position.set(Math.sin(this.tourA) * R, 0, Math.cos(this.tourA) * R); P.y = 7 + Math.sin(this.tourA * 2) * 2.5;
+    P.yaw = this.tourA; P.pitch = -Math.atan2(P.y - 1.5, R);                                  // siempre mirando al centro
   }
 
   /* ───── transformar un objeto (traslación, rotación y escala → matriz del modelo) ───── */
@@ -218,12 +241,14 @@ export class Lab {
   /* ───── panel ───── */
   buildPanel() {
     const p = this.panel = document.createElement('div'); p.id = 'labPanel'; document.body.classList.add('labmode');
-    p.innerHTML = '<h3>LABORATORIO GRÁFICO</h3><small>Vistas <kbd>1</kbd>–<kbd>' + MODES.length + '</kbd> · la cámara se mueve como en el modo foto</small><div class="lmodes"></div><b class="lsub">CAPAS</b><div class="llayers"></div><p class="linfo"></p><b class="lsub">TRANSFORMAR UN OBJETO</b><div class="ltr"><button class="lpick">ELEGIR EL ENEMIGO AL QUE APUNTAS</button><div class="lsl" hidden></div></div><pre class="lstats"></pre><button class="lexit">SALIR DEL LABORATORIO</button>';
+    p.innerHTML = '<h3>LABORATORIO GRÁFICO</h3><small>Vistas <kbd>1</kbd>–<kbd>' + MODES.length + '</kbd> · la cámara se mueve como en el modo foto</small><div class="lmodes"></div><button class="ltour">▶ RECORRIDO AUTOMÁTICO (para proyectar)</button><b class="lsub">CAPAS</b><div class="llayers"></div><p class="linfo"></p><b class="lsub">TRANSFORMAR UN OBJETO</b><div class="ltr"><button class="lpick">ELEGIR EL ENEMIGO AL QUE APUNTAS</button><div class="lsl" hidden></div></div><pre class="lstats"></pre><button class="lexit">SALIR DEL LABORATORIO</button>';
     const md = p.querySelector('.lmodes'), ly = p.querySelector('.llayers');
     MODES.forEach((m, i) => { const b = document.createElement('button'); b.dataset.mode = m.id; b.innerHTML = '<kbd>' + (i + 1) + '</kbd>' + m.name; b.onclick = () => this.setMode(m.id); md.appendChild(b); });
     for (const l of LAYERS) { const b = document.createElement('button'); b.dataset.layer = l.id; b.textContent = l.name; b.onclick = () => this.toggle(l.id); ly.appendChild(b); }
     p.querySelector('.lexit').onclick = () => this.close();
     p.querySelector('.lpick').onclick = () => this.pick();
+    p.querySelector('.ltour').onclick = () => this.tour(!this.tourOn);
+    const stopTour = () => { if (this.tourOn && !this._tourClick) this.tour(false); }; p.addEventListener('click', stopTour, true); this.G.renderer.domElement.addEventListener('mousedown', this._tourStop = stopTour); addEventListener('keydown', this._tourKey = stopTour);
     for (const ev of ['mousedown', 'wheel', 'touchstart']) p.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });     // usar el panel no mueve la cámara
     document.body.appendChild(p); this.paintButtons();
   }

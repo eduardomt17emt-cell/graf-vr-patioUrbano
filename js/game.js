@@ -714,7 +714,7 @@ export function createGame(base) {
     try { G.coop.update(gdt, rdt); } catch (e) { G.report('jugador 2', e); }
     try { G.gfx.update(rdt, gdt); } catch (e) { G.report('gráficos 4.8', e); }
     if (G.state === 'photo') { try { G.capture.photoStep(rdt); } catch (e) { G.report('modo foto', e); } }
-    if (G.lab.on) try { G.lab.update(); } catch (e) { G.report('laboratorio gráfico', e); }
+    if (G.lab.on) try { G.lab.update(rdt); } catch (e) { G.report('laboratorio gráfico', e); }
     if (G.world.wind) G.audio.wind(G.state === 'menu' ? 0.35 : G.state === 'paused' ? 0.18 : 0.55);         // azotea: viento constante con ráfagas
   };
   // música dinámica: más capas con más enemigos, jefe, eventos o poca vida; las fases del jefe aceleran el tempo
