@@ -149,7 +149,7 @@ export class Lab {
     if (L.shcam && moon) { moon.shadow.camera.updateProjectionMatrix(); const h = add(new THREE.CameraHelper(moon.shadow.camera)); h.update(); }
     // interruptores de la escena
     const wantSh = s.shadow && L.shadows !== false && (this.on ? L.shadows : true); if (G.renderer.shadowMap.enabled !== !!wantSh) { G.renderer.shadowMap.enabled = !!wantSh; this.dirtyMaterials(); }
-    G.scene.fog = this.on && (!L.fog || L.ortho) ? null : s.fog;                         // desde 70 m la niebla taparía el mapa G.scene.environment = this.on && !L.env ? null : s.env;
+    G.scene.fog = this.on && (!L.fog || L.ortho) ? null : s.fog; G.scene.environment = this.on && !L.env ? null : s.env;   // en la vista de arriba no hay niebla: desde 70 m taparía el mapa
     for (const [l, v] of s.lights) l.visible = this.on && !L.lights ? false : v;
     if (this.on && L.ortho) this.setOrtho(); else this.restoreProjection();
   }

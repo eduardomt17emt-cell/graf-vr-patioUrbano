@@ -21,6 +21,8 @@ jobs:
           npx esbuild iwer-entry.js --bundle --format=esm --outfile=.build/iwer.js
       - name: Revisar sintaxis de todo el código
         run: for f in main.js sw.js js/*.js; do node --check "$f" || exit 1; done
+      - name: Revisar que ningún comentario se haya tragado código
+        run: node tests/comentarios.mjs
       - name: Jugar en escritorio, teléfono y visor simulado
         run: node tests/run.mjs
       - name: Guardar capturas

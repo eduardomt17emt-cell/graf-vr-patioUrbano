@@ -215,7 +215,7 @@ export class Waves {
     const G = this.G, n = G.wave; this.phase = 'clear'; this.t = 2.0; G.pickups.vacuum(); this.finished = G.story && G.story.active ? false : G.rush ? this.rushI >= RUSH.length : n >= FINAL_WAVE && !G.endless;
     const perfect = G.player.stats.dmgTaken === this.dmg0, base = 250 * n;
     G.score.add(base, null, '', true); if (perfect) G.score.add(500, null, '', true); G.progress.onWaveClear(n, perfect);
-    G.player.heal(G.rush ? 45 : n > FINAL_WAVE ? 30 : 20);   // 112 · más curación entre oleadas largas G.audio.play('clear'); G.audio.setMusic('calm', 2.0);
+    G.player.heal(G.rush ? 45 : n > FINAL_WAVE ? 30 : 20); G.audio.play('clear'); G.audio.setMusic('calm', 2.0);   // 112 · más curación entre oleadas largas
     if (G.rush) { G.voice.say(this.finished ? 'Todos los jefes derrotados' : 'Jefe derrotado'); G.ui.toast(this.finished ? '¡LOS 8 JEFES DERROTADOS!' : 'JEFE ' + this.rushI + ' / ' + RUSH.length + ' DERROTADO', 2.4, 'Tiempo ' + fmtT(G.rushT) + (perfect ? ' · SIN DAÑO +500' : '')); }
     else if (G.story && G.story.active) { G.voice.say(this.bossWave ? 'Jefe derrotado' : 'Misión cumplida'); G.ui.toast(this.bossWave ? 'JEFE DERROTADO' : 'MISIÓN CUMPLIDA', 2.2, '+' + base + ' pts' + (perfect ? ' · SIN DAÑO +500' : '')); }
     else { G.voice.say(this.finished ? 'Zona asegurada' : perfect ? 'Oleada superada sin daño' : 'Oleada superada');
