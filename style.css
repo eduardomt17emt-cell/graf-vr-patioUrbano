@@ -420,3 +420,25 @@ body.tedit #hud, body.tedit #menu { visibility: hidden; }
 #coopHud b { color: #ffb04a; letter-spacing: .08em; font-size: 12px; } #coopHud i { display: block; height: 8px; margin: 5px 0 4px; background: rgba(255, 255, 255, .15); border-radius: 4px; overflow: hidden; }
 #coopHud s { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #3ee88a, #b6ff6a); transition: width .2s; } #coopHud.dn { border-color: #ff3d4a; } #coopHud[hidden] { display: none; }
 body.incut #coopHud, body.photomode #coopHud { display: none !important; }
+
+/* ───── 5.0.1 · el HUD ya no se encima en laptops ni en teléfonos chicos ───── */
+/* Escritorio: la barra de armas vive entre los dos bloques de abajo (vida a la izquierda, armas y chatarra a la derecha);
+   si no cabe, se compacta, usa nombres cortos y al final sube a dos filas */
+body:not(.touchmode) #wbar { left: calc(22px + min(320px, 38vw) + 16px); right: calc(22px + min(230px, 30vw) + 16px); transform: none; flex-wrap: wrap-reverse; justify-content: center; align-content: flex-start; }
+body:not(.touchmode) #wbar div { flex: 0 1 auto; }
+@media (max-width: 1760px) { body:not(.touchmode) #wbar div { min-width: 0; padding: 4px 7px 3px; font-size: 10px; letter-spacing: .05em; } body:not(.touchmode) #wbar div small { font-size: 10px; } }
+@media (max-width: 1420px) { body:not(.touchmode) #wbar div span { font-size: 0; } body:not(.touchmode) #wbar div span::before { content: attr(data-tag); font-size: 10px; } }
+@media (max-width: 860px) { body:not(.touchmode) #wbar { right: 16px; } }
+/* Teléfonos de poca altura (≈360–440 px en horizontal): los nombres de las armas ya están en la barra, así que arriba a la
+   derecha solo queda la chatarra, y los avisos suben para no taparse con los botones */
+@media (max-height: 440px) {
+  body.touchmode #hudBR { top: 72px; gap: 2px; width: 120px; }
+  body.touchmode #hudBR .gun { display: none; }
+  body.touchmode #hint { top: 92px; bottom: auto; max-width: 46vw; font-size: 12px; padding: 6px 12px; }
+}
+/* teléfono: las etiquetas de DEMO y del evento van arriba al centro, junto a la pausa, y no sobre la barra de vida */
+body.touchmode #demoTag, body.touchmode #evTag { top: 60px; left: 50%; font-size: 10px; padding: 2px 8px; letter-spacing: .14em; }
+body.touchmode #demoTag { transform: translateX(calc(-100% - 4px)); } body.touchmode #evTag { transform: translateX(4px); }
+body.touchmode #demoTag.hidden + #crosshair ~ #evTag { transform: translateX(-50%); }   /* sin DEMO, el evento queda centrado */
+/* ventanas angostas de computadora: si la barra de armas sube a dos filas, el aviso sube con ella */
+@media (max-width: 1180px) { body:not(.touchmode) #hint { bottom: calc(18% + 44px); } }

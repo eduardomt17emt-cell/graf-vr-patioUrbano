@@ -37,7 +37,7 @@ function ok(name, pass, info = '') {
   console.log((pass ? '  ✔ ' : '  ✘ ') + name + (info ? '  — ' + info : ''));
   if (!pass && gh) console.log('::error title=' + name.replace(/[:,\n]/g, ' ') + '::' + String(info || 'falló').replace(/\n/g, ' ').slice(0, 900));
 }
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 
 async function open(ctxOpts, query, label) {
   const ctx = await browser.newContext(ctxOpts), page = await ctx.newPage(), errs = [];

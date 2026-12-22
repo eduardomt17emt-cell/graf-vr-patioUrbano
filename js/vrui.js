@@ -40,7 +40,7 @@ export class VRUI {
 
     /* mensajes en el aire */
     this.tt = canvasTex(1024, 256); this.toastS = new THREE.Sprite(basic(this.tt.tx, { depthTest: false })); this.toastS.scale.set(2.0, 0.5, 1); this.toastS.renderOrder = 999; this.toastS.visible = false; scene.add(this.toastS); this.toastT = 0; this.toastDur = 1;
-    this.ht = canvasTex(1024, 128); this.hintS = new THREE.Sprite(basic(this.ht.tx, { depthTest: false })); this.hintS.scale.set(1.7, 0.2125, 1); this.hintS.renderOrder = 999; this.hintS.visible = false; scene.add(this.hintS); this.hintT = 0;
+    this.ht = canvasTex(1024, 256); this.hintS = new THREE.Sprite(basic(this.ht.tx, { depthTest: false })); this.hintS.scale.set(1.7, 0.425, 1); this.hintS.renderOrder = 999; this.hintS.visible = false; scene.add(this.hintS); this.hintT = 0;
     this.at = canvasTex(768, 160); this.achS = new THREE.Sprite(basic(this.at.tx, { depthTest: false })); this.achS.scale.set(1.2, 0.25, 1); this.achS.renderOrder = 999; this.achS.visible = false; scene.add(this.achS); this.achT = 0;
 
     /* barra del jefe: arriba de la vista, a 3.2 m (sigue la mirada con retraso, sin pegarse a la cabeza) */
@@ -72,10 +72,15 @@ export class VRUI {
     if (sub) { c.font = `700 40px ${FONT}`; c.lineWidth = 8; c.strokeText(sub, 512, 202, 1000); c.fillStyle = '#ffd27a'; c.fillText(sub, 512, 202, 1000); }
     this.tt.tx.needsUpdate = true; this.toastT = secs; this.toastDur = secs; this.toastS.userData.placed = false;
   }
+  // aviso en el visor: el texto se acomoda en hasta 4 renglones (antes era uno solo y los mensajes largos se cortaban con «…»)
   hint(text, secs) {
-    const c = this.ht.c; c.clearRect(0, 0, 1024, 128); c.fillStyle = 'rgba(5,12,30,.78)'; roundRect(c, 4, 14, 1016, 100, 24); c.fill(); c.strokeStyle = 'rgba(120,200,255,.5)'; c.lineWidth = 3; c.stroke();
-    c.font = `600 38px ${FONT}`; c.fillStyle = '#d9ecff'; c.textBaseline = 'middle'; c.textAlign = 'center'; c.fillText(text.length > 70 ? text.slice(0, 68) + '…' : text, 512, 66, 960);
-    this.ht.tx.needsUpdate = true; this.hintT = secs; this.hintS.userData.placed = false;
+    const c = this.ht.c, L = []; c.clearRect(0, 0, 1024, 256); c.font = `600 36px ${FONT}`;
+    let ln = ''; for (const w of String(text).split(/\s+/)) { const t = ln ? ln + ' ' + w : w; if (c.measureText(t).width > 940 && ln) { L.push(ln); ln = w; } else ln = t; } if (ln) L.push(ln);
+    if (L.length > 4) { L.length = 4; L[3] = L[3].replace(/\s*\S*$/, '') + '…'; }
+    const lh = 44, h = L.length * lh + 34, y0 = Math.round((256 - h) / 2);
+    c.fillStyle = 'rgba(5,12,30,.8)'; roundRect(c, 4, y0, 1016, h, 24); c.fill(); c.strokeStyle = 'rgba(120,200,255,.5)'; c.lineWidth = 3; c.stroke();
+    c.fillStyle = '#d9ecff'; c.textBaseline = 'middle'; c.textAlign = 'center'; L.forEach((l, k) => c.fillText(l, 512, y0 + 17 + lh * (k + 0.5), 980));
+    this.ht.tx.needsUpdate = true; this.hintT = Math.max(secs || 4, 1.6 + L.length * 1.4); this.hintS.userData.placed = false;
   }
   achievement(a) {
     const c = this.at.c; c.clearRect(0, 0, 768, 160); c.fillStyle = 'rgba(8,14,32,.9)'; roundRect(c, 4, 4, 760, 152, 30); c.fill(); c.strokeStyle = a.c; c.lineWidth = 4; c.stroke();
