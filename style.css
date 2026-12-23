@@ -183,6 +183,7 @@ body.pad .mbtn:focus, body.pad .ucard:focus, body.pad #cover button:focus, body.
 #wbar div.on { border-color: var(--wc, #38d4ff); box-shadow: 0 0 14px -4px var(--wc, #38d4ff); color: #fff; background: rgba(20, 40, 80, .75); }
 #wbar div.lock { opacity: .38; } #wbar div.lock small { color: var(--dim); }
 .scrapc { display: flex; align-items: baseline; gap: 8px; } .scrapc b { font-size: 20px; color: #ffcf6a; font-variant-numeric: tabular-nums; text-shadow: 0 0 10px rgba(255, 180, 60, .5); } .scrapc span { font-size: 9px; letter-spacing: .14em; color: var(--dim); font-weight: 700; }
+#buffTag { position: absolute; left: 22px; top: 172px; padding: 4px 10px; border-radius: 6px; font: 900 12px/1.4 "Segoe UI", sans-serif; letter-spacing: .18em; color: #fff; background: rgba(255, 60, 160, .45); border: 1px solid rgba(255, 170, 220, .75); }   /* 5.4: efectos activos */
 #evTag { position: absolute; left: 22px; top: 140px; padding: 4px 10px; border-radius: 6px; font: 900 12px/1.4 "Segoe UI", sans-serif; letter-spacing: .22em; color: #fff; background: rgba(120, 80, 255, .55); border: 1px solid rgba(190, 160, 255, .7); }
 #demoTag { position: absolute; left: 22px; top: 112px; padding: 3px 10px; border-radius: 6px; font: 900 12px/1.4 "Segoe UI", sans-serif; letter-spacing: .3em; color: #1b0d02; background: #ffb23a; }
 #ach { position: fixed; z-index: 35; right: 22px; top: 240px; display: flex; gap: 12px; align-items: center; padding: 10px 16px 10px 10px; max-width: 360px; border-radius: 14px; background: rgba(8, 14, 32, .9); border: 1px solid var(--bc, #7fe9ff); box-shadow: 0 0 24px -6px var(--bc); opacity: 0; transform: translateX(30px); pointer-events: none; }
@@ -317,7 +318,7 @@ body.touchmode .mbtn { padding: 12px 14px; }
 @media (max-width: 860px) { .keys.cols2 { grid-template-columns: 1fr; } }
 
 /* modificador SIN HUD: se esconden vida, puntaje, oleada, radar y armas; quedan la mira y los avisos */
-body.nohud #hudTop, body.nohud #hudBL, body.nohud #hudBR, body.nohud #radar, body.nohud #evTag, body.nohud #bossBar { display: none !important; }
+body.nohud #hudTop, body.nohud #hudBL, body.nohud #hudBR, body.nohud #radar, body.nohud #evTag, body.nohud #buffTag, body.nohud #bossBar { display: none !important; }
 
 /* bestiario: visor del modelo 3D */
 #menu canvas.beastView { display: block; width: min(240px, 34vh); height: auto; aspect-ratio: 1; margin: 0 auto 6px; border-radius: 18px; background: radial-gradient(circle at 50% 45%, rgba(56,212,255,.22), rgba(6,12,28,.0) 70%); }
@@ -452,7 +453,8 @@ body:not(.touchmode) #wbar div { flex: 0 1 auto; }
 /* teléfono: las etiquetas de DEMO y del evento van arriba al centro, junto a la pausa, y no sobre la barra de vida */
 body.touchmode #demoTag, body.touchmode #evTag { top: 60px; left: 50%; font-size: 10px; padding: 2px 8px; letter-spacing: .14em; }
 body.touchmode #demoTag { transform: translateX(calc(-100% - 4px)); } body.touchmode #evTag { transform: translateX(4px); }
-body.touchmode #demoTag.hidden + #crosshair ~ #evTag { transform: translateX(-50%); }   /* sin DEMO, el evento queda centrado */
+body.touchmode #demoTag.hidden + #crosshair ~ #evTag { transform: translateX(-50%); }
+body.touchmode #buffTag { top: 84px; left: 50%; transform: translateX(-50%); font-size: 10px; padding: 2px 8px; letter-spacing: .12em; }   /* sin DEMO, el evento queda centrado */
 /* ventanas angostas de computadora: si la barra de armas sube a dos filas, el aviso sube con ella */
 @media (max-width: 1180px) { body:not(.touchmode) #hint { bottom: calc(18% + 44px); } }
 
