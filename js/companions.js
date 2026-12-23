@@ -126,7 +126,7 @@ export class Companions {
       ev.zap = (ev.zap === undefined ? 3 : ev.zap) - rdt; if (ev.zapT > 0) { ev.zapT -= rdt; const z = ev.zapE; if (z && !z.dead) G.fx.arc(C.p, z.center(_w), 0.035, [0.45, 0.95, 1], 1, 6, 0.4, 7); }
       if (ev.zap <= 0) {
         ev.zap = 4.5; let best = null, bd = 13; for (const e of G.enemies.list) { if (e.dead || !e.hittable || e.isOrb || e.cloaked || e.phased) continue; const q = e.group.position, d = Math.hypot(q.x - C.p.x, q.z - C.p.z); if (d < bd) { bd = d; best = e; } }
-        if (best) { ev.zapE = best; ev.zapT = 0.22; const c = best.center(_w); G.enemies.damage(best, 10 + Math.min(G.wave, 25) * 0.6, c.clone(), { kind: 'chain' }); if (best.type !== 'boss' && !best.mini) best.stun = Math.max(best.stun || 0, 0.35); G.audio.play('zap', { pos: C.p, vol: 0.5, pitch: 1.4 }); G.fx.sparks(c, 8, { speed: 4, color: [0.45, 0.95, 1], size: 0.05, life: 0.35, grav: 2 }); }
+        if (best) { ev.zapE = best; ev.zapT = 0.22; if (G.story) G.story.zaps = (G.story.zaps || 0) + 1; const c = best.center(_w); G.enemies.damage(best, 10 + Math.min(G.wave, 25) * 0.6, c.clone(), { kind: 'chain' }); if (best.type !== 'boss' && !best.mini) best.stun = Math.max(best.stun || 0, 0.35); G.audio.play('zap', { pos: C.p, vol: 0.5, pitch: 1.4 }); G.fx.sparks(c, 8, { speed: 4, color: [0.45, 0.95, 1], size: 0.05, life: 0.35, grav: 2 }); }
       }
     }
     C.talk = damp(C.talk, who === 'C' ? 1 : 0, 8, rdt); const tk = C.talk * (0.5 + 0.5 * Math.sin(this.t * 14));

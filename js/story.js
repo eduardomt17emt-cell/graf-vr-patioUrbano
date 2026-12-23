@@ -200,7 +200,7 @@ export class Story {
   begin({ ch = 0, step = 0 } = {}) {
     const G = this.G, C = CHAPTERS[ch]; if (!C) return;
     if (C.arena !== ARENA.id) { this.launch(ch); return; }
-    this.active = true; this.ch = C; this.chI = ch; this.stepI = step; this.retries = 0; this.gotNow = []; this.t0 = G.rtime; this.radioQ = []; this.radioCur = null;
+    this.active = true; this.ch = C; this.chI = ch; this.stepI = step; this.retries = 0; this.zaps = 0; this.gotNow = []; this.t0 = G.rtime; this.radioQ = []; this.radioCur = null;
     G.beginRun({ story: true });
     if (G.atmos.snapTime) G.atmos.snapTime(C.tod); else G.atmos.setTime(C.tod); if (C.rain) G.atmos.setRain(C.rain);   // 5.3: el capítulo ya empieza con su hora del día
     try { (this.comp || (this.comp = new Companions(G))).start(C); } catch (e) { G.report('personajes', e); }   // 5.3: CHISPA y los personajes en 3D
@@ -304,6 +304,7 @@ export class Story {
         { t: (r.st[0] ? '★ Capítulo terminado' : '') + ' · ' + (r.st[1] ? '★ Sin reintentos' : '☆ Sin reintentos (te faltó)') + ' · ' + (r.st[2] ? '★ Los 3 chips de memoria' : '☆ Chips de memoria ' + r.got + '/3'), cls: 'small' },
         { t: 'Mejor resultado del capítulo: ' + stars(best) + ' · total de la historia ' + this.starCount() + '/' + CHAPTERS.length * 3 + ' estrellas', cls: 'small' },
         ...(r.rec ? [{ t: '⏱ ¡NUEVO MEJOR TIEMPO! ' + mmss(r.time), cls: 'small' }] : []),
+        ...(this.zaps ? [{ t: '⚡ CHISPA te ayudó con ' + this.zaps + ' descarga' + (this.zaps === 1 ? '' : 's') + ' en este capítulo', cls: 'small' }] : []),   // 5.4
         ...(ch.diary ? [{ t: (r.page ? '✎ PÁGINA NUEVA EN EL DIARIO · ' : '✎ DIARIO · ') + ch.diary, cls: 'small' }] : []),
         ...(ch.final ? [{ t: 'Gracias por jugar LA NOCHE DE LAS MÁQUINAS. Juega en DIFÍCIL o busca los chips que te falten en el ARCHIVO.', cls: 'small' }] : [])],
       stats: [['PUNTAJE', fmt(r.sc)], [r.pb && !r.rec ? 'TIEMPO · MEJOR ' + mmss(r.pb) : 'TIEMPO', mmss(r.time)], ['BAJAS', G.score.kills], ['CHIPS', r.got + ' / 3'], ['REINTENTOS', this.retries], ['DIFICULTAD', this.diffK.name]], items };
