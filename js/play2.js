@@ -40,6 +40,12 @@ export class Play2 {
 
   /* ═════════════ arena: palancas y peligros ═════════════ */
   spot(a, r, rad = 1) { const p = { x: Math.cos(a) * r, z: Math.sin(a) * r }; this.G.world.resolve(p, rad); return p; }
+  // 5.4: como spot, pero prueba varios lugares y se queda con uno sin cajas ni barriles encima (los objetos que se mueven no los ve resolve)
+  clearSpot(r0, r1, rad = 1, clear = 2.2) {
+    const props = (this.G.physics && this.G.physics.props) || []; let p = null;
+    for (let i = 0; i < 14; i++) { p = this.spot(R.range(0, TAU), R.range(r0, r1), rad); if (!props.some((q) => !q.dead && q.body && Math.hypot(q.body.position.x - p.x, q.body.position.z - p.z) < clear)) return p; }
+    return p;
+  }
   light(color) { return new THREE.MeshBasicMaterial({ color, toneMapped: false }); }
   buildArena() {
     const G = this.G, S = G.scene, AR = CFG.ARENA_R;
@@ -276,7 +282,7 @@ export class Play2 {
   startObj(k, n) {
     const G = this.G, S = G.scene, o = { k, wave: n, meshes: [], t: 0 }; this.obj = o;
     if (k === 'gen') {
-      const p = this.spot(R.range(0, TAU), 3, 1.2); o.p = p; o.hp = 100;
+      const p = this.clearSpot(2.5, 3.5, 1.2); o.p = p; o.hp = 100;
       const g = new THREE.Group(); g.position.set(p.x, 0, p.z); const body = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.8, 1.6, 12), this.mat); body.position.y = 0.8; g.add(body);
       o.core = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.08, 8, 20), this.light(0x7fe9ff)); o.core.position.y = 1.7; o.core.rotation.x = Math.PI / 2; g.add(o.core); S.add(g); o.meshes.push(g);
       G.ui.toast('OBJETIVO: DEFIENDE EL GENERADOR', 2.8, 'Que no se le acerquen los enemigos · +1,500 si sobrevive');
@@ -284,7 +290,7 @@ export class Play2 {
       o.left = 75; o.b = [0, 1, 2].map((i) => { const p = this.spot(R.range(0, TAU), R.range(8, Math.min(20, CFG.ARENA_R * 0.5)), 0.6); const m = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.35, 0.35), this.light(0xff3322)); m.position.set(p.x, 0.2, p.z); S.add(m); o.meshes.push(m); return { p, m, prog: 0, done: false }; });
       G.ui.toast('OBJETIVO: DESACTIVA 3 BOMBAS', 2.8, 'Quédate junto a cada una 2.5 s · tienes 75 s');
     } else if (k === 'hack') {                                                                        // 5.4: HACKEO — una terminal que hay que proteger 20 s
-      const p = this.spot(R.range(0, TAU), R.range(7, Math.min(13, CFG.ARENA_R * 0.35)), 1.0); o.p = p; o.prog = 0; o.hp = 100;
+      const p = this.clearSpot(7, Math.min(13, CFG.ARENA_R * 0.35), 1.0); o.p = p; o.prog = 0; o.hp = 100;
       const g = new THREE.Group(); g.position.set(p.x, 0, p.z); const base = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.3, 0.6), this.mat); base.position.y = 0.65; g.add(base);
       o.scr = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.45), this.light(0x46e0ff)); o.scr.position.set(0, 1.0, -0.31); o.scr.rotation.y = Math.PI; g.add(o.scr); const sc2 = new THREE.Mesh(o.scr.geometry, o.scr.material); sc2.position.set(0, 1.0, 0.31); g.add(sc2); const band = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.06, 0.62), this.light(0x46e0ff)); band.position.y = 0.25; g.add(band);   // pantalla por los dos lados y franja cian
       const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 6), this.mat); ant.position.set(0.3, 1.75, 0); g.add(ant); o.tip = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), this.light(0xff4fa0)); o.tip.position.set(0.3, 2.22, 0); g.add(o.tip);
