@@ -16,6 +16,8 @@ export const MODS = [
   // 5.3
   { id: 'elites', name: 'ÉLITES', desc: 'Desde la oleada 3 muchos más élites (hasta 4 a la vez).', x: 1.35 },
   { id: 'storm', name: 'TORMENTA', desc: 'Caen rayos cerca de ti: sal de los círculos (también les pegan a las máquinas).', x: 1.2 },
+  { id: 'giants', name: 'GIGANTES', desc: 'Todas las máquinas son un 25% más grandes y aguantan 30% más.', x: 1.25 },
+  { id: 'dark', name: 'OSCURIDAD', desc: 'Apagón toda la partida: solo tu linterna y los ojos de las máquinas.', x: 1.2 },
 ];
 export const MOD_BY = Object.fromEntries(MODS.map((m) => [m.id, m]));
 export const modMult = (ids) => Math.round([...ids].reduce((k, id) => k * (MOD_BY[id] ? MOD_BY[id].x : 1), 1) * 100) / 100;

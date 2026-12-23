@@ -90,7 +90,8 @@ export class Atmos {
     for (let i = 0; i < 3; i++) { C.tint[i] = lerp(C.tint[i], P.tint[i], k); C.hor[i] = lerp(C.hor[i], P.hor[i], k); C.fog[i] = lerp(C.fog[i], P.fog[i], k); C.mc[i] = lerp(C.mc[i], P.mc[i], k); }
     for (const key of ['moon', 'warm', 'env', 'fogK', 'stars', 'fac', 'exp']) C[key] = lerp(C[key], P[key], k);
     G.renderer.toneMappingExposure = this.base.exp * C.exp * (G.settings.bright || 1);                                    // la noche cerrada es más oscura, el atardecer un poco más claro
-    this.b = damp(this.b, this.bT, this.bT > this.b ? 1.4 : 0.9, dt); this.r = damp(this.r, this.rT, 0.6, dt); this.f = damp(this.f, this.fT, 0.5, dt); this.tx = damp(this.tx, this.txT, 0.45, dt);
+    const bt = Math.max(this.bT, G.mods && G.mods.has('dark') && G.state !== 'menu' ? 1 : 0);   // 5.4: modificador OSCURIDAD: apagón toda la partida
+    this.b = damp(this.b, bt, bt > this.b ? 1.4 : 0.9, dt); this.r = damp(this.r, this.rT, 0.6, dt); this.f = damp(this.f, this.fT, 0.5, dt); this.tx = damp(this.tx, this.txT, 0.45, dt);
     this.flash = Math.max(0, this.flash - dt * 2.6); if (this.flick > 0) this.flick -= dt;
     const fl = this.flash * (this.flick > 0 && this.flick < 0.12 ? 0.35 : 1);
     for (let i = this.thunderQ.length - 1; i >= 0; i--) { const th = this.thunderQ[i]; th.t -= dt; if (th.t <= 0) { this.thunderQ.splice(i, 1); G.audio.play('thunder', { vol: th.v }); G.input.hapticBoth(0.25 * th.v, 160); } }

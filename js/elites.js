@@ -24,6 +24,11 @@ const ALLOWED = { medusa: ['armored', 'swift', 'regen', 'vamp', 'frost', 'stealt
   thief: ['armored', 'swift', 'shock', 'stealth'], weaver: ['armored', 'swift', 'regen', 'giant', 'frost', 'stealth', 'twin'], mole: ['armored', 'swift', 'volatile', 'shock'], splitter: ['swift', 'regen', 'shock', 'frost'], pulsar: ['armored', 'regen'] };;
 export const MAX_ELITES = 2;
 
+// agranda a una máquina (élite GIGANTE y modificador GIGANTES): el grupo, sus esferas de impacto y su brillo
+export function growEnemy(e, f) {
+  const P = e.group.position; e.group.scale.multiplyScalar(f); if (e.type === 'medusa' && e.S) e.S *= f; e.cy *= f; e.radius *= f;
+  const sg = e.setGlow.bind(e); e.setGlow = (x, y, z, sz, c, a) => sg(P.x + (x - P.x) * f, P.y + (y - P.y) * f, P.z + (z - P.z) * f, sz * f, c, a);
+}
 // ¿sale élite este enemigo? (probabilidad que crece con las oleadas)
 export function rollElite(G, type) {
   const n = G.wave, kinds = ALLOWED[type], many = (G.mods && G.mods.has('elites')) || (G.events && G.events.cur === 'elitewave');
@@ -35,10 +40,7 @@ export function rollElite(G, type) {
 export function makeElite(G, e, kind) {
   const E = ELITES[kind]; if (!E) return; e.elite = kind; e.maxHp = e.hp = Math.round(e.maxHp * 1.7); e.score = Math.round(e.score * 2);
   if (kind === 'armored') e.eSh = e.eShMax = Math.round(e.maxHp * 0.6);
-  if (kind === 'giant') {                                                                          // GIGANTE: todo crece un tercio (también sus esferas de impacto)
-    const f = 1.33, P = e.group.position; e.group.scale.multiplyScalar(f); if (e.type === 'medusa') e.S *= f; e.cy *= f; e.radius *= f; e.maxHp = e.hp = Math.round(e.maxHp * 1.45); e.score = Math.round(e.score * 1.3);
-    const sg = e.setGlow.bind(e); e.setGlow = (x, y, z, sz, c, a) => sg(P.x + (x - P.x) * f, P.y + (y - P.y) * f, P.z + (z - P.z) * f, sz * f, c, a);
-  }
+  if (kind === 'giant') { growEnemy(e, 1.33); e.maxHp = e.hp = Math.round(e.maxHp * 1.45); e.score = Math.round(e.score * 1.3); }   // GIGANTE: todo crece un tercio (también sus esferas de impacto)
   if (kind === 'frost') e.onDealt = () => { if (e.dead || !G.player.alive || G.perks.soles) return; G.player.mire = Math.max(G.player.mire || 0, 1.6); G.camera.getWorldDirection(_h); G.fx.popup('¡CONGELADO!', _h.multiplyScalar(1.6).add(G.head).add({ x: 0, y: -0.3, z: 0 }), '#bff4ff', 0.8); G.ui.flash('#9fe8ff', 0.16); G.audio.play('shieldHit', { vol: 0.5, pitch: 1.6 }); };
   if (kind === 'shock') e.zapCd = 1.5;
   if (kind === 'vamp') e.onDealt = (d) => { if (e.dead) return; e.heal(d * 1.5); G.fx.popup('+' + Math.round(d * 1.5), e.center(new THREE.Vector3()).add({ x: 0, y: 0.6, z: 0 }), '#ff5a8a', 0.8); };

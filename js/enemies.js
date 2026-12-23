@@ -18,7 +18,7 @@ const EXTRA = { ...EXTRA2, ...EXTRA3, ...EXTRA4, ...EXTRA5, ...EXTRA6 };
 // los jefes (≈100 KB de código) se descargan aparte: después de que el juego ya cargó y siempre antes de su oleada
 let BOSSES = null, WARM_B = null, bossP = null;
 export const loadBosses = () => bossP || (bossP = import('./bosses.js').then((m) => { BOSSES = m.BOSSES; WARM_B = m.WARM; return BOSSES; }).catch((e) => { bossP = null; throw e; }));
-import { EliteFX, makeElite, ELITES, eliteTick } from './elites.js';
+import { EliteFX, makeElite, ELITES, eliteTick, growEnemy } from './elites.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _t = new THREE.Vector3(), _s = new THREE.Vector3();
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -400,6 +400,7 @@ export class Enemies {
     const md = G.mods;
     if (md && md.has('armored')) e.maxHp = e.hp = Math.round(e.maxHp * (type === 'boss' ? 1.3 : 1.6));        // modificador BLINDADOS
     if (md && md.has('bighead') && type !== 'boss') this.bigHead(e);                                         // modificador CABEZONES
+    if (md && md.has('giants') && type !== 'boss' && type !== 'swarm' && !e.mini) { growEnemy(e, 1.25); e.maxHp = e.hp = Math.round(e.maxHp * 1.3); }   // 5.4: modificador GIGANTES
     if (type !== 'boss' && type !== 'swarm') {                                                         // IMPACTO: el cuerpo cuelga de un pivote que se inclina al recibir golpes
       const L = new THREE.Group(); L.name = 'lean'; while (e.group.children.length) L.add(e.group.children[0]); e.group.add(L); e.lean = L; e._lv = { x: 0, z: 0 }; e._kb = { x: 0, z: 0 }; e._stag = 0;
     }
