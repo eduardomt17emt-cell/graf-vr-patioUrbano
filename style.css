@@ -580,3 +580,17 @@ body.isphone .story .sseg, body.touchmode .story .sseg { margin-top: 5px; }
 #bigMap .bmcap { margin-top: 6px; font: 600 12px system-ui, sans-serif; color: #a9bddf; letter-spacing: .06em; }
 #bigMap .bmcap b { display: block; font: 900 15px system-ui, sans-serif; letter-spacing: .2em; color: #e8f1ff; }
 body.touchmode #radar, body.isphone #radar { pointer-events: auto; }
+/* 5.3: punto débil en la presentación del jefe y tarjeta de jefe DERROTADO */
+#bossIntro .bi-w { display: block; margin-top: 14px; font: 800 15px/1.3 "Segoe UI", system-ui, sans-serif; color: #fff; text-shadow: 0 0 12px var(--acc), 0 2px 6px rgba(0, 0, 0, .9); letter-spacing: .14em; text-transform: uppercase; white-space: normal; max-width: min(720px, 86vw); margin-left: auto; margin-right: auto; }
+#bossIntro .bi-w:empty { display: none; }
+#bossOutro { position: fixed; inset: 0; z-index: 30; pointer-events: none; --acc: #ff5a3c; }
+#bossOutro .bo-card { position: absolute; left: 50%; top: 47%; transform: translate(-50%, -50%); text-align: center; opacity: 0; white-space: nowrap; }
+#bossOutro .bo-k { display: block; font: 800 12px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: .5em; color: var(--acc); margin-bottom: 8px; }
+#bossOutro .bo-n { position: relative; display: inline-block; font: 900 clamp(36px, 6.4vw, 84px)/0.95 "Arial Black", Impact, "Segoe UI", sans-serif; letter-spacing: .06em; color: rgba(255, 255, 255, .55); }
+#bossOutro .bo-n::after { content: ""; position: absolute; left: -4%; right: -4%; top: 52%; height: .14em; background: var(--acc); box-shadow: 0 0 18px var(--acc); transform: scaleX(0); transform-origin: left; }
+#bossOutro .bo-d { display: block; margin-top: 6px; font: 900 clamp(22px, 3vw, 38px)/1 "Arial Black", Impact, sans-serif; letter-spacing: .4em; color: #fff; text-shadow: 0 0 22px var(--acc); }
+#bossOutro .bo-s { display: block; margin-top: 10px; font: 600 15px/1.2 "Segoe UI", system-ui, sans-serif; color: #c9d8f2; letter-spacing: .1em; }
+#bossOutro.go .bo-card { animation: boCard 3.2s ease-out both; }
+#bossOutro.go .bo-n::after { animation: boStrike .5s .45s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes boCard { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.85); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 82% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -42%); } }
+@keyframes boStrike { to { transform: scaleX(1); } }

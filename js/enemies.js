@@ -385,7 +385,7 @@ export class Enemies {
     let e;
     if (type === 'medusa') e = new Medusa(this, gate, w); else if (type === 'mine') e = new Mine(this, gate, w); else if (type === 'brute') e = new Brute(this, gate, w);
     else if (type === 'turret') e = new Turret(this, opts.x || 0, opts.z || 0, w);
-    else if (type === 'boss') { if (!BOSSES) { loadBosses(); return null; } e = new BOSSES[opts.kind || 'titan'](this, w, opts); }
+    else if (type === 'boss') { if (!BOSSES) { loadBosses(); return null; } e = new BOSSES[opts.kind || 'titan'](this, w, opts); e.kind = opts.kind || 'titan'; }
     else if (EXTRA[type]) e = new EXTRA[type](this, gate, w, opts);
     else throw new Error('enemigo desconocido: ' + type);
     return e;
@@ -596,7 +596,7 @@ export class Enemies {
   kill(e, info, point) {
     const G = this.G; if (e.dead) return; e.dead = true; const p = e.center(new THREE.Vector3());
     const big = BIG.has(e.type);
-    if (e.type === 'boss') { const bc = e.deathColor || [0.85, 0.6, 1]; G.cine = 1.7; G.timeScale = 0.25; G.fx.beam(p.x, p.y, p.z, p.x, p.y + 90, p.z, 1.4, bc, 1.3, 1); G.fx.shockwave(p.x, p.z, 18, bc, 1.0); for (let i = 0; i < 7; i++) setTimeout(() => G.fx.explosion(_w.set(p.x + R.range(-2, 2), p.y + R.range(-1.5, 1.5), p.z + R.range(-2, 2)), 1.6, { shake: 0.6 }), i * 170); G.fx.explosion(p, 3.2, { shake: 1 }); G.audio.play('bigBoom', { vol: 1 }); if (e.bossDeath) e.bossDeath(p); }
+    if (e.type === 'boss') { const bc = e.deathColor || [0.85, 0.6, 1]; G.cine = 1.7; G.timeScale = 0.25; G.fx.beam(p.x, p.y, p.z, p.x, p.y + 90, p.z, 1.4, bc, 1.3, 1); G.fx.shockwave(p.x, p.z, 18, bc, 1.0); for (let i = 0; i < 7; i++) setTimeout(() => G.fx.explosion(_w.set(p.x + R.range(-2, 2), p.y + R.range(-1.5, 1.5), p.z + R.range(-2, 2)), 1.25, { shake: 0.6 }), i * 170); G.fx.explosion(p, 2.4, { shake: 1 });   /* 5.3: menos fogonazo (antes la pantalla quedaba en blanco) */ G.audio.play('bigBoom', { vol: 1 }); if (e.bossDeath) e.bossDeath(p); }
     else if (e.deathFx) e.deathFx(p);
     else G.fx.explosion(p, e.type === 'mine' ? 0.9 : 1.5, { shake: big ? 0.35 : 0.12 });
     // 5.2: la última baja de la oleada en cámara lenta breve (como en las películas); se salta con impacto SUAVE o en la demo rápida
@@ -608,7 +608,7 @@ export class Enemies {
     if (e.type !== 'boss') this.gibs(e, p, info || {});
     this.kills++; this.killsByType[e.type] = (this.killsByType[e.type] || 0) + 1;
     const head = !!(info && (info.weak || info.zone === 'head' || info.zone === 'core' || info.zone === 'lente' || info.zone === 'ojo'));
-    if (info && info.kind !== 'chain') { G.stats.kill(e, info.wid); G.progress.onKill(e, info, info.wid); } if (e.type === 'boss') G.stats.bossDown(e);
+    if (info && info.kind !== 'chain') { G.stats.kill(e, info.wid); G.progress.onKill(e, info, info.wid); } if (e.type === 'boss') { const t0 = G.stats._boss.get(e); G.stats.bossDown(e); if (G.ui.bossOutro && !e.noOutro) G.ui.bossOutro(e, t0 !== undefined ? G.rtime - t0 : null); }
     G.score.kill(e, p, info || {}, head);
     G.pickups.drop(e, p); G.player.energy = Math.min(100, G.player.energy + (e.type === 'boss' ? 40 : 4));
     if (e.weak && G.events && G.events.cur === 'blitz') G.score.add(50, null, '', true);                    // RELÁMPAGO: bono por baja

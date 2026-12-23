@@ -2,6 +2,7 @@
 // En VR delega en vrui.js (paneles 3D). Los menús son "definiciones" (título, líneas, tarjetas, botones…) que se dibujan
 // igual en PC (HTML) y en VR (canvas), y se pueden apilar (submenús con VOLVER).
 import * as THREE from 'three';
+import { BEAST_BY } from './bestiary.js';
 import { iconSVG } from './icons.js';
 import { CFG } from './config.js';
 import { clamp, cap } from './util.js';
@@ -64,12 +65,22 @@ export class UI {
     if (vr || !el) this.toast(boss.title, 2.8, boss.subtitle);
     else {
       el.querySelector('.bi-k').textContent = 'JEFE · OLEADA ' + G.wave; el.querySelector('.bi-n').textContent = boss.title; el.querySelector('.bi-s').textContent = boss.subtitle || '';
+      { const B = BEAST_BY[boss.kind] || BEAST_BY[(boss.title || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')], w = el.querySelector('.bi-w'); if (w) w.textContent = B && B.weak ? 'PUNTO DÉBIL · ' + B.weak.replace(/\.$/, '') : ''; }   // 5.3
       el.style.setProperty('--acc', boss.accent || '#ff5a3c'); el.classList.remove('hidden', 'go'); void el.offsetWidth; el.classList.add('go');
       this.el.toast.classList.remove('show');                                     // que el aviso "OLEADA N" no se encime con la tarjeta
       clearTimeout(this.biT); this.biT = setTimeout(() => el.classList.add('hidden'), 3000);
     }
     if (G.state === 'playing' && !G.player.slow && !G.demoFast) { G.cine = 1.4; G.timeScale = 0.35; }
     G.input.pattern(-1, [[0.5, 120, 0], [0.9, 220, 200]]);
+  }
+
+  // 5.3: tarjeta de jefe DERROTADO (nombre tachado por una franja, tiempo de la pelea y vida que te quedó)
+  bossOutro(boss, t) {
+    const G = this.G, vr = G.renderer.xr.isPresenting, el = $('bossOutro'), hp = Math.max(0, Math.round(G.player.hp)), sub = (t ? 'en ' + Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0') : '') + ' · te quedó ' + hp + ' de vida';
+    if (vr || !el) { this.toast((boss.title || 'JEFE') + ' DERROTADO', 2.6, sub); return; }
+    el.querySelector('.bo-k').textContent = 'JEFE · OLEADA ' + G.wave; el.querySelector('.bo-n').textContent = boss.title || 'JEFE'; el.querySelector('.bo-s').textContent = sub;
+    el.style.setProperty('--acc', boss.accent || '#ff5a3c'); el.classList.remove('hidden', 'go'); void el.offsetWidth; el.classList.add('go');
+    clearTimeout(this.boT); this.boT = setTimeout(() => el.classList.add('hidden'), 3300);
   }
 
   /* ───── barra del jefe: segmentos por fase (66% y 33%), nombre y fase ───── */
