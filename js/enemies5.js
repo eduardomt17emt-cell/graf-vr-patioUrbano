@@ -153,7 +153,7 @@ class Mole extends Enemy {
     const G = this.G; this.setUnder(false); G.fx.explosion(p, 1.4, { shake: 0.4 }); G.fx.chunks(_v.copy(p), 8, 0.9, [0.9, 0.7, 0.15]); G.fx.sparks(p, 24, { speed: 7, color: [1, 0.7, 0.2], size: 0.07, life: 0.7, grav: 9 });
     G.fx.puff(p, 1.4, 1.4, [0.3, 0.28, 0.26], 0.6);
   }
-  onDeath() { this.hideGlow(); }
+  onDeath() { this.hideGlow(); const P = this.G.progress; if (P && P.unlock && !this.G.demo) P.unlock('topo'); }
 }
 
 /* ───────── TEJEDORA: guarda distancia, rodea y lanza telarañas en arco ───────── */

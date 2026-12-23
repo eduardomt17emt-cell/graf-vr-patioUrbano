@@ -43,6 +43,8 @@ export const ACHIEVEMENTS = [
   { id: 'hist3', g: '★3', c: '#ffcf5a', title: 'Capítulo perfecto', desc: 'Gana las 3 estrellas de un capítulo en una sola vuelta.' },
   { id: 'chips', g: 'M', c: '#8fd0ff', title: 'Archivista', desc: 'Encuentra todos los chips de memoria del modo historia.' },
   { id: 'histfin', g: 'Ω', c: '#ff4d5e', title: 'Señal apagada', desc: 'Termina el modo historia y apaga a OMEGA.' },
+  { id: 'hist7', g: '☀', c: '#ffb86b', title: 'Último turno', desc: 'Termina el epílogo AMANECER del modo historia.' },
+  { id: 'topo', g: 'T', c: '#ffb020', title: 'Desenterrado', desc: 'Derriba a un TOPO mientras está en la superficie... o a la EXCAVADORA.' },
 ];
 export const ACH_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
 const BOSS_ACH = { 'TITÁN': 'titan', 'GOLIAT': 'goliat', 'MATRIARCA': 'matriarca', 'LEVIATÁN': 'leviatan', 'CÉRBERO': 'cerbero', 'LEGIÓN': 'legion', 'FÉNIX': 'fenix', 'KRAKEN': 'kraken' };

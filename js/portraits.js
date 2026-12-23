@@ -150,9 +150,25 @@ function omega(c, t, talk, col) {
   for (let i = 0; i < 5; i++) { if (hash(Math.floor(t * 12) + i * 7) < 0.55) continue; const y = hash(Math.floor(t * 12) * 3 + i) * 100, h = 1 + hash(i + Math.floor(t * 9)) * 4; c.drawImage(c.canvas, 0, 0, c.canvas.width, c.canvas.height, (hash(i + t) - 0.5) * 6, 0, 100, 100); c.fillStyle = hex(col, 0.25); c.fillRect(0, y, 100, h); }   // falla de señal
   frame(c, col, 'SEÑAL HOSTIL', t);
 }
+// 5.3: IVÁN — joven técnico de la RED MANTIS: playera azul, chaleco naranja con franjas reflejantes y gorra azul hacia atrás
+function ivan(c, t, talk, col) {
+  backdrop(c, col, t);
+  c.fillStyle = '#2f5fae'; c.beginPath(); c.moveTo(10, 100); c.bezierCurveTo(14, 79, 32, 72, 50, 72); c.bezierCurveTo(68, 72, 86, 79, 90, 100); c.fill();          // playera
+  c.fillStyle = '#ff7a1a'; c.beginPath(); c.moveTo(14, 100); c.bezierCurveTo(18, 82, 30, 76, 40, 75); c.lineTo(44, 100); c.fill(); c.beginPath(); c.moveTo(86, 100); c.bezierCurveTo(82, 82, 70, 76, 60, 75); c.lineTo(56, 100); c.fill();   // chaleco
+  c.fillStyle = '#e8eef5'; c.fillRect(16, 88, 27, 3.2); c.fillRect(57, 88, 27, 3.2);                                                                              // franjas reflejantes
+  c.fillStyle = '#1a2a40'; rr(c, 60, 79, 13, 6, 1.4); c.fill(); c.fillStyle = '#ffd23a'; c.font = '900 4px system-ui, sans-serif'; c.textAlign = 'center'; c.fillText('MANTIS', 66.5, 83.4);
+  c.fillStyle = '#6e452c'; c.fillRect(45, 63, 10, 10);
+  face(c, { skin: '#9a6240', dark: '#5e3a24', y: 47, w: 16.5, h: 19.5 });
+  c.fillStyle = '#1a120e'; c.beginPath(); c.ellipse(50, 33, 17, 7, 0, Math.PI, 0); c.fill();                                                                       // cabello corto
+  eyes(c, { t, iris: '#24160e', look: 0.3, brow: '#1a120e', browY: -6, browTilt: 0.04 });
+  c.fillStyle = 'rgba(30,18,12,.55)'; c.beginPath(); c.ellipse(50, 63, 8, 3.2, 0, 0, Math.PI); c.fill();                                                          // barba de unos días
+  mouth(c, { talk, t, lip: '#6e3528', w: 4, smile: 0.75 });
+  c.fillStyle = '#2350a8'; c.beginPath(); c.ellipse(50, 30, 18.5, 9, 0, Math.PI, 0); c.fill(); c.fillRect(31.5, 29, 37, 3.6); c.fillStyle = '#1a3d86'; rr(c, 58, 27.5, 16, 3.2, 1.4); c.fill();   // gorra hacia atrás
+  rim(c, col); frame(c, col, 'RED MANTIS · TÉC.', t);
+}
 function narrator(c, t, talk, col) { backdrop(c, col, t); c.strokeStyle = hex(col, 0.8); c.lineWidth = 2; for (let i = 1; i <= 3; i++) { c.beginPath(); c.arc(50, 56, i * 11, -Math.PI * 0.8, -Math.PI * 0.2); c.stroke(); } c.fillStyle = col; c.beginPath(); c.arc(50, 56, 4, 0, TAU); c.fill(); frame(c, col, 'NARRACIÓN', t); }
 
-const DRAW = { R: rita, C: chispa, M: manuel, V: valeria, O: omega, N: narrator };
+const DRAW = { R: rita, C: chispa, M: manuel, V: valeria, O: omega, N: narrator, I: ivan };
 
 // c: contexto 2D · who: clave del personaje · s: tamaño en píxeles · t: tiempo (s) · talk: 0..1 si está hablando · col: color del personaje
 export function drawPortraitPro(c, who, s, t = 0, talk = 0, col = '#cfe4ff') {

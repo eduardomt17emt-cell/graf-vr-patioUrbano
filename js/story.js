@@ -205,7 +205,7 @@ export class Story {
     try { (this.comp || (this.comp = new Companions(G))).start(C); } catch (e) { G.report('personajes', e); }   // 5.3: CHISPA y los personajes en 3D
     G.state = 'cutscene'; this.cineStart();
     G.audio.setMusic('calm', 1.0);
-    this.play(step === 0 ? C.intro : [], () => this.stepStart(), { card: true });
+    this.play(step === 0 ? (C.recap ? [['N', 'ANTERIORMENTE… ' + C.recap], ...C.intro] : C.intro) : [], () => this.stepStart(), { card: true });   // 5.3: «anteriormente» al empezar el capítulo
   }
   stepStart(retry = false) {
     const G = this.G, S = this.step; if (!S) return;
@@ -284,7 +284,8 @@ export class Story {
     const P = G.progress; if (P) { if (ch.n === 1) P.unlock('hist1'); if (st.every(Boolean)) P.unlock('hist3');
       if (CHAPTERS.every((c) => c.chips.every((_, k) => this.save.chips.includes(c.id + '-' + k)))) P.unlock('chips'); if (ch.final) P.unlock('histfin'); }
     G.state = 'win'; G.audio.play('win'); G.audio.setMusic('calm', 2.0); try { G.gfx.fireworks(ch.final ? 14 : 8); } catch (e) { G.report('fuegos artificiales', e); }
-    if (ch.final) { this.save.done = true; this.store(); G.atmos.setTime('dawn'); this.cineStart(); this.play(EPILOGUE, () => { this.closeDlg(true); G.extras.credits(() => G.ui.showMenu(this.resultMenu()), G.renderer.xr.isPresenting); }); }
+    if (ch.post && ch.outro) { if (P) P.unlock('hist7'); G.atmos.setTime('dawn'); this.cineStart(); this.play(ch.outro, () => { this.closeDlg(true); G.ui.showMenu(this.resultMenu()); }, { card: true }); }   // 5.3: cierre del epílogo jugable
+    else if (ch.final) { this.save.done = true; this.store(); G.atmos.setTime('dawn'); this.cineStart(); this.play(EPILOGUE, () => { this.closeDlg(true); G.extras.credits(() => G.ui.showMenu(this.resultMenu()), G.renderer.xr.isPresenting); }); }
     else { this.closeDlg(true); G.ui.showMenu(this.resultMenu()); }
   }
   resultMenu() {
@@ -293,7 +294,7 @@ export class Story {
     const items = [];
     if (nx) items.push({ label: 'SIGUIENTE · CAP. ' + nx.n + ' ' + nx.title, primary: true, onClick: () => this.launch(i + 1) });
     items.push({ label: 'REPETIR CAPÍTULO', primary: !nx, onClick: () => this.launch(i) }, { label: 'MODO HISTORIA', onClick: () => { this.stop(); G.toMenu(); setTimeout(() => this.openMenu(), 50); } }, { label: 'MENÚ PRINCIPAL', onClick: () => { this.stop(); G.toMenu(); } });
-    return { title: ch.final ? '¡HISTORIA COMPLETADA!' : 'CAPÍTULO ' + ch.n + ' COMPLETADO', grid: true, primary: items[0].onClick,
+    return { title: ch.final ? '¡HISTORIA COMPLETADA!' : ch.post ? '¡EPÍLOGO COMPLETADO!' : 'CAPÍTULO ' + ch.n + ' COMPLETADO', grid: true, primary: items[0].onClick,
       lines: [{ t: stars(r.st), cls: 'rank' }, { t: ch.title, cls: 'big' },
         { t: (r.st[0] ? '★ Capítulo terminado' : '') + ' · ' + (r.st[1] ? '★ Sin reintentos' : '☆ Sin reintentos (te faltó)') + ' · ' + (r.st[2] ? '★ Los 3 chips de memoria' : '☆ Chips de memoria ' + r.got + '/3'), cls: 'small' },
         { t: 'Mejor resultado del capítulo: ' + stars(best) + ' · total de la historia ' + this.starCount() + '/' + CHAPTERS.length * 3 + ' estrellas', cls: 'small' },
@@ -339,8 +340,8 @@ export class Story {
     items.push({ label: () => 'Dificultad  ' + this.diffK.name, dec: () => { this.save.diff = D[(D.indexOf(this.save.diff) + D.length - 1) % D.length]; this.store(); }, inc: () => { this.save.diff = D[(D.indexOf(this.save.diff) + 1) % D.length]; this.store(); } },
       { label: 'ARCHIVO  ' + this.save.chips.length + '/' + CHIP_TOTAL, onClick: () => G.ui.push(this.archiveMenu()) }, { label: 'PERSONAJES', onClick: () => G.ui.push(this.castMenu()) }, { label: 'VOLVER', onClick: () => { if (!G.ui.pop()) { G.ui.hideMenu(); document.body.classList.remove('covermenu'); if (G.renderer.xr.isPresenting && G.state === 'menu' && G.titleMenu) G.ui.showMenu(G.titleMenu()); } } });
     return { title: 'MODO HISTORIA', grid: true, back: () => { if (G.renderer.xr.isPresenting && G.titleMenu) G.ui.showMenu(G.titleMenu()); else { G.ui.hideMenu(); document.body.classList.remove('covermenu'); } },
-      lines: [{ t: 'LA NOCHE DE LAS MÁQUINAS', cls: 'big' }, { t: 'Una noche, seis arenas. Los robots que cuidaban la ciudad ya no obedecen, y una voz que se hace llamar OMEGA quiere tomar el control antes del amanecer.', cls: 'small' },
-        { t: () => 'Estrellas ' + this.starCount() + '/' + CHAPTERS.length * 3 + ' · Chips de memoria ' + this.save.chips.length + '/' + CHIP_TOTAL + (this.save.done ? ' · HISTORIA COMPLETADA' : ''), cls: 'small' }, { t: () => this.diffK.desc, cls: 'small' }], items, cards, cardH: 250, cardCols: 3 };
+      lines: [{ t: 'LA NOCHE DE LAS MÁQUINAS', cls: 'big' }, { t: 'Una noche, seis arenas y un amanecer. Los robots que cuidaban la ciudad ya no obedecen, y una voz que se hace llamar OMEGA quiere tomar el control antes de que salga el sol.', cls: 'small' },
+        { t: () => 'Estrellas ' + this.starCount() + '/' + CHAPTERS.length * 3 + ' · Chips de memoria ' + this.save.chips.length + '/' + CHIP_TOTAL + (this.save.done ? ' · HISTORIA COMPLETADA' : ''), cls: 'small' }, { t: () => this.diffK.desc, cls: 'small' }], items, cards, cardH: CHAPTERS.length > 6 ? 196 : 250, cardCols: 3 };
   }
   brief(i) {
     const G = this.G, C = CHAPTERS[i], s = this.starsOf(C.id), got = C.chips.filter((_, k) => this.hasChip(C.id + '-' + k)).length, boss = C.steps.filter((x) => x.boss).map((x) => BOSS_NAMES[x.boss] || x.boss).join(' y ');

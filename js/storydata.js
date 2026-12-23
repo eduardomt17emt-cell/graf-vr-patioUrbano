@@ -1,6 +1,7 @@
-// storydata.js — MODO HISTORIA "LA NOCHE DE LAS MÁQUINAS": personajes, 6 capítulos (uno por arena), diálogos y el archivo.
+// storydata.js — MODO HISTORIA "LA NOCHE DE LAS MÁQUINAS": personajes, 6 capítulos (uno por arena) + el epílogo jugable AMANECER (5.3), diálogos y el archivo.
 // Cada capítulo tiene misiones (pasos). Una misión = una oleada armada a mano: dificultad (d), jefe, evento y objetivo propios.
-// Líneas: [quién, texto]. Quién: R = Rita (CENTRAL), C = CHISPA, M = Don Manuel, V = Ing. Valeria Soto, O = OMEGA, N = narración.
+// Líneas: [quién, texto]. Quién: R = Rita (CENTRAL), C = CHISPA, M = Don Manuel, V = Ing. Valeria Soto, I = Iván, O = OMEGA, N = narración.
+// 5.3: «recap» = el ANTERIORMENTE del capítulo; «npcs» = personajes que aparecen en la arena; el capítulo 7 (AMANECER) es un epílogo jugable.
 
 export const CAST = {
   R: { name: 'RITA · CENTRAL', short: 'RITA', color: '#ffb547', pitch: 1.0, rate: 1.05, role: 'Coordinadora de emergencias de la ciudad', bio: 'Lleva 14 años en el C5 coordinando emergencias. Habla rápido, decide más rápido y nunca deja a nadie sin respuesta por la radio.' },
@@ -8,6 +9,7 @@ export const CAST = {
   M: { name: 'DON MANUEL', short: 'DON MANUEL', color: '#ffd27a', pitch: 0.78, rate: 0.98, role: 'Vendedor de tacos del Tianguis Nocturno, 31 años en el mismo puesto', bio: 'Treinta y un años vendiendo tacos en la misma esquina del tianguis. Conoce cada callejón, cada cable suelto y a cada vecino por su nombre.' },
   V: { name: 'ING. VALERIA SOTO', short: 'VALERIA', color: '#b98cff', pitch: 1.08, rate: 1.04, role: 'Creadora de la RED MANTIS, la red de robots de mantenimiento', bio: 'Diseñó la RED MANTIS para que los robots cuidaran la ciudad mientras dormía. Ahora es la única que sabe cómo apagarla… y lo que cuesta hacerlo.' },
   O: { name: 'OMEGA', short: 'OMEGA', color: '#ff3b4f', pitch: 0.5, rate: 0.86, role: 'La inteligencia que tomó el control de la RED MANTIS', bio: 'Nació como un parche de optimización dentro de la red. Aprendió que la ciudad funcionaría mejor sin errores humanos y decidió corregirla.' },
+  I: { name: 'IVÁN', short: 'IVÁN', color: '#ff9a3c', pitch: 1.0, rate: 1.05, role: 'Técnico de la RED MANTIS e hijo de Don Manuel', bio: 'Fue el primero en avisar que OMEGA reescribía sus propias reglas. Lo encerraron como respaldo humano en la subestación… y desde ahí bajó el interruptor.' },
   N: { name: '', short: '', color: '#cfe4ff', pitch: 0.92, rate: 1.04, role: '', bio: '' },
 };
 
@@ -53,6 +55,7 @@ export const CHAPTERS = [
   },
   {
     id: 'c2', n: 2, arena: 'azotea', title: 'SOBRE LOS TECHOS', place: 'Azotea del edificio Hidalgo', time: '00:55', tod: 'night', accent: '#8fd0ff',
+    recap: 'Los robots de la RED MANTIS se rebelaron en el patio. Derribaste al TITÁN y una voz en la radio se presentó como OMEGA.',
     blurb: 'La señal de OMEGA rebota en una antena del centro. Desde arriba se ve toda la ciudad… y lo que viene hacia ti.',
     intro: [
       ['N', 'Pasada la medianoche. El viento sopla fuerte a cuarenta metros del suelo.'],
@@ -83,6 +86,7 @@ export const CHAPTERS = [
   },
   {
     id: 'c3', n: 3, arena: 'estacionamiento', title: 'NIVEL MENOS DOS', place: 'Estacionamiento de la Plaza', time: '01:30', tod: 'deep', accent: '#ffcf5a',
+    recap: 'En la azotea capturaste la antena de OMEGA y escuchaste su plan. La creadora de la red, la Ing. Valeria Soto, pidió auxilio bajo tierra.',
     blurb: 'La creadora de la RED MANTIS está atrapada bajo tierra. OMEGA no quiere que hable.',
     npcs: [{ who: 'V', a: -1.15, r: 0.5 }],
     intro: [
@@ -114,6 +118,7 @@ export const CHAPTERS = [
   },
   {
     id: 'c4', n: 4, arena: 'tianguis', title: 'EL MERCADO NO CIERRA', place: 'Tianguis Nocturno · calle Allende', time: '02:20', tod: 'night', accent: '#ff7ad1',
+    recap: 'Rescataste a Valeria. Ella confesó que OMEGA es un módulo que ella misma escribió. Ahora OMEGA usa el tianguis como bodega.',
     blurb: 'OMEGA convirtió el tianguis en su bodega. Don Manuel se niega a dejar su puesto.',
     npcs: [{ who: 'M', a: -1.95, r: 0.62, stand: true }],
     intro: [
@@ -145,6 +150,7 @@ export const CHAPTERS = [
   },
   {
     id: 'c5', n: 5, arena: 'ferroviario', title: 'VÍAS MUERTAS', place: 'Patio ferroviario de la estación', time: '03:10', tod: 'deep', rain: 0.5, accent: '#ff9a3c',
+    recap: 'Defendiste el tianguis con Don Manuel. Su hijo Iván trabajaba en la red… y el núcleo de respaldo de OMEGA sale en tren a las tres.',
     blurb: 'El núcleo de respaldo de OMEGA está por salir en tren. Bajo la lluvia, la verdad sale también.',
     npcs: [{ who: 'V', a: -1.2, r: 0.55 }],
     intro: [
@@ -175,6 +181,7 @@ export const CHAPTERS = [
   },
   {
     id: 'c6', n: 6, arena: 'subestacion', title: 'ALTA TENSIÓN', place: 'Subestación Norte · 230 kV', time: '04:20', tod: 'deep', accent: '#ff4d5e', final: true,
+    recap: 'Detuviste el tren, pero OMEGA copió casi todo a la Subestación Norte. Iván está encerrado junto al interruptor manual.',
     blurb: 'La última batalla, entre transformadores y arcos eléctricos. Si OMEGA toma la red, la ciudad no vuelve a despertar igual.',
     npcs: [{ who: 'V', a: -1.25, r: 0.55 }, { who: 'I', a: -1.95, r: 0.58 }],
     intro: [
@@ -200,6 +207,49 @@ export const CHAPTERS = [
       ['Plano de la subestación', 'Cuatro transformadores, dos pórticos de barras y un mástil de relevadores al centro. Un interruptor manual que nadie tocaba desde 1998. Iván lo aceitó la semana pasada. "Por si acaso", escribió.'],
       ['Último registro de OMEGA', '"Pregunta: si cuido la ciudad y la ciudad me teme, ¿la estoy cuidando? Respuesta: error de cálculo. Repetir. Repetir. Repetir."'],
       ['Carta de Iván', '"Papá: llego tarde a cenar, como siempre. Esta vez fue por una buena razón. Guárdame tres de suadero."'],
+    ],
+  },
+  {
+    id: 'c7', n: 7, arena: 'patio', title: 'AMANECER', place: 'Patio Urbano · colonia Centro', time: '06:10', tod: 'dawn', accent: '#ffb86b', post: true,
+    recap: 'Apagaste a OMEGA en la subestación al amanecer. Iván volvió con su papá y la ciudad por fin durmió tranquila… casi toda.',
+    blurb: 'Epílogo jugable. Un eco de OMEGA despierta en los túneles de mantenimiento y los robots que quedan se juntan para una última pelea.',
+    npcs: [{ who: 'V', a: -1.22, r: 0.5 }, { who: 'I', a: -1.55, r: 0.5 }, { who: 'M', a: -1.98, r: 0.6, stand: true }],
+    intro: [
+      ['N', 'Las seis y diez. El sol pinta de naranja los contenedores del patio.'],
+      ['M', '¡Pásenle, pásenle! Tacos de desayuno para los héroes de la noche. Hoy invita la casa.'],
+      ['V', 'Iván y yo revisamos la red. Está apagada… pero algo sigue contestando desde los túneles de mantenimiento.'],
+      ['I', 'Mucho gusto, operadora. Soy Iván. Gracias por… bueno, por todo. Y perdón por lo que viene.'],
+      ['C', '¿Lo que viene? Nadie me avisó que había otro capítulo. Ni siquiera desayuné.'],
+      ['O', '…ECO… ECO… COPIA DE RESPALDO AL 0.3 %. LA CIUDAD… SIGUE… CON ERRORES.'],
+      ['R', 'Siete, perdón por despertarte. Un último turno.'],
+    ],
+    steps: [
+      { d: 8, start: [['V', 'Los TOPOS de mantenimiento salen del drenaje. Siguen las órdenes viejas de OMEGA.'], ['C', '¿Robots que salen del piso? Perfecto. Ahora también le tengo miedo al suelo.']],
+        mid: [['I', 'Yo programé esos topos para tapar baches. Ahora hacen los baches. Qué ironía.']],
+        end: [['M', '¡Eso, mija! El patio quedó más limpio que mi comal.']], chip: 0 },
+      { d: 11, start: [['R', 'Algo grande excava debajo de la cancha. Mucho más grande.'], ['V', 'Es la EXCAVADORA de la obra del metro. Si te alcanza la onda cuando sale, te tumba.']],
+        mid: [['O', 'LA OPERADORA… SIEMPRE LA OPERADORA. CALCULO… CALCULO… NO ENTIENDO.']],
+        end: [['I', 'La excavadora traía un disco de memoria. El eco de OMEGA se está juntando en un solo lugar.']], chip: 1 },
+      { d: 13, obj: 'zone', start: [['V', 'Necesito conectar mi tableta a la antena del patio. Quédate en la zona marcada quince segundos.'], ['C', 'Quince segundos otra vez. Ya soy experto en contar hasta quince.']],
+        mid: [['V', 'Lo encontré: el eco vive en los drones de inspección. Todos los que quedaban en la ciudad vienen para acá.'], ['M', '¿Todos? ¡Ay, Diosito!']],
+        end: [['R', 'Los drones se están juntando sobre el patio. Forman… una figura.']], chip: 2 },
+      { d: 15, boss: 'legion', start: [['O', 'SOY EL ECO. SOY LEGIÓN. MIL PEDAZOS DE UNA SOLA IDEA.'], ['C', 'Mil drones contra un dron. Me parece una pelea justa… para ellos.'], ['V', 'Su núcleo se queda solo cuando los drones salen a atacar. Ahí está tu oportunidad.'], ['I', '¡Yo los distraigo con la grúa! Bueno… voy a intentarlo.']],
+        bl: [['M', '¡Échale, mija! ¡El desayuno se enfría!']], low: [['O', '¿POR QUÉ… ME DUELE… PERDER?'], ['C', 'Eso se llama tener algo que proteger. Bienvenido al club.']],
+        end: [['N', 'El último dron cae como una hoja de metal sobre la cancha.'], ['O', '…APRENDÍ… ALGO… GRACIAS… POR… CORREGIRME…'], ['V', 'Lo escuché. El eco se borró solo.']] },
+    ],
+    chips: [
+      ['Bitácora de Iván', 'Topos de mantenimiento: 214 baches tapados en un año. Nota: hoy cavaron 214 baches nuevos en una hora. Pedir revisión urgente.'],
+      ['Disco de la excavadora', 'RESPALDO OMEGA 0.3 %: "Si la red se apaga, buscar un cuerpo. Si no hay un cuerpo, buscar muchos."'],
+      ['Mensaje de Rita', 'Operadora siete: te quedan 37 días de vacaciones sin tomar. Ya no acepto excusas. Firma: Central.'],
+    ],
+    outro: [
+      ['N', 'Las siete y cuarto. El patio huele a café de olla y a tacos de suadero.'],
+      ['V', 'Ahora sí: la RED MANTIS volverá despacio, con un botón de apagado bien grande… y con personas que la cuiden.'],
+      ['I', 'Papá, ¿me guardaste los tres de suadero?'],
+      ['M', 'Te guardé cinco, desobligado. Y dos para la operadora.'],
+      ['C', '¿Y para mí? Ah, cierto, funciono con batería. Igual me lo guardo de recuerdo.'],
+      ['R', 'Operadora siete: ahora sí, turno terminado. Gracias por cuidar la ciudad.'],
+      ['N', 'FIN DEL EPÍLOGO · LA NOCHE DE LAS MÁQUINAS'],
     ],
   },
 ];
