@@ -365,7 +365,7 @@ export class Enemies {
   loadBosses() { return loadBosses(); }
   // arma de antemano la geometría de lo que trae la oleada (durante la cuenta regresiva, no a media pelea)
   prewarm(types, bossKind) {
-    geos(); if (types.some((t) => EXTRA2[t])) warmExtra(); if (types.some((t) => EXTRA3[t])) warm3(this.G); if (types.some((t) => EXTRA4[t])) warm4(); if (types.some((t) => EXTRA5[t])) warm5(); if (types.some((t) => EXTRA6[t])) warm6();
+    geos(); if (types.some((t) => EXTRA2[t])) warmExtra(); if (types.some((t) => EXTRA3[t])) warm3(this.G); if (types.some((t) => EXTRA4[t])) warm4(); if (types.some((t) => EXTRA5[t])) warm5(); if (types.some((t) => EXTRA6[t])) warm6(this.G);
     if (bossKind) loadBosses().then(() => { if (WARM_B[bossKind]) WARM_B[bossKind](); }).catch((e) => console.warn('jefes:', e));
     if (!this.flashWarm) { this.flashWarm = true; const m = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01), this.flashMat); m.position.y = -50; this.G.scene.add(m); try { this.G.renderer.compile(m, this.G.camera); } catch (e) { /* opcional */ } this.G.scene.remove(m); m.geometry.dispose(); }
   }

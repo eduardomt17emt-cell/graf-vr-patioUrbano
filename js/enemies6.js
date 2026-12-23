@@ -56,7 +56,14 @@ const geos = lazy(() => {
     ...ring(6, (i, a) => sp(0.05, 'eyeCyan', Math.cos(a + Math.PI / 6) * 0.78, Math.sin(a + Math.PI / 6) * 0.78, -0.03, 1, 1, 1, 6))]);
   return g;
 });
-export const warm6 = () => geos();
+// 5.4: además de la geometría, compila de una vez los materiales propios (espejo, cúpula, sombra): sin tirón al aparecer el primero (en el Quest se nota)
+export const warm6 = (G) => {
+  geos(); if (!G || warm6.done) return; warm6.done = true; const box = new THREE.BoxGeometry(0.01, 0.01, 0.01);
+  for (const mat of [new THREE.MeshStandardMaterial({ color: 0xd8e8ff, metalness: 1, roughness: 0.06, envMapIntensity: 2.4, emissive: 0x6fb6ff, emissiveIntensity: 0.12 }), domeMat(), blobMat()]) {
+    const m = new THREE.Mesh(box, mat); m.position.y = -50; G.scene.add(m); try { G.renderer.compile(m, G.camera); } catch (e) { /* opcional */ } G.scene.remove(m);
+  }
+  box.dispose();
+};
 export const bomberGeo = () => geos().bomber;                                   // 5.4: también lo usan los aviones del evento BOMBARDEO
 
 /* ───────────────────────── BOMBARDERO ───────────────────────── */

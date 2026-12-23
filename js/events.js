@@ -57,7 +57,7 @@ export class WaveEvents {
     if (id === 'lowgrav') { this.setGravity(LOWG); G.audio.play('wave', { vol: 0.5, pitch: 0.6 }); for (const p of G.physics.props) if (!p.dead && !p.held) { p.body.wakeUp(); p.body.velocity.y += R.range(1.5, 3.5); } }
     if (id === 'meteors') { this.meteorT = 2; G.atmos.lightning(200, false); }
     if (id === 'raid') { this.raidT = 2; this.planes = this.planes || []; }
-    if (id === 'golden') { this.goldT = 2.5; this.gold = null; }
+    if (id === 'golden') { this.goldT = 2.5; this.gold = null; const gm = this.goldMat(); if (!this.goldWarm) { this.goldWarm = 1; const m = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01), gm); m.position.y = -50; G.scene.add(m); try { G.renderer.compile(m, G.camera); } catch (e) { /* opcional */ } G.scene.remove(m); m.geometry.dispose(); } }   // se compila antes de que salga
     G.ui.flash(id === 'blackout' ? '#000000' : id === 'storm' ? '#a7b4ff' : id === 'toxic' ? '#5cff3a' : id === 'lowgrav' ? '#b28cff' : '#ffb23a', 0.25);
     setTimeout(() => { if (this.cur === id) G.ui.hint(EVENTS[id].hint, 5); }, 2600);
   }
@@ -203,13 +203,14 @@ export class WaveEvents {
     if (this.cur === 'golden' || this.gold) this.updateGold(dt, playing);
   }
   // 5.4: CAZA DORADA: un LADRÓN dorado corre de compuerta en compuerta durante 25 s; si lo derribas suelta un núcleo de sobrecarga, vida, chatarra y puntos
+  goldMat() { const G = this.G; return G._goldMat || (G._goldMat = new THREE.MeshStandardMaterial({ color: 0xffc443, emissive: 0x4a2c00, emissiveIntensity: 1, metalness: 0.9, roughness: 0.28, envMapIntensity: 1.6 })); }
   updateGold(dt, playing) {
     const G = this.G;
     if (this.cur === 'golden' && !this.gold && this.goldT > 0) {
       this.goldT -= dt; if (this.goldT > 0 || !playing) return;
       const gi = R.int(0, G.world.gates.length - 1), e = G.enemies.spawn('thief', gi, { quiet: true }); if (!e) { this.goldT = 0.5; return; }
       this.gold = e; e.golden = true; e.goldLeft = 25; e.maxHp = e.hp = Math.round(e.maxHp * 2.6); e.score = 1500; e.glowCol = [1, 0.8, 0.25]; e.flee();
-      const gm = G._goldMat || (G._goldMat = new THREE.MeshStandardMaterial({ color: 0xffc443, emissive: 0x4a2c00, emissiveIntensity: 1, metalness: 0.9, roughness: 0.28, envMapIntensity: 1.6 }));
+      const gm = this.goldMat();
       for (const m of e.meshes) { m.userData.mat = gm; m.material = gm; }
       const esc = e.escape.bind(e); e.escape = () => {                                                  // mientras le quede tiempo, en vez de irse busca otra compuerta
         if (e.goldLeft > 0) { const gs = G.world.gates.filter((g) => g !== e.gate); e.gate = R.pick(gs); return; }
