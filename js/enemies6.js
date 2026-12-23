@@ -216,6 +216,7 @@ class Espejo extends Enemy {
   }
   spheres() { const o = super.spheres(); if (this.lift > 0.4) o[3].r = 0; return o; }
   filterDamage(dmg, info, point) {
+    if (info && info.zone === 'bateria' && !(this.alarm > 0)) { this.alarm = 1.4; this.dir = -this.dir; this.G.fx.sparks(point, 10, { speed: 5, color: [1, 0.85, 0.3], size: 0.06, life: 0.4, grav: 6 }); }   // 5.4: si le das en la batería se voltea rápido y se aparta
     if (!info || info.zone !== 'mirror' || this.lift > 0.4) return dmg;
     if (info.kind === 'explosion' || info.kind === 'melee' || info.kind === 'prop' || info.kind === 'chain') return dmg;
     const G = this.G; this.glint = 0.18; this._refl = true; G.fx.flare(point, 0.8, [0.8, 0.95, 1], 0.08, 3); G.fx.sparks(point, 4, { speed: 3, color: [0.85, 0.95, 1], size: 0.04, life: 0.2, grav: 0 });
@@ -233,8 +234,8 @@ class Espejo extends Enemy {
     const dx = H.x - P.x, dz = H.z - P.z, d = Math.hypot(dx, dz) || 1;
     if (this.st === 'guard') {                                                                         // rueda de lado a 7-11 m, siempre de frente (gira despacio: puedes flanquearlo)
       let mx = -dz / d * this.dir * 0.8, mz = dx / d * this.dir * 0.8; const k = d > 11 ? 1 : d < 7 ? -1 : 0; mx += dx / d * k; mz += dz / d * k;
-      if (this.state !== 'spawn') { const ox = P.x, oz = P.z; this.slide(dt, mx, mz, this.spd, 0.8); this.roll += Math.hypot(P.x - ox, P.z - oz) / 0.48; if (Math.random() < dt * 0.25) this.dir = -this.dir; }
-      this.faceTo(H, 1.5, dt); this.lift = Math.max(0, this.lift - dt * 3);
+      if (this.state !== 'spawn') { const ox = P.x, oz = P.z; this.slide(dt, mx, mz, this.spd * (this.alarm > 0 ? 1.6 : 1), 0.8); this.roll += Math.hypot(P.x - ox, P.z - oz) / 0.48; if (Math.random() < dt * 0.25) this.dir = -this.dir; }
+      this.alarm = Math.max(0, (this.alarm || 0) - dt); this.faceTo(H, this.alarm > 0 ? 5 : 1.5, dt); this.lift = Math.max(0, this.lift - dt * 3);
       if (this.st_t <= 0 && play && d < 20 && this.state !== 'spawn') { this.st = 'fire'; this.st_t = 1.5; this.shots = 0; G.audio.play('charge', { pos: P, dur: 0.5, vol: 0.6, pitch: 1.6 }); }
     } else {                                                                                           // levanta el espejo y dispara 3 ráfagas: ahí es vulnerable de frente
       this.faceTo(H, 3, dt); this.lift = Math.min(1, this.lift + dt * 4); const k = 1.5 - this.st_t;
