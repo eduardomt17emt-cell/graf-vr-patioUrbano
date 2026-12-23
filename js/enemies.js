@@ -615,6 +615,11 @@ export class Enemies {
     G.score.kill(e, p, info || {}, head);
     G.pickups.drop(e, p); G.player.energy = Math.min(100, G.player.energy + (e.type === 'boss' ? 40 : 4));
     if (e.weak && G.events && G.events.cur === 'blitz') G.score.add(50, null, '', true);                    // RELÁMPAGO: bono por baja
+    if (e.elite === 'twin' && G.state === 'playing') for (const sd of [-1, 1]) {                      // 5.4: élite DUPLICADOR: se parte en dos copias más chicas
+      const c = this.spawn(e.type, 0, { at: { x: p.x + sd * 0.9, z: p.z + sd * 0.4 }, weak: true, quiet: true }); if (!c) continue;
+      c.group.scale.multiplyScalar(0.72); if (c.S) c.S *= 0.72; c.cy *= 0.72; c.radius *= 0.72; c.maxHp = c.hp = Math.max(1, Math.round(c.maxHp * 0.45)); c.score = Math.round(c.score * 0.4); c.state = 'go'; c.t = 1;
+      G.fx.sparks(p, 12, { speed: 4, color: [1, 0.55, 0.85], size: 0.06, life: 0.5, grav: 3 });
+    }
     if (e.elite === 'volatile') {                                                                     // élite EXPLOSIVO: estalla un instante después
       const q = new THREE.Vector3(p.x, 0.5, p.z); G.fx.mark(q.x, q.z, 4.4, 0.75, [1, 0.45, 0.12]); G.audio.play('charge', { pos: q, dur: 0.7, vol: 0.8, pitch: 1.4 });
       this.delayed.push({ t: 0.75, fn: () => { const ps = G.srcE; G.srcE = { type: e.type, label: 'Élite explosivo' }; G.physics.explode(q, 4.4, 60, { big: true, playerScale: 1.0 }); G.srcE = ps; } });
@@ -697,7 +702,7 @@ export class Enemies {
       if (e.stun > 0 && e.type !== 'brute' && !e.stunImmune) { e.stun -= gdt; e.update(0); } else e.update(gdt * k * sk);
       if (e.lean && !e.dead) this.impactStep(e, gdt);
       if (e.bubbleT > 0) e.bubbleT -= gdt;
-      if (e.elite === 'shock' || e.elite === 'frost' || e.elite === 'giant') eliteTick(G, e, gdt);
+      if (e.elite === 'shock' || e.elite === 'frost' || e.elite === 'giant' || e.elite === 'stealth') eliteTick(G, e, gdt);
       if (e.elite === 'regen' && !e.dead && e.hp < e.maxHp && e.age - (e.lastHit || -9) > (e.type === 'boss' ? 3 : 1.6)) { e.hp = Math.min(e.maxHp, e.hp + e.maxHp * (e.type === 'boss' ? 0.008 : 0.04) * gdt); /* un jefe élite regenera más lento: se esconde, vuela o se entierra */ if (Math.random() < gdt * 10) { const c = e.center(_t); G.fx.add.emit(c.x + R.range(-0.5, 0.5), c.y, c.z + R.range(-0.5, 0.5), 0, 1.2, 0, 0.6, 0.12, 0.02, 0.3, 1, 0.5, 0.9, -0.3, 1, 1); } }
       if (e.dead) continue;
       if (gdt > 1e-5 && e.type !== 'boss') { e.idleFx(gdt); this.wearFx(e, gdt); }

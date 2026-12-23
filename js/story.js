@@ -503,6 +503,8 @@ const ELITE_BARKS = {
   giant: [['C', '¿Ese siempre fue tan grande? ¡ÉLITE GIGANTE! Apunta a su punto débil, que también creció.']],
   shock: [['V', 'ÉLITE ELÉCTRICO: descarga todo lo que tiene cerca. Pelea a distancia.']],
   frost: [['R', 'ÉLITE GÉLIDO: si te pega, te congela los pies. Mantén la distancia.']],
+  stealth: [['V', 'Ese casi no se ve: ÉLITE FURTIVO. De lejos desaparece del radar; acércate o dale un tiro para descubrirlo.']],
+  twin: [['C', '¡Cuidado, ese es DUPLICADOR! Cuando caiga van a salir dos chiquitos. Dos. Chiquitos. Qué miedo.']],
 };
 const FURY_BARKS = [['R', '¡Está en FURIA FINAL! Ya casi lo tienes, Siete: busca los huecos.'], ['C', '¡Se enojó! Eso significa que le queda poquito. ¿Verdad? ¿VERDAD?'], ['V', 'Sus sistemas están al límite: ataca más rápido, pero ya no aguanta mucho.']];
 const CHIP_BARKS = [['C', '¡Chip recuperado! Lo descifro y lo guardo en el ARCHIVO.'], ['C', 'Otro chip. Esto empieza a parecer un rompecabezas… y a mí me encantan.'], ['V', 'Ese es el último del capítulo. Con esto entiendo un poco más lo que hizo OMEGA.']];

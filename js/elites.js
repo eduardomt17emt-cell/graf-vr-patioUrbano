@@ -1,6 +1,7 @@
 // elites.js — enemigos ÉLITE (desde la oleada 8): un enemigo común con aura de color, anillo en el piso y una habilidad extra.
 //   BLINDADO (escudo extra) · VELOZ (todo más rápido) · EXPLOSIVO (estalla al morir) · REGENERADOR (se cura) · VAMPÍRICO (se cura al herirte)
 //   5.3: GIGANTE (un tercio más grande y aguanta el doble) · ELÉCTRICO (te electrocuta si te le acercas) · GÉLIDO (sus golpes te congelan los pies)
+//   5.4: FURTIVO (casi invisible de lejos, fuera del radar) · DUPLICADOR (al caer se parte en dos copias)
 // Máximo 2 a la vez; sueltan el doble de chatarra y dan el doble de puntos.
 import * as THREE from 'three';
 import { R } from './util.js';
@@ -14,11 +15,13 @@ export const ELITES = {
   giant: { name: 'GIGANTE', col: [0.85, 0.55, 1], desc: 'es enorme y aguanta el doble: apunta a su punto débil' },
   shock: { name: 'ELÉCTRICO', col: [0.45, 0.85, 1], desc: 'electrocuta todo lo que tiene cerca: mantén la distancia' },
   frost: { name: 'GÉLIDO', col: [0.7, 0.95, 1], desc: 'sus golpes te congelan los pies un momento' },
+  stealth: { name: 'FURTIVO', col: [0.62, 0.62, 0.8], desc: 'de lejos se vuelve casi invisible y no sale en el radar: se descubre si te acercas o le das' },
+  twin: { name: 'DUPLICADOR', col: [1, 0.55, 0.85], desc: 'al caer se parte en dos copias más chicas' },
 };
 // 5.3: más máquinas pueden salir como élite (y con los tres rasgos nuevos)
-const ALLOWED = { medusa: ['armored', 'swift', 'regen', 'vamp', 'frost'], mine: ['armored', 'swift'], brute: ['armored', 'swift', 'volatile', 'regen', 'vamp', 'giant', 'shock', 'frost'],
-  leaper: ['armored', 'swift', 'volatile', 'regen', 'vamp', 'giant', 'shock', 'frost'], guardian: ['swift', 'volatile', 'regen', 'vamp', 'giant', 'shock'], medic: ['armored', 'swift', 'giant'],
-  thief: ['armored', 'swift', 'shock'], weaver: ['armored', 'swift', 'regen', 'giant', 'frost'], mole: ['armored', 'swift', 'volatile', 'shock'], splitter: ['swift', 'regen', 'shock', 'frost'], pulsar: ['armored', 'regen'] };;
+const ALLOWED = { medusa: ['armored', 'swift', 'regen', 'vamp', 'frost', 'stealth', 'twin'], mine: ['armored', 'swift', 'twin'], brute: ['armored', 'swift', 'volatile', 'regen', 'vamp', 'giant', 'shock', 'frost', 'stealth', 'twin'],
+  leaper: ['armored', 'swift', 'volatile', 'regen', 'vamp', 'giant', 'shock', 'frost', 'stealth', 'twin'], guardian: ['swift', 'volatile', 'regen', 'vamp', 'giant', 'shock'], medic: ['armored', 'swift', 'giant'],
+  thief: ['armored', 'swift', 'shock', 'stealth'], weaver: ['armored', 'swift', 'regen', 'giant', 'frost', 'stealth', 'twin'], mole: ['armored', 'swift', 'volatile', 'shock'], splitter: ['swift', 'regen', 'shock', 'frost'], pulsar: ['armored', 'regen'] };;
 export const MAX_ELITES = 2;
 
 // ¿sale élite este enemigo? (probabilidad que crece con las oleadas)
@@ -57,6 +60,13 @@ export function eliteTick(G, e, dt) {
       if (d < R0 && G.player.alive && G.state === 'playing') { e._zap = 0.22; const ps = G.srcE; G.srcE = e; G.player.hurt(G.perks.insul ? 2.8 : 7, c); G.srcE = ps; G.audio.play('zap', { pos: c, vol: 0.7 }); G.fx.sparks(_h, 8, { speed: 5, color: [0.55, 0.9, 1], size: 0.06, life: 0.35, grav: 2 }); }
       else G.fx.ring(_h.set(c.x, 0.08, c.z), 0.3, R0, [0.45, 0.85, 1], 0.35);                     // descarga al aire: muestra hasta dónde llega
     }
+  } else if (e.elite === 'stealth') {                                                               // FURTIVO: casi invisible de lejos; se descubre cerca o al recibir un golpe
+    const P = e.group.position, d = Math.hypot(G.head.x - P.x, G.head.z - P.z), want = d > 9 && e.age - (e.lastHit || -9) > 2 && e.state !== 'spawn';
+    if (want !== !!e.cloaked) {
+      e.cloaked = want; const cm = G._cloakMat || (G._cloakMat = Object.assign(e.M.mat.clone(), { transparent: true, opacity: 0.16, depthWrite: false }));
+      for (const m of e.meshes) { m.userData.mat = want ? cm : undefined; if (!(e.flash > 0)) m.material = want ? cm : e.M.mat; m.castShadow = !want; }
+      G.fx.sparks(e.center(_c), 10, { speed: 2.5, color: [0.7, 0.7, 0.9], size: 0.05, life: 0.4, grav: 0 }); if (!want) G.audio.play('blink', { pos: P, vol: 0.5 });
+    }
   } else if (e.elite === 'giant') {                                                                 // GIGANTE: levanta polvo al caminar
     const v = e.vw ? Math.hypot(e.vw.x, e.vw.z) : 0; if (v > 0.6 && Math.random() < dt * 5) { const P = e.group.position, r = e.radius || 0.8; G.fx.puff(_h.set(P.x + R.range(-0.6, 0.6) * r, 0.12, P.z + R.range(-0.6, 0.6) * r), 0.7 + r * 0.4, 1.0, [0.3, 0.28, 0.27], 0.5); }
   } else if (e.elite === 'frost' && Math.random() < dt * 4) { const c = e.center(_c); G.fx.sparks(_h.set(c.x + R.range(-0.5, 0.5) * e.radius, c.y + R.range(-0.3, 0.5) * e.radius, c.z + R.range(-0.5, 0.5) * e.radius), 1, { speed: 0.6, color: [0.8, 0.97, 1], size: 0.05, life: 0.7, grav: -0.4 }); }
@@ -75,7 +85,7 @@ export class EliteFX {
   update(list, t) {
     let n = 0; const M = this.G.enemies;
     for (const e of list) {
-      if (!e.elite || e.dead || n >= this.N) continue; const E = ELITES[e.elite], P = e.group.position, r = (e.radius || 0.6) * 1.5 + 0.3, warn = e.elite === 'shock' && e.zapCd < 0.55;   // 5.3: el ELÉCTRICO avisa antes de descargar
+      if (!e.elite || e.dead || n >= this.N || e.cloaked) continue; const E = ELITES[e.elite], P = e.group.position, r = (e.radius || 0.6) * 1.5 + 0.3, warn = e.elite === 'shock' && e.zapCd < 0.55;   // 5.3: el ELÉCTRICO avisa antes de descargar
       const k = warn ? 1.12 + 0.18 * Math.sin(t * 34) : 0.85 + 0.15 * Math.sin(t * 5 + e.seed), c = warn ? [0.85, 0.97, 1] : E.col;
       this._e.set(0, t * 1.2, 0); this._q.setFromEuler(this._e); this._m.compose(this._p.set(P.x, 0.06, P.z), this._q, this._s.set(r * k, 1, r * k)); this.mesh.setMatrixAt(n, this._m); this.mesh.setColorAt(n, this._c.setRGB(c[0], c[1], c[2])); n++;
       if (e.auraIdx >= 0) { const cc = e.center(this._p), sh = e.eSh > 0; M.glow.set(e.auraIdx, cc.x, cc.y, cc.z, (e.radius || 0.6) * (sh ? 2.6 : 2.2) * k, sh ? 0.4 : c[0], sh ? 0.7 : c[1], sh ? 1 : c[2], sh ? 0.24 : 0.16, 0); }   // 5.2: aura más chica y tenue (tapaba al enemigo)
