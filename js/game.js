@@ -366,7 +366,9 @@ export function createGame(base) {
   }
   function achievementsMenu(page = 0) {
     const P = G.progress, per = 8, pages = Math.ceil(ACHIEVEMENTS.length / per); let pg = clamp(page, 0, pages - 1);
-    const list = () => ACHIEVEMENTS.slice(pg * per, pg * per + per).map((a) => ({ ...a, got: !!P.got[a.id] }));
+    const CNT = { k100: ['kills', 100], k1000: ['kills', 1000], thrower: ['thrown', 25], shotgun: ['shotgun', 100], ray: ['ray', 50], elites: ['elites', 25], bombardero: ['bombers', 10], demolish: ['cars', 5] };   // 5.4: avance de los logros que cuentan
+    const prog = (a) => { const c = CNT[a.id]; if (!c || P.got[a.id]) return a.desc; const v = Math.min(c[1], (P.tot && P.tot[c[0]]) || 0); return a.desc + ' (' + v + '/' + c[1] + ')'; };
+    const list = () => ACHIEVEMENTS.slice(pg * per, pg * per + per).map((a) => ({ ...a, desc: prog(a), got: !!P.got[a.id] }));
     return { title: () => 'LOGROS  ' + P.count() + ' / ' + ACHIEVEMENTS.length, badges: list, items: [{ label: () => 'Página  ' + (pg + 1) + ' / ' + pages, dec: () => { pg = (pg - 1 + pages) % pages; }, inc: () => { pg = (pg + 1) % pages; } }, back],
       lines: G.demo ? [{ t: 'En el modo demostración no se desbloquean logros.', cls: 'small' }] : [] };
   }
