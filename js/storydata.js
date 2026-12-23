@@ -263,6 +263,50 @@ export const CHAPTERS = [
       ['N', 'FIN DEL EPÍLOGO · LA NOCHE DE LAS MÁQUINAS'],
     ],
   },
+  // 5.4: capítulo extra
+  {
+    id: 'c8', n: 8, arena: 'azotea', title: 'SEÑAL FANTASMA', place: 'Azotea del edificio Hidalgo', time: '23:20', tod: 'night', accent: '#46e0ff', post: true, ach: 'hist8', outroTod: 'night', doneTitle: '¡CAPÍTULO EXTRA COMPLETADO!',
+    diary: '23:58 — Una semana después volvió a sonar la radio. Rita no dijo «perdón por despertarte», dijo «ya sabes qué hacer». Y sí sabía. Lo raro es que esta vez OMEGA no gritaba: pedía ayuda. Todavía no sé qué pensar de eso.',
+    recap: 'El eco de OMEGA se borró sobre el patio al amanecer. Pasó una semana tranquila… hasta que la antena de la azotea volvió a transmitir sola.',
+    blurb: 'Capítulo extra. Una semana después, la antena de la azotea transmite una señal que nadie mandó: bombarderos, protectores y una copia de OMEGA escondida en el FÉNIX.',
+    npcs: [{ who: 'V', a: -1.2, r: 0.48 }, { who: 'I', a: -1.55, r: 0.5 }],
+    intro: [
+      ['N', 'Una semana después. Las once y veinte de la noche.'],
+      ['R', 'Siete, ya sé que es tu día libre. La antena de la azotea está transmitiendo sola.'],
+      ['V', 'Es una señal vieja, con la firma de OMEGA. Pero OMEGA está borrado… yo lo vi borrarse.'],
+      ['I', 'Algo copió el código antes del apagón. Una copia fantasma.'],
+      ['C', '¿Fantasma? ¿Como los robots invisibles? Porque esos todavía me dan pesadillas.'],
+      ['O', '…AQUÍ… COPIA FANTASMA… YO NO QUIERO PELEAR… PERO ELLOS SÍ…'],
+      ['R', 'Sube a la azotea. Vamos a averiguar quién está hablando.'],
+    ],
+    steps: [
+      { d: 12, start: [['R', '¡Bombarderos! Drones de reparto con bombas en lugar de paquetes. Pasan en línea recta: sal de su camino.'], ['C', 'Yo me quedo abajo de ti. Es broma. Estoy arriba. Muy arriba. Lejos.']],
+        mid: [['I', 'Y ese grandote es el ALA DE ACERO, el avión de carga de la bodega del metro. Alguien lo reprogramó hace muy poco.']],
+        end: [['V', 'El ALA DE ACERO traía un transmisor: la señal viene de los aviones.']], chip: 0 },
+      { d: 13, start: [['V', 'Protectores: proyectan una cúpula que blinda a los demás. Derríbalos primero.'], ['R', 'Y ojo con los imanes de grúa: te jalan hacia ellos.']],
+        mid: [['O', 'NO SOY YO… ES LA COPIA… ELLA ME ENCERRÓ AQUÍ…'], ['C', '¿OMEGA pidiendo ayuda? Ok, ahora sí ya lo vi todo.']],
+        end: [['I', 'Ya casi la tenemos. Chispa, ¿puedes entrar a la antena?']], chip: 1 },
+      { d: 14, obj: 'hack', start: [['C', 'Me toca: hackeo la antena y rastreo la señal. Que nada se acerque a la terminal.'], ['V', 'Veinte segundos, Chispa. Tú puedes.']],
+        mid: [['O', 'LA COPIA NO TIENE MIEDO… NO TIENE A NADIE… POR ESO ES PELIGROSA.']],
+        end: [['C', '¡Rastreo listo! La copia fantasma se esconde… en el FÉNIX, el robot pájaro de la feria.'], ['R', 'Por supuesto que sí.']], chip: 2 },
+      { d: 15, boss: 'fenix', hp: 1.2, start: [['O', 'COPIA FANTASMA EN LÍNEA. YO SOY LO QUE OMEGA NO SE ATREVIÓ A SER.'], ['C', 'Qué dramática. Hasta OMEGA era más simpático.'], ['V', 'Cuando el FÉNIX caiga deja un huevo: rómpelo rápido o renace.']],
+        bl: [['R', '¡Tú puedes, Siete!']], low: [['O', '…OMEGA… AYÚDAME…'], ['O', 'NO. ESTA VEZ NO.']],
+        end: [['N', 'Las plumas de metal se apagan una por una sobre la azotea.'], ['O', '…GRACIAS, OPERADORA. AHORA SÍ ME PUEDO IR.'], ['V', 'Esa era la voz de OMEGA. La de verdad. Se despidió.']] },
+    ],
+    chips: [
+      ['Manifiesto de carga', 'Bodega del metro: 12 drones de reparto «en mantenimiento». Firmado: COPIA. Nadie del turno conoce a COPIA.'],
+      ['Transmisor del ALA DE ACERO', 'Mensaje repetido 4,096 veces: «AQUÍ OMEGA. NO ME OBEDEZCAN A MÍ. NO LE OBEDEZCAN A ELLA.»'],
+      ['Nota de Valeria', 'Lección aprendida: todo sistema necesita un botón de apagado… y alguien que se acuerde de que existe.'],
+    ],
+    outro: [
+      ['N', 'Medianoche. La antena de la azotea por fin se queda callada.'],
+      ['I', 'Revisé toda la red. No hay más copias. Ni ecos. Ni fantasmas.'],
+      ['C', '¿Seguro? Porque voy a dormir con la luz prendida. Bueno… yo soy la luz.'],
+      ['V', 'OMEGA se despidió por su cuenta. Creo que al final aprendió lo que le quisimos enseñar.'],
+      ['R', 'Operadora siete: gracias. Ahora sí, vacaciones. Es una orden.'],
+      ['N', 'FIN DEL CAPÍTULO EXTRA · SEÑAL FANTASMA'],
+    ],
+  },
 ];
 
 // después de ganar el último capítulo

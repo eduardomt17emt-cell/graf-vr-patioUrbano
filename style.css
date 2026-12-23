@@ -406,6 +406,8 @@ body.isphone .story .shelp { display: none; }
 .story .sradio .spor { width: 64px; height: 64px; border-radius: 12px; flex: 0 0 auto; }
 .story .sradio b { display: block; font: 900 12px system-ui, sans-serif; letter-spacing: .18em; color: var(--pc); margin-bottom: 3px; }
 .story .sradio span { font: 600 15px/1.35 system-ui, sans-serif; color: #f0f6ff; }
+/* 5.4: si la radio está en pantalla, las pistas se van a la derecha para no encimarse */
+body:not(.isphone):has(.story .sradio.on) #hint { left: auto; right: 3%; bottom: calc(18% + 50px); transform: none; max-width: min(520px, 42vw); }
 body.isphone .story .sradio { bottom: auto; top: 64px; max-width: 46vw; } body.isphone .story .sradio span { font-size: 13px; }
 
 /* 108 · acomodo de botones del teléfono */

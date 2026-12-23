@@ -145,6 +145,7 @@ const DECOR = {
   escuadra(e) {
     e.addMesh(GEO().escuadra, e.body, false); e.bombGap = 0.36; e.spd *= 0.92;
     e.onBomb = (tx, tz, fx, fz) => {                                                              // bombas en abanico: una a cada lado de la línea
+      if (e.mphase < 2 && (e.mk.fan = !e.mk.fan)) return;                                          // fuera de su furia, el abanico va una pasada sí y otra no
       const G = e.G, P = e.group.position, k = e.group.scale.y, w = e.mphase > 1 ? 3.2 : 2.4;
       for (const s of [-1, 1]) e.M.shell(_v.set(P.x, P.y + e.body.position.y * k - 0.3, P.z), tx + fz * w * s, tz - fx * w * s, 1.0, 12, 1.5, MINIS.escuadra.col, { r: 0.22, markColor: [1, 0.45, 0.1] });
     };

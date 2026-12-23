@@ -48,8 +48,9 @@ export const ACHIEVEMENTS = [
   // 5.3: élites nuevos, FURIA FINAL de los jefes y el diario del modo historia
   { id: 'gigante', g: 'G', c: '#d98cff', title: 'Matagigantes', desc: 'Derrota a un élite GIGANTE.' },
   { id: 'furia', g: '!', c: '#ff3a2a', title: 'Sangre fría', desc: 'Vence a un jefe en FURIA FINAL sin recibir daño durante la furia.' },
-  { id: 'diario', g: '✎', c: '#ffe36a', title: 'Querido diario', desc: 'Completa las 7 páginas del DIARIO DE LA OPERADORA en el modo historia.' },
+  { id: 'diario', g: '✎', c: '#ffe36a', title: 'Querido diario', desc: 'Completa todas las páginas del DIARIO DE LA OPERADORA en el modo historia.' },
   // 5.4
+  { id: 'hist8', g: '8', c: '#46e0ff', title: 'Cazafantasmas', desc: 'Termina el capítulo extra SEÑAL FANTASMA.' },
   { id: 'hacker', g: '#', c: '#46ff8a', title: 'Acceso concedido', desc: 'Completa un objetivo de HACKEO.' },
   { id: 'bombardero', g: 'B', c: '#ff8c2a', title: 'Antiaéreo', desc: 'Derriba 10 BOMBARDEROS (entre todas tus partidas).' },
   { id: 'protector', g: 'P', c: '#46e0ff', title: 'Sin escudo', desc: 'Derriba a un PROTECTOR mientras cubre a 3 máquinas o más.' },

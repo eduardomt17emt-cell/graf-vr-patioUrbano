@@ -159,10 +159,12 @@ export class FX {
     this.ring(p, 0.6 * scale, 8 * scale, [1, 0.62, 0.22], 0.5);
     for (let i = 0; i < 9; i++) this.add.emit(p.x + R.range(-0.4, 0.4) * scale, p.y + R.range(-0.2, 0.5) * scale, p.z + R.range(-0.4, 0.4) * scale, R.range(-2, 2) * scale, R.range(0.5, 3) * scale, R.range(-2, 2) * scale, R.range(0.5, 0.9), 1.4 * scale * nf, 3.4 * scale * nf, color[0] * nf, color[1] * R.range(0.7, 1) * nf, color[2] * nf, 0.8, -0.6, 2.5, 0);
     this.sparks(p, Math.round(34 * Math.min(scale, 2.2)), { speed: 9 * scale, color: [1, 0.72, 0.28], size: 0.1, life: 0.9, grav: 9, spread: 1 });
-    for (let i = 0; i < Math.round(5 * Math.min(scale, 2)); i++) this.puff(p, 2.0 * scale, R.range(1.4, 2.4));
+    // 5.4: de cerca, menos humo y escombros (y el humo se aleja de la cámara) para que no tape la pantalla
+    const close = nd < 2.4 + scale; let pp = p; if (close && H) { const ux = p.x - H.x, uz = p.z - H.z, ul = Math.hypot(ux, uz) || 1; pp = { x: p.x + ux / ul * 1.2, y: p.y, z: p.z + uz / ul * 1.2 }; }
+    for (let i = 0; i < Math.round((close ? 1.5 : 5) * Math.min(scale, 2)); i++) this.puff(pp, (close ? 1.1 : 2.0) * scale, R.range(1.4, 2.4));
     this.lightFlash(p, [1, 0.6, 0.25], 90 * scale * nk, 0.35);
     if (p.y < 2.6) this.shockwave(p.x, p.z, 5.5 * scale, color[1] > 0.8 ? [0.5, 1, 0.7] : [Math.min(1, color[0] * 1.1), color[1] * 0.9 + 0.1, color[2] * 0.6 + 0.1], 0.35 + 0.28 * Math.min(scale, 2));
-    this.chunks(p, Math.round(7 + 9 * Math.min(scale, 2)), scale, color);
+    this.chunks(p, Math.round((7 + 9 * Math.min(scale, 2)) * (close ? 0.35 : 1)), scale * (close ? 0.6 : 1), color);
     this.shakeAmt = Math.max(this.shakeAmt, shake); this.G.input.near(p, scale);
   }
 

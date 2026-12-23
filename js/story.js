@@ -289,7 +289,7 @@ export class Story {
     const P = G.progress; if (P) { if (ch.n === 1) P.unlock('hist1'); if (st.every(Boolean)) P.unlock('hist3');
       if (CHAPTERS.every((c) => c.chips.every((_, k) => this.save.chips.includes(c.id + '-' + k)))) P.unlock('chips'); if (ch.final) P.unlock('histfin'); }
     G.state = 'win'; G.audio.play('win'); G.audio.setMusic('calm', 2.0); try { G.gfx.fireworks(ch.final ? 14 : 8); } catch (e) { G.report('fuegos artificiales', e); }
-    if (ch.post && ch.outro) { if (P) P.unlock('hist7'); G.atmos.setTime('sunrise'); this.cineStart(); this.play(ch.outro, () => { this.closeDlg(true); G.ui.showMenu(this.resultMenu()); }, { card: true }); }   // 5.3: cierre del epílogo jugable
+    if (ch.post && ch.outro) { if (P) P.unlock(ch.ach || 'hist7'); G.atmos.setTime(ch.outroTod || 'sunrise'); this.cineStart(); this.play(ch.outro, () => { this.closeDlg(true); G.ui.showMenu(this.resultMenu()); }, { card: true }); }   // 5.3: cierre del epílogo jugable
     else if (ch.final) { this.save.done = true; this.store(); G.atmos.setTime('sunrise'); this.cineStart(); this.play(EPILOGUE, () => { this.closeDlg(true); G.extras.credits(() => G.ui.showMenu(this.resultMenu()), G.renderer.xr.isPresenting); }); }
     else { this.closeDlg(true); G.ui.showMenu(this.resultMenu()); }
   }
@@ -299,7 +299,7 @@ export class Story {
     const items = [];
     if (nx) items.push({ label: 'SIGUIENTE · CAP. ' + nx.n + ' ' + nx.title, primary: true, onClick: () => this.launch(i + 1) });
     items.push({ label: 'REPETIR CAPÍTULO', primary: !nx, onClick: () => this.launch(i) }, { label: 'MODO HISTORIA', onClick: () => { this.stop(); G.toMenu(); setTimeout(() => this.openMenu(), 50); } }, { label: 'MENÚ PRINCIPAL', onClick: () => { this.stop(); G.toMenu(); } });
-    return { title: ch.final ? '¡HISTORIA COMPLETADA!' : ch.post ? '¡EPÍLOGO COMPLETADO!' : 'CAPÍTULO ' + ch.n + ' COMPLETADO', grid: true, primary: items[0].onClick,
+    return { title: ch.final ? '¡HISTORIA COMPLETADA!' : ch.doneTitle || (ch.post ? '¡EPÍLOGO COMPLETADO!' : null) || 'CAPÍTULO ' + ch.n + ' COMPLETADO', grid: true, primary: items[0].onClick,
       lines: [{ t: stars(r.st), cls: 'rank' }, { t: ch.title, cls: 'big' },
         { t: (r.st[0] ? '★ Capítulo terminado' : '') + ' · ' + (r.st[1] ? '★ Sin reintentos' : '☆ Sin reintentos (te faltó)') + ' · ' + (r.st[2] ? '★ Los 3 chips de memoria' : '☆ Chips de memoria ' + r.got + '/3'), cls: 'small' },
         { t: 'Mejor resultado del capítulo: ' + stars(best) + ' · total de la historia ' + this.starCount() + '/' + CHAPTERS.length * 3 + ' estrellas', cls: 'small' },
