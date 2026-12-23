@@ -6,7 +6,7 @@ import { GATES } from './config.js';
 import { clamp, damp, lerp, R, TAU } from './util.js';
 import { Enemy } from './enemybase.js';
 import { EXTRA } from './enemies2.js';
-import { Hazards, AR, orbRing } from './bossmoves.js';
+import { Hazards, AR, orbRing, seekers, ringClamp } from './bossmoves.js';
 export const KA = AR / 44;                                                  // la arena creció: se escalan las posiciones de aparición y recorridos
 
 const _w = new THREE.Vector3(), _t = new THREE.Vector3();
@@ -19,6 +19,20 @@ export const MINIONS = () => ['mine', 'medusa'].concat(EXTRA.leaper ? ['leaper',
 // 5.3: frase de la FURIA FINAL de cada jefe
 const FURY_TXT = { 'TITÁN': 'El núcleo orbital se sobrecarga', 'GOLIAT': 'Sus reactores están al rojo vivo', 'MATRIARCA': 'Toda la colmena despierta', 'LEVIATÁN': 'Rompe el suelo a ciegas', 'CÉRBERO': 'Las tres cabezas pierden el control',
   'LEGIÓN': 'Todos sus módulos atacan a la vez', 'FÉNIX': 'Arde como nunca', 'KRAKEN': 'Sus tentáculos azotan sin parar', 'OMEGA': 'OMEGA usa toda la energía de la ciudad', 'MERCADER': 'Vende cara su derrota' };
+// 5.4: ATAQUE DE FURIA propio de cada jefe: llega 4 s después de entrar en FURIA FINAL y se repite cada ~10 s. Todos avisan antes de dañar
+const near = (G, r0, r1) => { const a = R.range(0, TAU), r = R.range(r0, r1); return ringClamp(G.head.x + Math.cos(a) * r, G.head.z + Math.sin(a) * r, AR - 2); };
+const FURY_MOVES = {
+  'TITÁN': { n: 'LLUVIA DE NÚCLEOS', f(b, G) { for (let i = 0; i < 7; i++) { const a = i * 0.9 + R.range(0, 0.3), r = i === 0 ? 0 : 1.2 + i * 0.85, [x, z] = ringClamp(G.head.x + Math.cos(a) * r, G.head.z + Math.sin(a) * r, AR - 2); b.hz.strike(x, z, 1.7, 1.0 + i * 0.16, { dmg: 22, color: [1, 0.55, 0.3], mark: [1, 0.3, 0.25] }); } } },
+  'GOLIAT': { n: 'TRIPLE PISOTÓN', f(b, G, P) { const pa = Math.atan2(G.head.z - P.z, G.head.x - P.x), s = R.sign(); for (let i = 0; i < 3; i++) b.later(0.15 + i * 0.75, () => { if (b.dead) return; b.hz.wave(P.x, P.z, { speed: 11, max: AR * 0.9, dmg: 14, color: [1, 0.5, 0.2], gap: [pa + s * (0.6 + i * 0.7), 0.95] }); b.shake(0.3); G.audio.play('rumble', { pos: P, vol: 0.9 }); }); } },
+  'MATRIARCA': { n: 'NIDO DE ÁCIDO', f(b, G) { for (let i = 0; i < 5; i++) { const [x, z] = i === 0 ? [G.head.x, G.head.z] : near(G, 3, 6.5); b.hz.zone(x, z, 2.1, { warn: 1.1, dur: 5, dps: 12, color: [0.55, 1, 0.2], kind: 'acid' }); } } },
+  'LEVIATÁN': { n: 'FARO ABISAL', f(b, G, P) { const a0 = Math.atan2(G.head.z - P.z, G.head.x - P.x) + Math.PI / 2; b.hz.rays((o) => o.set(P.x, 1.05, P.z), { n: 3, ang0: a0, spin: 0.55 * R.sign(), warn: 1.4, dur: 4, dmg: 14, color: [0.3, 0.8, 1] }); } },
+  'CÉRBERO': { n: 'JAURÍA DE MISILES', f(b, G) { seekers(b, b.center(_t).clone().setY(b.center(_t).y + 1.5), 6, { sp: 7, dmg: 9, color: [1, 0.45, 0.2], seek: 1.6 }); } },
+  'LEGIÓN': { n: 'REFUERZOS FINALES', f(b, G, P) { b.minions(3, P); orbRing(b, _w.set(P.x, 0, P.z), { n: 24, sp: 7, dmg: 8, color: [0.85, 0.4, 1], gaps: [[Math.atan2(G.head.z - P.z, G.head.x - P.x) + R.range(-0.4, 0.4), 1.0]] }); } },
+  'FÉNIX': { n: 'ESTELA DE FUEGO', f(b, G, P) { const dx = G.head.x - P.x, dz = G.head.z - P.z; for (let i = 1; i <= 5; i++) { const k = i / 5 + 0.15, s = R.range(-1, 1), [x, z] = ringClamp(P.x + dx * k - dz * 0.12 * s, P.z + dz * k + dx * 0.12 * s, AR - 2); b.hz.zone(x, z, 1.9, { warn: 0.8 + i * 0.12, dur: 4.5, dps: 13, color: [1, 0.55, 0.15], kind: 'fire' }); } } },
+  'KRAKEN': { n: 'REMOLINO', hid: true, f(b, G) { const [x, z] = near(G, 1, 3); b.hz.well(x, z, 3.6, { dur: 3, pull: 7, dmg: 26, color: [0.4, 0.7, 1] }); } },
+  'MERCADER': { n: 'LLUVIA DE MONEDAS', f(b, G) { for (let i = 0; i < 9; i++) { const [x, z] = i === 0 ? [G.head.x, G.head.z] : near(G, 1.5, 7); b.hz.strike(x, z, 1.2, 0.9 + i * 0.12, { dmg: 14, color: [1, 0.85, 0.3], mark: [1, 0.75, 0.2] }); } } },
+  'OMEGA': { n: 'COLAPSO', f(b, G, P) { const [x, z] = near(G, 2, 4); b.hz.well(x, z, 3.4, { dur: 3, pull: 6, dmg: 24, color: [0.75, 0.3, 1] }); b.hz.rays((o) => o.set(P.x, 1.05, P.z), { n: 2, ang0: R.range(0, TAU), spin: 0.5 * R.sign(), warn: 1.4, dur: 3.5, dmg: 13, color: [0.8, 0.35, 1] }); } },
+};
 /* ═══════════════════════════ BASE DE JEFES ═══════════════════════════ */
 export class BossBase extends Enemy {
   constructor(M, wave, o, cfg) {
@@ -68,7 +82,7 @@ export class BossBase extends Enemy {
     this.age += dt; this.hz.update(dt); this.runQ(dt); if (this.always) this.always(dt); if (dt > 1e-5) this.ambient(dt);
     if (this.state === 'spawn') { if (this.spawnUpdate(dt)) { this.state = 'fight'; this.hittable = true; this.G.ui.bossBar(true, this); this.G.stats.bossFight(this); } this.tickFlash(dt); return; }
     this.checkPhase(); if (!this.fury && this.hp <= this.maxHp * 0.2 && !this.hidden && !this.buried && this.M.G.state === 'playing') this.goFury();
-    this.fight(dt * this.tempo); this.tickFlash(dt); if (this.fury && dt > 1e-5) this.furyFx(dt);
+    this.fight(dt * this.tempo); this.tickFlash(dt); if (this.fury && dt > 1e-5) { this.furyFx(dt); this.furyMove(dt); }
   }
   // ambiente: detalles propios de cada jefe (amb) + daño visible según la vida: chispas en la fase 2, humo y brasas en la final
   ambient(dt) {
@@ -94,6 +108,11 @@ export class BossBase extends Enemy {
       orbRing(this, o, { n: 30, y: 1.2, sp: 7.5, dmg: 9, color: fc, gaps: [[pa + s * 1.0, 0.75], [pa + Math.PI, 0.9]], phase: R.range(0, 0.2) });
       this.hz.wave(P.x, P.z, { speed: 8.5, max: AR * 0.95, dmg: 14, color: fc, gap: [pa - s * 1.1, 0.8] }); this.shake(0.35);
     });
+  }
+  furyMove(dt) {
+    const mv = FURY_MOVES[this.title], G = this.G; if (!mv || this.dead || ((this.hidden || this.buried) && !mv.hid) || G.state !== 'playing' || !G.player.alive) return;
+    this.fmT = (this.fmT === undefined ? 4 : this.fmT) - dt; if (this.fmT > 0) return; this.fmT = R.range(9.5, 11.5);
+    G.ui.toast(mv.n, 1.2, ''); G.audio.play('charge', { pos: this.group.position, dur: 0.6, vol: 0.9, pitch: 0.7 }); mv.f(this, G, this.group.position);
   }
   furyFx(dt) {
     if (this.dead || this.hidden || this.buried) return; const G = this.G, rnd = Math.random;

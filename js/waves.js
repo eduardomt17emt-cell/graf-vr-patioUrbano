@@ -23,8 +23,10 @@ export const BOSS_NAMES = { titan: 'TITÁN', goliat: 'GOLIAT', matriarca: 'MATRI
 let PICK = [1, 1, 1, 1];                                                          // por nivel: 0 = clásico, 1 = nuevo (lo fija cada partida)
 export const setBossPicks = (p) => { PICK = (p || [1, 1, 1, 1]).slice(0, 4); };
 export const getBossPicks = () => PICK.slice();
+let FORCE = null; export const setBossForce = (k) => { FORCE = k || null; };   // 5.4: la demostración de MERCADER y OMEGA los pide en cualquier arena
 export const bossFor = (n) => {
   const i = Math.max(0, Math.round(n / 5) - 1), slot = i % 4;
+  if (FORCE && n <= FINAL_WAVE) return { kind: FORCE, tier: 1 };
   if (n <= FINAL_WAVE) return { kind: slot === 1 && ARENA.id === 'tianguis' && PICK[slot] ? 'mercader' : PICK[slot] ? BOSS_ALT[slot] : BOSS_ORDER[slot], tier: 1 };   // en el TIANGUIS, el jefe nuevo de la 10 es el MERCADER
   const m = Math.round((n - FINAL_WAVE) / 5), b = 1 + 0.18 * m + 0.04 * m * m;   // 112 · jefes 25 y 30 más llevaderos, después sube
   return { kind: null, tier: 1 + Math.floor(i / 4), hpBoost: b, dmgBoost: b, endless: true, double: n >= 30 && (n - FINAL_WAVE) % 10 === 0 };

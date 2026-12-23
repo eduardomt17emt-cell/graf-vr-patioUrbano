@@ -14,7 +14,7 @@ import { Player } from './player.js';
 import { Weapons } from './weapons.js';
 import { Bolts } from './bolts.js';
 import { Enemies } from './enemies.js';
-import { Waves, FINAL_WAVE, setBossPicks, BOSS_ORDER, BOSS_ALT, RUSH, fmtT } from './waves.js';
+import { Waves, FINAL_WAVE, setBossPicks, setBossForce, BOSS_ORDER, BOSS_ALT, RUSH, fmtT } from './waves.js';
 import { MINI_DEMOS } from './minis.js';
 import { Pickups } from './pickups.js';
 import { Score } from './score.js';
@@ -151,7 +151,7 @@ export function createGame(base) {
     if (!bp && wk) bp = [0, 1, 2, 3].map((i) => (wk.seed >>> (i + 3)) & 1);                                   // reto semanal: los mismos jefes toda la semana
     if (!bp) { let last = null; try { last = JSON.parse(localStorage.getItem(BKEY)); } catch (e) { /* sin datos */ } bp = Array.isArray(last) && last.length === 4 ? last.map((v) => (v ? 0 : 1)) : [1, 1, 1, 1]; if (!demo && !rush) try { localStorage.setItem(BKEY, JSON.stringify(bp)); } catch (e) { /* sin almacenamiento */ } }
     if (boss) { const a = BOSS_ALT.indexOf(boss), c = BOSS_ORDER.indexOf(boss); if (a >= 0) bp[a] = 1; if (c >= 0) bp[c] = 0; }
-    setBossPicks(bp); G.bossPick = bp;
+    setBossPicks(bp); G.bossPick = bp; setBossForce(demo && (boss === 'mercader' || boss === 'omega') ? boss : null);   // 5.4: antes estas dos demos salían con LEGIÓN y KRAKEN fuera del tianguis
     if (wave > 1) G.weapons.unlockUpTo(rush ? FINAL_WAVE : wave);
     if (demo) { G.scrap = 40 * wave; for (const id of G.weapons.unlocked) { G.weapons.lv[id].dmg = Math.min(5, Math.floor(wave / 6)); G.weapons.lv[id].rate = Math.min(5, Math.floor(wave / 8)); } }
     for (const id of picks) { const u = BY_ID[id]; if (!u || (G.upgrades[id] || 0) >= u.max) continue; u.apply(G); G.upgrades[id] = (G.upgrades[id] || 0) + 1; G.picks.push(id); G.progress.onPick(id); }

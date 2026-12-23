@@ -111,8 +111,8 @@ export class Hazards {
         if (h.age > h.warn + h.dur) done = true;
       } else if (h.t === 'strike') {
         h.age += dt; if (h.age >= h.delay) {
-          const x = h.x, z = h.z, c = h.color; _a.set(x, 0.3, z); G.fx.explosion(_a, 0.9, { color: c, shake: 0.4 }); G.audio.play('strike', { pos: _a, vol: 0.9 });
-          G.fx.streaks.add(x, 0.1, z, x + R.range(-0.6, 0.6), 70, z + R.range(-0.6, 0.6), 0.55, c[0], c[1], c[2], 0.5, 1, 1); G.fx.streaks.add(x, 0.1, z, x, 70, z, 0.18, 1, 1, 1, 0.8, 1, 1); G.fx.flare(_b.set(x, 3, z), 7, c, 0.18, 3);
+          const x = h.x, z = h.z, c = h.color, kd = clamp(Math.hypot(hd.x - x, hd.z - z) / 6, 0.3, 1); _a.set(x, 0.3, z); G.fx.explosion(_a, 0.9, { color: c, shake: 0.4 }); G.audio.play('strike', { pos: _a, vol: 0.9 });   // 5.4: kd: si cae junto a ti, menos destello (no blanquea la vista)
+          G.fx.streaks.add(x, 0.1, z, x + R.range(-0.6, 0.6), 70, z + R.range(-0.6, 0.6), 0.55 * kd, c[0], c[1], c[2], 0.5, 1, 1); G.fx.streaks.add(x, 0.1, z, x, 70, z, 0.18 * kd, 1, 1, 1, 0.8, 1, 1); G.fx.flare(_b.set(x, 3, z), 7 * kd, c, 0.18, 3);
           if (playing && Math.hypot(hd.x - x, hd.z - z) < h.r + 0.25) G.player.hurt(h.dmg * dm, _a); G.physics.shove(_a, 4, 8); done = true;
         }
       } else if (h.t === 'well') {
