@@ -8,6 +8,7 @@ import { ARENA, ARENAS, CFG, chooseArena } from './config.js';
 import { CAST, CHAPTERS, DIFFS, EPILOGUE, CHIP_TOTAL } from './storydata.js';
 import { BOSS_NAMES } from './waves.js';
 import { drawPortraitPro } from './portraits.js';
+import { MINIS, MINI_BY_WAVE } from './minis.js';
 
 const SAVE = 'patioUrbano.historia', PEND = 'patioUrbano.historiaPendiente';
 const TAU = Math.PI * 2;
@@ -352,10 +353,10 @@ export class Story {
   }
   brief(i) {
     const G = this.G, C = CHAPTERS[i], s = this.starsOf(C.id), got = C.chips.filter((_, k) => this.hasChip(C.id + '-' + k)).length, boss = C.steps.filter((x) => x.boss).map((x) => BOSS_NAMES[x.boss] || x.boss).join(' y ');
-    const other = C.arena !== ARENA.id;
+    const other = C.arena !== ARENA.id, minis = [...new Set(C.steps.filter((x) => !x.boss && x.d && x.d <= 14 && x.d % 5 !== 0 && MINI_BY_WAVE[x.d]).map((x) => MINIS[MINI_BY_WAVE[x.d]].name))];   // 5.3: los mini jefes del capítulo
     return { title: 'CAPÍTULO ' + C.n + ' · ' + C.title, primary: () => this.launch(i), view: this.poster(C), viewDraw: true,
-      lines: [{ t: C.place + ' · ' + C.time, cls: 'big' }, { t: C.blurb }, { t: 'Arena: ' + arenaName(C.arena) + ' · ' + C.steps.length + ' misiones · jefe' + (boss.includes(' y ') ? 's' : '') + ': ' + boss, cls: 'small' },
-        { t: 'Estrellas: ' + s.map((v) => (v ? '★' : '☆')).join(' ') + ' (terminar · sin reintentos · los 3 chips) · chips encontrados ' + got + '/3' + (this.save.best[C.id] ? ' · mejor puntaje ' + fmt(this.save.best[C.id]) : ''), cls: 'small' },
+      lines: [{ t: C.place + ' · ' + C.time, cls: 'big' }, { t: C.blurb }, { t: 'Arena: ' + arenaName(C.arena) + ' · ' + C.steps.length + ' misiones · jefe' + (boss.includes(' y ') ? 's' : '') + ': ' + boss + (minis.length ? ' · mini jefe' + (minis.length > 1 ? 's' : '') + ': ' + minis.join(', ') : ''), cls: 'small' },
+        { t: 'Estrellas: ' + s.map((v) => (v ? '★' : '☆')).join(' ') + ' (terminar · sin reintentos · los 3 chips) · chips encontrados ' + got + '/3' + (this.save.best[C.id] ? ' · mejor puntaje ' + fmt(this.save.best[C.id]) : '') + (this.save.btime[C.id] ? ' · mejor tiempo ' + mmss(this.save.btime[C.id]) : ''), cls: 'small' },
         { t: 'Dificultad: ' + this.diffK.name, cls: 'small' },
         ...(other ? [{ t: 'Este capítulo se juega en ' + arenaName(C.arena) + ': el juego se recarga en esa arena' + (G.renderer.xr.isPresenting ? ' y sale de VR; luego pulsa otra vez ENTRAR EN VR.' : '.'), cls: 'small warn' }] : [])],
       items: [{ label: other ? 'IR A ' + arenaName(C.arena).toUpperCase() : 'COMENZAR', primary: true, onClick: () => this.launch(i) }, { label: 'VOLVER', onClick: () => { if (!G.ui.pop()) G.ui.showMenu(this.menu()); } }] };
