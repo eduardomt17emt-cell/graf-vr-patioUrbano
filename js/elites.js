@@ -35,7 +35,7 @@ export function makeElite(G, e, kind) {
     const f = 1.33, P = e.group.position; e.group.scale.multiplyScalar(f); if (e.type === 'medusa') e.S *= f; e.cy *= f; e.radius *= f; e.maxHp = e.hp = Math.round(e.maxHp * 1.45); e.score = Math.round(e.score * 1.3);
     const sg = e.setGlow.bind(e); e.setGlow = (x, y, z, sz, c, a) => sg(P.x + (x - P.x) * f, P.y + (y - P.y) * f, P.z + (z - P.z) * f, sz * f, c, a);
   }
-  if (kind === 'frost') e.onDealt = () => { if (e.dead || !G.player.alive) return; G.player.mire = Math.max(G.player.mire || 0, 1.6); G.camera.getWorldDirection(_h); G.fx.popup('¡CONGELADO!', _h.multiplyScalar(1.6).add(G.head).add({ x: 0, y: -0.3, z: 0 }), '#bff4ff', 0.8); G.ui.flash('#9fe8ff', 0.16); G.audio.play('shieldHit', { vol: 0.5, pitch: 1.6 }); };
+  if (kind === 'frost') e.onDealt = () => { if (e.dead || !G.player.alive || G.perks.soles) return; G.player.mire = Math.max(G.player.mire || 0, 1.6); G.camera.getWorldDirection(_h); G.fx.popup('¡CONGELADO!', _h.multiplyScalar(1.6).add(G.head).add({ x: 0, y: -0.3, z: 0 }), '#bff4ff', 0.8); G.ui.flash('#9fe8ff', 0.16); G.audio.play('shieldHit', { vol: 0.5, pitch: 1.6 }); };
   if (kind === 'shock') e.zapCd = 1.5;
   if (kind === 'vamp') e.onDealt = (d) => { if (e.dead) return; e.heal(d * 1.5); G.fx.popup('+' + Math.round(d * 1.5), e.center(new THREE.Vector3()).add({ x: 0, y: 0.6, z: 0 }), '#ff5a8a', 0.8); };
   e.auraIdx = G.enemies.allocGlow();
@@ -51,7 +51,7 @@ export function eliteTick(G, e, dt) {
     if (e.zapCd < 0.5 && d < R0 + 0.6 && Math.random() < dt * 30) G.fx.sparks(c, 1, { speed: 3, color: [0.55, 0.9, 1], size: 0.05, life: 0.25, grav: 0 });     // aviso: chisporrotea antes de descargar
     if (e.zapCd <= 0) {
       e.zapCd = 2.3;
-      if (d < R0 && G.player.alive && G.state === 'playing') { e._zap = 0.22; const ps = G.srcE; G.srcE = e; G.player.hurt(7, c); G.srcE = ps; G.audio.play('zap', { pos: c, vol: 0.7 }); G.fx.sparks(_h, 8, { speed: 5, color: [0.55, 0.9, 1], size: 0.06, life: 0.35, grav: 2 }); }
+      if (d < R0 && G.player.alive && G.state === 'playing') { e._zap = 0.22; const ps = G.srcE; G.srcE = e; G.player.hurt(G.perks.insul ? 2.8 : 7, c); G.srcE = ps; G.audio.play('zap', { pos: c, vol: 0.7 }); G.fx.sparks(_h, 8, { speed: 5, color: [0.55, 0.9, 1], size: 0.06, life: 0.35, grav: 2 }); }
       else G.fx.ring(_h.set(c.x, 0.08, c.z), 0.3, R0, [0.45, 0.85, 1], 0.35);                     // descarga al aire: muestra hasta dónde llega
     }
   } else if (e.elite === 'frost' && Math.random() < dt * 4) { const c = e.center(_c); G.fx.sparks(_h.set(c.x + R.range(-0.5, 0.5) * e.radius, c.y + R.range(-0.3, 0.5) * e.radius, c.z + R.range(-0.5, 0.5) * e.radius), 1, { speed: 0.6, color: [0.8, 0.97, 1], size: 0.05, life: 0.7, grav: -0.4 }); }

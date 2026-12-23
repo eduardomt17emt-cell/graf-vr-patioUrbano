@@ -248,9 +248,9 @@ class Pulsar extends Enemy {
     if (!G._pulsarTip) { G._pulsarTip = 1; G.ui.hint('¡PULSO EMP! Si te alcanza el anillo violeta te quita escudo y recalienta tus armas: aléjate o crúzalo con impulso', 4); }
   }
   emp() {
-    const G = this.G, p = G.player; G.srcE = this; p.hurt(5 + Math.min(this.wave, 24) * 0.15, this.group.position); G.srcE = null;
-    p.shield = Math.max(0, (p.shield || 0) - 35); for (const w of G.weapons.w) G.weapons.heatUp(w, 55);
-    G.ui.flash('#9b6bff', 0.22); G.ui.toast('¡EMP!', 0.9, 'armas recalentadas'); G.audio.play('overheat', { vol: 0.8 }); G.fx.sparks(_v.copy(G.head), 14, { speed: 3, color: [0.7, 0.5, 1], size: 0.04, life: 0.4, grav: 0 });
+    const G = this.G, p = G.player, ins = G.perks.insul; G.srcE = this; p.hurt((5 + Math.min(this.wave, 24) * 0.15) * (ins ? 0.4 : 1), this.group.position); G.srcE = null;
+    if (!ins) { p.shield = Math.max(0, (p.shield || 0) - 35); for (const w of G.weapons.w) G.weapons.heatUp(w, 55); }                  // 5.3: con AISLANTE el pulso casi no te afecta
+    G.ui.flash('#9b6bff', ins ? 0.1 : 0.22); G.ui.toast('¡EMP!', 0.9, ins ? 'el aislante lo absorbió' : 'armas recalentadas'); G.audio.play('overheat', { vol: 0.8 }); G.fx.sparks(_v.copy(G.head), 14, { speed: 3, color: [0.7, 0.5, 1], size: 0.04, life: 0.4, grav: 0 });
   }
   deathFx(p) {
     const G = this.G; _v.set(p.x, this.group.position.y + this.core.position.y, p.z); G.fx.explosion(_v, 1.5, { color: [0.66, 0.4, 1], shake: 0.4 }); G.fx.ring(_v, 0.5, 5, [0.75, 0.55, 1], 0.5);

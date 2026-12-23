@@ -563,6 +563,7 @@ export class Enemies {
     const crit = !!info.weak || info.zone === 'head' || info.zone === 'core' || info.zone === 'lente' || info.zone === 'ojo';
     if (crit && info.kind === 'bullet') dmg *= G.perks.crit;
     if (info.kind === 'bullet') dmg *= G.abilities.bulletMult(e);
+    if (G.perks.hunter && (e.elite || e.mini)) dmg *= 1 + 0.35 * G.perks.hunter;             // 5.3: CAZADOR DE ÉLITES
     dmg = e.filterDamage(dmg, info, point, crit);                           // escudos / partes de jefes
     if (dmg <= 0) { if (info.kind === 'bullet') G.ui.hitMarker(false); return; }
     if (!crit) dmg *= e.armor;

@@ -33,6 +33,10 @@ export const UPGRADES = [
   { id: 'reactive', tag: 'DEFENSA', r: 3, title: 'Armadura reactiva', desc: 'Al recibir un golpe, una onda de choque daña y empuja a los enemigos (cada 6 s).', max: 2, apply: (G) => P(G, 'reactive', (v) => v + 1) },
   { id: 'revive', tag: 'DEFENSA', r: 4, title: 'Segundo aliento', desc: 'Una vez: si tu vida llega a 0, revives con la mitad y una onda destructora.', max: 1, apply: (G) => P(G, 'revive', (v) => v + 1) },
   /* ── MOVIMIENTO ── */
+  // 5.3: tres mejoras nuevas contra las máquinas nuevas
+  { id: 'soles', tag: 'MOVIMIENTO', r: 1, title: 'Suelas antiadherentes', desc: 'Las telarañas y los golpes de los élites GÉLIDOS ya no te frenan.', max: 1, apply: (G) => P(G, 'soles', () => 1) },
+  { id: 'insul', tag: 'DEFENSA', r: 2, title: 'Aislante', desc: 'Pulsos EMP y descargas te hacen 60% menos daño, sin recalentar armas ni quitar escudo.', max: 1, apply: (G) => P(G, 'insul', () => 1) },
+  { id: 'hunter', tag: 'EXTRA', r: 2, title: 'Cazador de élites', desc: '+35% de daño a élites y mini jefes por nivel.', max: 2, apply: (G) => P(G, 'hunter', (v) => v + 1) },
   { id: 'dash', tag: 'MOVIMIENTO', r: 1, title: 'Propulsores', desc: 'La esquiva se recarga un 30% más rápido.', max: 2, apply: (G) => { G.player.dashCdMult *= 0.7; } },
   { id: 'speed', tag: 'MOVIMIENTO', r: 1, title: 'Zancada', desc: '+12% de velocidad al caminar y correr.', max: 3, apply: (G) => P(G, 'speed', (v) => v * 1.12) },
   { id: 'ghost', tag: 'MOVIMIENTO', r: 1, title: 'Fantasma', desc: 'Eres invulnerable 0.3 s más al esquivar.', max: 2, apply: (G) => P(G, 'ghost', (v) => v + 0.3) },

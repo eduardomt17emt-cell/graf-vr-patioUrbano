@@ -52,7 +52,7 @@ export class Player {
     if (vr && G.mr) { mx = 0; mz = 0; this.tp.aim = false; }                                                 // realidad mixta: caminas de verdad (si no, los hologramas se despegan del cuarto)
     else if (vr && G.settings.teleport) { this.teleport(mx, mz, rdt); mx = 0; mz = 0; } else this.tp.aim = false;          // modo teletransporte: la palanca apunta en vez de caminar
     const mag = Math.min(1, Math.hypot(mx, mz));
-    this.mire = Math.max(0, (this.mire || 0) - rdt); const speed = (s.sprint ? CFG.SPRINT : CFG.WALK) * G.perks.speed * (this.mire > 0 ? 0.5 : 1);     // 'mire' = pegado en una telaraña
+    this.mire = Math.max(0, (this.mire || 0) - rdt); const speed = (s.sprint ? CFG.SPRINT : CFG.WALK) * G.perks.speed * (this.mire > 0 && !G.perks.soles ? 0.5 : 1);     // 'mire' = pegado en una telaraña
     _c.set(0, 0, 0).addScaledVector(fwd, -mz).addScaledVector(right, mx);
     if (_c.lengthSq() > 1e-6) _c.normalize().multiplyScalar(speed * mag);
     this.vel.x = damp(this.vel.x, _c.x, 14, rdt); this.vel.z = damp(this.vel.z, _c.z, 14, rdt);
