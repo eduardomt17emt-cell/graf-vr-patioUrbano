@@ -6,7 +6,7 @@ import { GATES } from './config.js';
 import { clamp, damp, lerp, R, TAU } from './util.js';
 import { Enemy } from './enemybase.js';
 import { EXTRA } from './enemies2.js';
-import { Hazards, AR } from './bossmoves.js';
+import { Hazards, AR, orbRing } from './bossmoves.js';
 export const KA = AR / 44;                                                  // la arena creció: se escalan las posiciones de aparición y recorridos
 
 const _w = new THREE.Vector3(), _t = new THREE.Vector3();
@@ -64,7 +64,8 @@ export class BossBase extends Enemy {
   update(dt) {
     this.age += dt; this.hz.update(dt); this.runQ(dt); if (this.always) this.always(dt); if (dt > 1e-5) this.ambient(dt);
     if (this.state === 'spawn') { if (this.spawnUpdate(dt)) { this.state = 'fight'; this.hittable = true; this.G.ui.bossBar(true, this); this.G.stats.bossFight(this); } this.tickFlash(dt); return; }
-    this.checkPhase(); this.fight(dt * this.tempo); this.tickFlash(dt);
+    this.checkPhase(); if (!this.fury && this.hp <= this.maxHp * 0.2 && !this.hidden && !this.buried && this.M.G.state === 'playing') this.goFury();
+    this.fight(dt * this.tempo); this.tickFlash(dt); if (this.fury && dt > 1e-5) this.furyFx(dt);
   }
   // ambiente: detalles propios de cada jefe (amb) + daño visible según la vida: chispas en la fase 2, humo y brasas en la final
   ambient(dt) {
@@ -77,13 +78,30 @@ export class BossBase extends Enemy {
       if (rnd() < dt * 10 * k) G.fx.add.emit(c.x + (rnd() - 0.5) * 1.4 * r, c.y + (rnd() - 0.2) * r, c.z + (rnd() - 0.5) * 1.4 * r, (rnd() - 0.5) * 0.6, 1 + rnd() * 1.6, (rnd() - 0.5) * 0.6, 0.8, 0.16, 0.03, 1, 0.45 + rnd() * 0.25, 0.1, 0.9, -1, 0.5, 1);
     }
   }
+  // 5.3: FURIA FINAL — al 20 % de vida, una sola vez: aviso, un ataque desesperado (anillo de esferas con dos huecos y onda en el piso
+  // con su hueco verde, ambos lejos de donde estás) y desde ahí ataca un 18 % más rápido con un brillo rojo que late
+  goFury() {
+    const G = this.G, P = this.group.position, c = this.center(_t); this.fury = true; this.tempo *= 1.18;
+    G.ui.toast('¡FURIA FINAL!', 1.9, (this.title || 'EL JEFE') + ' lo da todo: busca los huecos'); G.ui.flash('#ff3a2a', 0.3); this.shake(0.45); G.audio.play('boss');
+    const bb = G.ui.el.bossBar; if (bb) bb.classList.add('fury'); G.fx.ring(c, 1, 16, [1, 0.25, 0.15], 1.1); G.fx.mark(P.x, P.z, 3.2, 0.9, [1, 0.3, 0.15]);
+    const pa = Math.atan2(G.head.z - P.z, G.head.x - P.x), s = Math.random() < 0.5 ? 1 : -1;
+    this.later(0.95, () => {
+      if (this.dead) return; const o = _w.set(P.x, 0, P.z);
+      orbRing(this, o, { n: 30, y: 1.2, sp: 7.5, dmg: 9, color: [1, 0.35, 0.18], gaps: [[pa + s * 1.0, 0.75], [pa + Math.PI, 0.9]], phase: R.range(0, 0.2) });
+      this.hz.wave(P.x, P.z, { speed: 8.5, max: AR * 0.95, dmg: 14, color: [1, 0.35, 0.18], gap: [pa - s * 1.1, 0.8] }); this.shake(0.35);
+    });
+  }
+  furyFx(dt) {
+    if (this.dead || this.hidden || this.buried) return; const G = this.G, rnd = Math.random;
+    if (rnd() < dt * 7 * (G.fxK || 1)) { const c = this.center(_t), r = (this.radius || 2) * 0.8; G.fx.add.emit(c.x + (rnd() - 0.5) * 2 * r, c.y + (rnd() - 0.4) * r, c.z + (rnd() - 0.5) * 2 * r, 0, 1.4 + rnd(), 0, 0.7, 0.22, 0.04, 1, 0.22, 0.12, 0.9, 0); }
+  }
   minions(n, at) {
     const M = this.M, pool = MINIONS();
     for (let i = 0; i < n && M.list.length < 22; i++) { const g = R.int(0, GATES.length - 1); M.spawn(pool[R.int(0, pool.length - 1)], g, { quiet: true, at: at ? { x: at.x + R.range(-2.5, 2.5), z: at.z + R.range(-2.5, 2.5) } : undefined }); }
   }
   shake(a) { const G = this.G; if (!G.renderer.xr.isPresenting) G.fx.shakeAmt = Math.max(G.fx.shakeAmt, a); }
   onDeath() {
-    this.hz.clear(); this.q.length = 0; this.hideGlow(); for (const p of this.parts) if (p.gi >= 0) { this.M.glow.set(p.gi, 0, -200, 0, 0, 0, 0, 0, 0, 0); this.M.glowFree.push(p.gi); p.gi = -1; }
+    this.hz.clear(); this.q.length = 0; this.hideGlow(); const bb = this.G.ui.el.bossBar; if (bb) bb.classList.remove('fury'); for (const p of this.parts) if (p.gi >= 0) { this.M.glow.set(p.gi, 0, -200, 0, 0, 0, 0, 0, 0, 0); this.M.glowFree.push(p.gi); p.gi = -1; }
     const other = this.M.list.find((o) => o !== this && o.type === 'boss' && !o.dead); this.G.ui.bossBar(!!other, other);     // si quedan dos jefes, la barra pasa al otro
   }
 }

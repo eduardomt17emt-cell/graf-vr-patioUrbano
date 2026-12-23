@@ -87,7 +87,7 @@ export class UI {
   bossBar(show, boss) {
     if (show) {
       if (this.boss !== boss) {
-        this.boss = boss; const el = this.el.bossBar; el.style.setProperty('--ac', boss.accent || '#b06bff'); el.style.setProperty('--ac2', boss.accent2 || '#ff4fd0');
+        this.boss = boss; const el = this.el.bossBar; el.classList.toggle('fury', !!boss.fury); el.style.setProperty('--ac', boss.accent || '#b06bff'); el.style.setProperty('--ac2', boss.accent2 || '#ff4fd0');
         $('bbName').textContent = boss.title || 'JEFE'; $('bbSub').textContent = boss.subtitle || ''; const n = (boss.pips() || []).length; this.el.bbSh.innerHTML = '<i></i>'.repeat(n);
         this.last.bph = -1;
       }

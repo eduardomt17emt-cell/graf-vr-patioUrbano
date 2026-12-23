@@ -131,6 +131,10 @@ body.pad .mbtn:focus, body.pad .ucard:focus, body.pad #cover button:focus, body.
 #bossBar .seg i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--pc), var(--ac2, #ff4fd0)); transition: width .15s; }
 #bossBar[data-ph="2"] .seg i, #bossBar[data-ph="3"] .seg i { background: linear-gradient(90deg, var(--pc), #ffe36a); }
 #bossBar.pflash .bbBar { animation: pfl .7s ease-out; }
+/* 5.3: FURIA FINAL — la barra late en rojo */
+#bossBar.fury .bbBar { animation: furyb .55s ease-in-out infinite alternate; }
+#bossBar.fury span { color: #ffd9d2; text-shadow: 0 0 18px #ff3a2a, 0 0 6px #ff3a2a; }
+@keyframes furyb { from { box-shadow: 0 0 0 1px rgba(255, 70, 40, .55), 0 0 10px rgba(255, 50, 30, .35); } to { box-shadow: 0 0 0 1px rgba(255, 90, 50, .95), 0 0 22px rgba(255, 50, 30, .75); } }
 @keyframes pfl { 0% { filter: brightness(3); transform: scaleY(1.5); } 100% { filter: none; transform: none; } }
 #bbSh { display: flex; gap: 6px; justify-content: center; }
 #bbSh i { width: 46px; height: 6px; border-radius: 3px; background: #4fe0ff; box-shadow: 0 0 10px #4fe0ff; transition: opacity .2s, background .2s; }
