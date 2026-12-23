@@ -81,6 +81,11 @@ const geos = lazy(() => {
     sp(0.36, 'white', 0, 0, 0, 1, 0.9, 1, 14), tor(0.4, 0.045, 'teal', 0, -0.02, 0, HP, 0, 0, 22), ...pods,
     bx(0.4, 0.11, 0.09, 'red', 0, 0.0, -0.33), bx(0.11, 0.4, 0.09, 'red', 0, 0.0, -0.33), bx(0.4, 0.11, 0.09, 'red', 0, 0.0, 0.33), bx(0.11, 0.4, 0.09, 'red', 0, 0.0, 0.33),
     sp(0.13, 'lime', 0, -0.33, 0, 1, 0.8, 1, 8), cy(0.03, 0.03, 0.28, 'metalLight', 0, 0.45, 0, 0, 0, 0, 5), sp(0.04, 'eyeCyan', 0, 0.6, 0, 1, 1, 1, 6),
+    // 5.3: cruces a los lados, visor de escaneo, cúpula de cristal, jeringas de nanobots en los brazos y anillos del emisor de abajo
+    bx(0.09, 0.11, 0.4, 'red', 0.33, 0, 0), bx(0.09, 0.4, 0.11, 'red', 0.33, 0, 0), bx(0.09, 0.11, 0.4, 'red', -0.33, 0, 0), bx(0.09, 0.4, 0.11, 'red', -0.33, 0, 0),
+    tor(0.3, 0.03, 'eyeCyan', 0, 0.16, 0, HP, 0, 0, 22), sp(0.2, 'glass', 0, 0.26, 0, 1, 0.6, 1, 12), tor(0.2, 0.02, 'metalLight', 0, 0.26, 0, HP, 0, 0, 16),
+    ...[0, 1, 2, 3].flatMap((i) => { const a = i * HP + Math.PI / 4, x = Math.cos(a) * 0.62, z = Math.sin(a) * 0.62; return [cy(0.035, 0.035, 0.16, 'glass', x, -0.15, z, 0, 0, 0, 6), cy(0.028, 0.028, 0.09, 'toxic', x, -0.17, z, 0, 0, 0, 6), cn(0.012, 0.07, 'metalLight', x, -0.265, z, Math.PI, 0, 0, 4)]; }),
+    tor(0.11, 0.02, 'toxic', 0, -0.42, 0, HP, 0, 0, 14), tor(0.07, 0.015, 'toxic', 0, -0.48, 0, HP, 0, 0, 12),
   ]);
   g.medicRotor = merge([tor(0.5, 0.022, 'neon', 0, 0, 0, HP, 0, 0, 22), ...[0, 1, 2].map((i) => bx(0.5, 0.012, 0.09, 'metalLight', Math.cos(i * TAU / 3) * 0.25, 0, Math.sin(i * TAU / 3) * 0.25, 0, -i * TAU / 3, 0))]);
 
