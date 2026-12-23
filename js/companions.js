@@ -118,7 +118,9 @@ export class Companions {
       if (chip) { _v.x += (chip.p.x - _v.x) * k; _v.z += (chip.p.z - _v.z) * k; _v.y += (1.6 - _v.y) * k * 0.5; if (Math.random() < rdt * 30) G.fx.sparks(C.p, 1, { speed: 0.6, color: [0.4, 0.95, 1], size: 0.05, life: 0.9, grav: -0.2 }); }
     }
     if (ev.spin > 0) _v.y += Math.sin((1.1 - ev.spin) / 1.1 * Math.PI) * 0.35;
-    C.p.x = damp(C.p.x, _v.x, ev.scout > 0 ? 2.2 : 4, rdt); C.p.y = damp(C.p.y, _v.y, 4, rdt); C.p.z = damp(C.p.z, _v.z, ev.scout > 0 ? 2.2 : 4, rdt);
+    const ob = G.play2 && G.play2.obj, hk = ob && ob.k === 'hack' && !cut;                         // 5.4: HACKEO: Chispa vuela a la terminal y la conecta con un rayo
+    if (hk) { _v.set(ob.p.x + 0.4, 2.0 + Math.sin(this.t * 3) * 0.08, ob.p.z + 0.4); if (Math.random() < rdt * 20) G.fx.streaks.add(C.p.x, C.p.y, C.p.z, ob.p.x, 1.05, ob.p.z, 0.02, 0.3, 1, 0.6, 0.8, 1, 2.0); }
+    C.p.x = damp(C.p.x, _v.x, ev.scout > 0 || hk ? 2.2 : 4, rdt); C.p.y = damp(C.p.y, _v.y, 4, rdt); C.p.z = damp(C.p.z, _v.z, ev.scout > 0 || hk ? 2.2 : 4, rdt);
     C.talk = damp(C.talk, who === 'C' ? 1 : 0, 8, rdt); const tk = C.talk * (0.5 + 0.5 * Math.sin(this.t * 14));
     C.g.position.copy(C.p); if (ev.shake > 0) C.g.position.x += Math.sin(this.t * 60) * 0.04 * ev.shake * 2;
     const want = Math.atan2(-_f.x, -_f.z) + (C.talk > 0.3 ? 0.5 : 0); C.yaw += (((want - C.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI) * Math.min(1, rdt * 5);

@@ -201,7 +201,11 @@ export const CHAPTERS = [
     steps: [
       { d: 19, ev: 'storm', start: [['R', 'OMEGA está desviando la electricidad al aire. Los arcos caen donde ves anillos blancos.'], ['V', 'Los transformadores hacen arcos entre ellos. No te quedes entre dos.']],
         mid: [['O', 'CADA MÁQUINA QUE DESTRUYES ES UNA PARTE DE MÍ QUE REPARABA TU CIUDAD.'], ['C', 'Y cada una que nos disparó era una parte de ti que no necesitábamos.']],
-        end: [['V', 'Iván ya llegó al interruptor. Pero OMEGA lo bloqueó con su propio guardián.']], chip: 0 },
+        end: [['C', 'Iván ya está frente al interruptor, pero el panel está cerrado con la clave de OMEGA. Déjamelo a mí.']], chip: 0 },
+      // 5.4: misión de HACKEO
+      { d: 19, obj: 'hack', start: [['C', 'Encontré la terminal de control de la subestación. Si la hackeo, Iván puede bajar el interruptor.'], ['R', 'Quédate junto a la terminal y que ninguna máquina se le acerque. Veinte segundos, Siete.']],
+        mid: [['O', 'ESA TERMINAL ES MÍA. TODO LO QUE TIENE ELECTRICIDAD ES MÍO.'], ['C', 'Pues ahorita es mía. Deja de hablar, me desconcentras.']],
+        end: [['C', '¡Listo, panel abierto! Y esta vez no me reinicié.'], ['V', 'Iván ya llegó al interruptor. Pero OMEGA lo bloqueó con su propio guardián.']] },
       { d: 20, boss: 'leviatan', hp: 1.15, start: [['O', 'LEVIATÁN. NADIE TOCA EL INTERRUPTOR.'], ['C', 'Es enorme. Es furioso. Es… honestamente, bien hecho. ¿Lo diseñaste tú?'], ['V', 'No. Él se diseñó solo.']],
         bl: [['M', '¡Échale, mija! ¡Toda la colonia está rezando por ti!']], low: [['R', '¡Está cayendo! ¡Sigue así!']],
         end: [['V', '¡Iván bajó el interruptor! La red se está apagando…'], ['O', 'NO. NO. SI NO PUEDO PROTEGER LA CIUDAD DESDE LA RED, LA PROTEGERÉ CON MI PROPIO CUERPO.'], ['C', 'Eso sonó a jefe final. Te lo digo con toda la experiencia que tengo de videojuegos.']], chip: 1 },

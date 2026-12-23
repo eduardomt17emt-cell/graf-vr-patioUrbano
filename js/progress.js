@@ -49,6 +49,12 @@ export const ACHIEVEMENTS = [
   { id: 'gigante', g: 'G', c: '#d98cff', title: 'Matagigantes', desc: 'Derrota a un élite GIGANTE.' },
   { id: 'furia', g: '!', c: '#ff3a2a', title: 'Sangre fría', desc: 'Vence a un jefe en FURIA FINAL sin recibir daño durante la furia.' },
   { id: 'diario', g: '✎', c: '#ffe36a', title: 'Querido diario', desc: 'Completa las 7 páginas del DIARIO DE LA OPERADORA en el modo historia.' },
+  // 5.4
+  { id: 'hacker', g: '#', c: '#46ff8a', title: 'Acceso concedido', desc: 'Completa un objetivo de HACKEO.' },
+  { id: 'bombardero', g: 'B', c: '#ff8c2a', title: 'Antiaéreo', desc: 'Derriba 10 BOMBARDEROS (entre todas tus partidas).' },
+  { id: 'protector', g: 'P', c: '#46e0ff', title: 'Sin escudo', desc: 'Derriba a un PROTECTOR mientras cubre a 3 máquinas o más.' },
+  { id: 'iman', g: 'M', c: '#ff4a4a', title: 'Polos opuestos', desc: 'Zafate del jalón de un IMÁN con el impulso.' },
+  { id: 'furtivo', g: '?', c: '#a0a0d0', title: 'Te vi', desc: 'Derrota a un élite FURTIVO mientras está invisible.' },
 ];
 export const ACH_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
 const BOSS_ACH = { 'TITÁN': 'titan', 'GOLIAT': 'goliat', 'MATRIARCA': 'matriarca', 'LEVIATÁN': 'leviatan', 'CÉRBERO': 'cerbero', 'LEGIÓN': 'legion', 'FÉNIX': 'fenix', 'KRAKEN': 'kraken' };
@@ -85,6 +91,9 @@ export class Progress {
     if (wid === 'ray' && this.bump('ray') >= 50) this.unlock('ray');
     if (e.elite && this.bump('elites') >= 25) this.unlock('elites');
     if (e.elite === 'giant') this.unlock('gigante');
+    if (e.type === 'bomber' && this.bump('bombers') >= 10) this.unlock('bombardero');
+    if (e.type === 'warden' && e.prot && e.prot.length >= 3) this.unlock('protector');
+    if (e.elite === 'stealth' && e.cloaked) this.unlock('furtivo');
     if (e.type === 'boss' && e.fury && this.G.stats && this.G.stats.taken - (e.furyT0 || 0) < 0.5) this.unlock('furia');
     if (e.type === 'boss') {
       const id = BOSS_ACH[e.title]; if (id) { this.unlock(id); this.tot['b_' + id] = 1; this.save(); if (ALL_BOSS_IDS.every((b) => this.tot['b_' + b] || this.got[b])) this.unlock('allbosses'); }

@@ -270,7 +270,7 @@ export class Play2 {
   onWave() {
     const G = this.G, W = G.waves, n = G.wave; this.nadeN = 3; this.endObj(null);
     if (G.demo || G.rush || G.gallery || G.endless || (G.story && G.story.active) || (G.tutorial && G.tutorial.on) || W.bossWave || n < 3 || n % 4 !== 3 || (G.events && G.events.cur === 'blitz')) return;
-    const kinds = ['gen', 'bombs', 'zone'], k = kinds[((n - 3) / 4) % 3 | 0];
+    const kinds = ['gen', 'bombs', 'zone', 'hack'], k = kinds[((n - 3) / 4) % 4 | 0];                        // 5.4: + HACKEO
     setTimeout(() => { if (G.state === 'playing' && G.wave === n && !this.obj) this.startObj(k, n); }, 3200);
   }
   startObj(k, n) {
@@ -283,6 +283,13 @@ export class Play2 {
     } else if (k === 'bombs') {
       o.left = 75; o.b = [0, 1, 2].map((i) => { const p = this.spot(R.range(0, TAU), R.range(8, Math.min(20, CFG.ARENA_R * 0.5)), 0.6); const m = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.35, 0.35), this.light(0xff3322)); m.position.set(p.x, 0.2, p.z); S.add(m); o.meshes.push(m); return { p, m, prog: 0, done: false }; });
       G.ui.toast('OBJETIVO: DESACTIVA 3 BOMBAS', 2.8, 'Quédate junto a cada una 2.5 s · tienes 75 s');
+    } else if (k === 'hack') {                                                                        // 5.4: HACKEO — una terminal que hay que proteger 20 s
+      const p = this.spot(R.range(0, TAU), R.range(7, Math.min(13, CFG.ARENA_R * 0.35)), 1.0); o.p = p; o.prog = 0; o.hp = 100;
+      const g = new THREE.Group(); g.position.set(p.x, 0, p.z); const base = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.3, 0.6), this.mat); base.position.y = 0.65; g.add(base);
+      o.scr = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.45), this.light(0x46e0ff)); o.scr.position.set(0, 1.0, -0.31); o.scr.rotation.y = Math.PI; g.add(o.scr); const sc2 = new THREE.Mesh(o.scr.geometry, o.scr.material); sc2.position.set(0, 1.0, 0.31); g.add(sc2); const band = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.06, 0.62), this.light(0x46e0ff)); band.position.y = 0.25; g.add(band);   // pantalla por los dos lados y franja cian
+      const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 6), this.mat); ant.position.set(0.3, 1.75, 0); g.add(ant); o.tip = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), this.light(0xff4fa0)); o.tip.position.set(0.3, 2.22, 0); g.add(o.tip);
+      o.ring = new THREE.Mesh(new THREE.RingGeometry(5.6, 5.85, 48), new THREE.MeshBasicMaterial({ color: 0x46e0ff, side: THREE.DoubleSide, transparent: true, opacity: 0.55, toneMapped: false })); o.ring.rotation.x = -Math.PI / 2; o.ring.position.y = 0.05; g.add(o.ring);
+      S.add(g); o.meshes.push(g); G.ui.toast('OBJETIVO: HACKEO', 2.8, 'Quédate cerca de la terminal 20 s y no dejes que la ataquen · +2,000');
     } else {
       const p = this.spot(R.range(0, TAU), R.range(10, Math.min(16, CFG.ARENA_R * 0.4)), 0.5); o.p = p; o.prog = 0;
       const m = new THREE.Mesh(new THREE.RingGeometry(3.0, 3.3, 40), new THREE.MeshBasicMaterial({ color: 0xffd34d, side: THREE.DoubleSide, transparent: true, opacity: 0.8, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.set(p.x, 0.05, p.z); S.add(m); o.meshes.push(m); o.ring = m;
@@ -310,6 +317,14 @@ export class Play2 {
       if (done === 3) { G.score.add(600, null, 'TODAS LAS BOMBAS'); this.endObj(true, '+2,400 en total'); return; }
       if (o.left <= 0) { for (const b of o.b) if (!b.done) G.physics.explode(new THREE.Vector3(b.p.x, 0.5, b.p.z), 5, 40, { playerScale: 0.8 }); this.endObj(false, 'Se acabó el tiempo'); return; }
       const near = o.b.find((b) => !b.done && b.prog > 0); txt = 'BOMBAS ' + done + '/3 · ' + fmtT(o.left) + (near ? ' · DESACTIVANDO ' + Math.round((near.prog / 2.5) * 100) + '%' : '');
+    } else if (o.k === 'hack') {
+      const near = Math.hypot(hd.x - o.p.x, hd.z - o.p.z) < 5.7; let n = 0; for (const e of E.list) if (!e.dead && e.type !== 'boss' && Math.hypot(e.group.position.x - o.p.x, e.group.position.z - o.p.z) < 3.2) n++;
+      if (near && !n) o.prog += dt; o.hp -= Math.min(3, n) * 6 * dt; o.scr.material.color.setHex(n ? 0xff5533 : near ? 0x46ff8a : 0x46e0ff); o.ring.material.color.setHex(n ? 0xff4433 : near ? 0x44ff66 : 0x46e0ff);
+      o.tip.visible = Math.sin(G.rtime * 9) > 0; if (near && !n && Math.random() < dt * 14) G.fx.sparks(_w.set(o.p.x, 1.05, o.p.z), 1, { speed: 1.2, color: [0.3, 1, 0.6], size: 0.04, life: 0.4, grav: -1 });
+      if (o.hp <= 0) { G.physics.explode(new THREE.Vector3(o.p.x, 1, o.p.z), 4, 20, { playerScale: 0.5 }); this.endObj(false, 'Destruyeron la terminal'); return; }
+      if (o.prog >= 20) { G.score.add(2000, null, 'HACKEO COMPLETO'); this.endObj(true, '+2,000'); if (G.progress) G.progress.unlock('hacker'); return; }
+      txt = 'HACKEO ' + Math.round((o.prog / 20) * 100) + '% · TERMINAL ' + Math.max(0, Math.round(o.hp)) + '%' + (n ? ' · ¡LA ATACAN!' : near ? ' · DESCIFRANDO' : ' · ACÉRCATE A LA TERMINAL');
+      if (W.phase === 'clear') { if (o.prog >= 10) { G.score.add(1000, null, 'HACKEO PARCIAL'); this.endObj(true, '+1,000 (la oleada terminó a medio hackeo)'); } else this.endObj(false, 'La oleada terminó antes del hackeo'); return; }
     } else {
       const inside = Math.hypot(hd.x - o.p.x, hd.z - o.p.z) < 3.1, foe = E.list.some((e) => !e.dead && e.type !== 'boss' && Math.hypot(e.group.position.x - o.p.x, e.group.position.z - o.p.z) < 3.2);
       if (inside && !foe) o.prog += dt; o.ring.material.color.setHex(foe ? 0xff4433 : inside ? 0x44ff66 : 0xffd34d);

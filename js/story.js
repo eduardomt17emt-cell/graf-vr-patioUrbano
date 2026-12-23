@@ -416,6 +416,7 @@ export class Story {
     if (S.obj === 'gen') return 'Defiende el generador';
     if (S.obj === 'bombs') return 'Desactiva las bombas';
     if (S.obj === 'zone') return 'Mantén la zona marcada';
+    if (S.obj === 'hack') return 'Protege el hackeo de Chispa';
     const n = G.enemies && G.enemies.list ? G.enemies.list.filter((e) => !e.dead).length : 0;
     return 'Acaba con los robots' + (n ? ' · quedan ' + n : '');
   }
