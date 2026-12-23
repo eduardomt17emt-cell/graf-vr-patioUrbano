@@ -1,4 +1,5 @@
 // hudutil.js — funciones de dibujo 2D compartidas por el HUD de PC y los paneles de VR (radar, rectángulos, texto).
+import { ELITES } from './elites.js';
 import { clamp } from './util.js';
 import { CFG } from './config.js';
 
@@ -20,6 +21,7 @@ export function wrapText(c, text, x, y, maxW, lineH, align = 'left') {
 }
 
 // Radar circular: el jugador al centro, "arriba" = hacia donde mira. Enemigos como puntos de color.
+const eliteCss = (k) => { const c = ELITES[k].col; return 'rgb(' + c.map((v) => Math.round(Math.min(1, v) * 255)).join(',') + ')'; };
 const RC = { medusa: '#8dff3a', mine: '#ff9a3a', brute: '#ff7a1a', turret: '#ff4fa0', boss: '#b58cff', leaper: '#d46bff', guardian: '#4fb6ff', sniper: '#ff3a3a', medic: '#6dffb0', artillery: '#ffc13a', swarm: '#ff5a7a', phantom: '#8cf4ff', thief: '#ffe14a', mimic: '#c89a5a', splitter: '#5dff8a', engineer: '#ffd23a', mole: '#ffb020', weaver: '#e6efff', pulsar: '#a066ff' };
 export function drawRadar(c, cx, cy, rad, G, t) {
   const RANGE = 56, s = rad / RANGE;
@@ -50,6 +52,7 @@ export function drawRadar(c, cx, cy, rad, G, t) {
   for (const e of G.enemies.list) {
     if (e.dead || (e.phased && !e.marked)) continue; const [px, py] = P(e.group.position.x, e.group.position.z), r = e.type === 'boss' ? 6 : e.mini ? 5.2 : (e.type === 'brute' || e.type === 'guardian' || e.type === 'artillery') ? 4.5 : 3.2;   // el FANTASMA en fase no sale en el radar
     c.fillStyle = e.mini ? '#ffd23a' : RC[e.type] || '#f55'; c.beginPath(); if (e.type === 'turret' || e.type === 'artillery') c.rect(px - r, py - r, r * 2, r * 2); else if (e.type === 'sniper' || e.type === 'leaper') { c.moveTo(px, py - r - 1); c.lineTo(px + r + 1, py + r); c.lineTo(px - r - 1, py + r); c.closePath(); } else if (e.type === 'medic') { c.rect(px - 1.6, py - r, 3.2, r * 2); c.rect(px - r, py - 1.6, r * 2, 3.2); } else c.arc(px, py, r, 0, 7); c.fill();
+    if (e.elite && ELITES[e.elite]) { c.strokeStyle = eliteCss(e.elite); c.lineWidth = 1.6; c.beginPath(); c.arc(px, py, r + 2.4, 0, 7); c.stroke(); }   // 5.3: élites con un aro de su color
     if (e.marked) { const k = (t * 1.8) % 1; c.strokeStyle = 'rgba(255,225,90,' + (1 - k).toFixed(2) + ')'; c.lineWidth = 2; c.beginPath(); c.arc(px, py, r + 3 + k * 9, 0, 7); c.stroke(); }
   }
   // jugador (triángulo)
@@ -89,7 +92,7 @@ export function drawBigMap(c, N, G, t) {
   const goal = (x, z, col) => { const [px, py] = P(x, z), pk = 0.5 + 0.5 * Math.sin(t * 5); c.strokeStyle = col; c.lineWidth = 2.5; c.globalAlpha = 0.45 + 0.55 * pk; c.beginPath(); c.arc(px, py, 10 + pk * 5, 0, 7); c.stroke(); c.globalAlpha = 1; c.fillStyle = col; c.beginPath(); c.moveTo(px, py - 8); c.lineTo(px + 8, py); c.lineTo(px, py + 8); c.lineTo(px - 8, py); c.closePath(); c.fill(); };
   const O = G.play2 && G.play2.obj; if (O) { if (O.p && O.k !== 'bombs') goal(O.p.x, O.p.z, '#ffd34d'); if (O.b) for (const bb of O.b) if (!bb.done) goal(bb.p.x, bb.p.z, '#ff5a3a'); }
   const ch = G.story && G.story.active && G.story.chip; if (ch && ch.p) goal(ch.p.x, ch.p.z, G.story.ch ? G.story.ch.accent : '#7fe9ff');
-  for (const e of G.enemies.list) { if (e.dead || (e.phased && !e.marked)) continue; const [px, py] = P(e.group.position.x, e.group.position.z), r = e.type === 'boss' ? 9 : e.mini ? 7 : 4.5; c.fillStyle = e.mini ? '#ffd23a' : RC[e.type] || '#f55'; c.beginPath(); c.arc(px, py, r, 0, 7); c.fill(); if (e.type === 'boss' || e.mini) { c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); } }
+  for (const e of G.enemies.list) { if (e.dead || (e.phased && !e.marked)) continue; const [px, py] = P(e.group.position.x, e.group.position.z), r = e.type === 'boss' ? 9 : e.mini ? 7 : 4.5; c.fillStyle = e.mini ? '#ffd23a' : RC[e.type] || '#f55'; c.beginPath(); c.arc(px, py, r, 0, 7); c.fill(); if (e.elite && ELITES[e.elite]) { c.strokeStyle = eliteCss(e.elite); c.lineWidth = 2.2; c.beginPath(); c.arc(px, py, r + 3.2, 0, 7); c.stroke(); } if (e.type === 'boss' || e.mini) { c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); } }
   const hd = G.head; G.camera.getWorldDirection(G._v1); const a = Math.atan2(G._v1.x, -G._v1.z), [hx, hy] = P(hd.x, hd.z);
   c.save(); c.translate(hx, hy); c.rotate(a); c.fillStyle = 'rgba(255,255,255,.14)'; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 46, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5); c.closePath(); c.fill();
   c.fillStyle = '#fff'; c.beginPath(); c.moveTo(0, -11); c.lineTo(8, 8); c.lineTo(0, 4); c.lineTo(-8, 8); c.closePath(); c.fill(); c.restore();
