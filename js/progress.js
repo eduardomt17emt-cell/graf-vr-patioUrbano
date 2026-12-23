@@ -98,13 +98,14 @@ export class Progress {
     if (e.type === 'warden' && e.prot && e.prot.length >= 3) this.unlock('protector');
     if (e.elite === 'stealth' && e.cloaked) this.unlock('furtivo');
     if (e.type === 'espejo' && info && info.zone === 'bateria') this.unlock('espejo');               // 5.4
-    if (e.type === 'boss' && e.kind) this.bump('bk_' + e.kind);                                       // 5.4: para los EXPEDIENTES DE JEFES del archivo
+    if (e.type === 'boss' && e.kind && this.bump('bk_' + e.kind) === 1) { const G = this.G, t = e.title || 'JEFE'; setTimeout(() => { if (G.state === 'playing' || G.state === 'upgrade') G.ui.toast('NUEVO EXPEDIENTE', 2.4, t + ' · léelo en HISTORIA › ARCHIVO'); }, 3800); }   // 5.4: EXPEDIENTES DE JEFES del archivo
     if (e.type === 'boss' && e.fury && this.G.stats && this.G.stats.taken - (e.furyT0 || 0) < 0.5) this.unlock('furia');
     if (e.type === 'boss') {
       const id = BOSS_ACH[e.title]; if (id) { this.unlock(id); this.tot['b_' + id] = 1; this.save(); if (ALL_BOSS_IDS.every((b) => this.tot['b_' + b] || this.got[b])) this.unlock('allbosses'); }
       if (id === 'leviatan' && this.G.player.stats.dmgTaken === this.G.waves.dmg0) this.unlock('levinohit');
     }
   }
+  miniCount() { return MINI_IDS.filter((m) => this.tot['m_' + m]).length; }
   onMini(id) { if (!this.on) return; this.tot['m_' + id] = 1; this.save(); if (this.G.missions) this.G.missions.ev('mini'); if (MINI_IDS.every((m) => this.tot['m_' + m])) this.unlock('minis'); }
   onEgg() { if (this.on) this.unlock('egg'); }
   onPulse(kills) { if (this.on && kills >= 5) this.unlock('pulse5'); }

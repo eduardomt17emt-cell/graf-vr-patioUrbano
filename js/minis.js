@@ -399,8 +399,8 @@ export function makeMini(G, e, id) {
     if (df) df(p); G.fx.explosion(p, 2.2, { color: d.col, shake: 0.7 }); G.fx.shockwave(p.x, p.z, 11, d.col, 0.8); G.fx.ring(p, 0.8, 9, d.col, 0.7);
     G.fx.sparks(p, 40, { speed: 9, color: d.col, size: 0.1, life: 1.1, grav: 7 }); G.audio.play('bigBoom', { pos: p, vol: 1 });
     G.cine = Math.max(G.cine || 0, 0.7); G.timeScale = Math.min(G.timeScale, 0.4);
-    G.ui.toast('¡MINI JEFE DERROTADO!', 2.4, d.name + ' · premio asegurado'); if (G.voice) G.voice.say('Mini jefe derrotado', { urgent: true });
-    G.stats.bossDown(e); G.progress.onMini(id);
+    const nw = G.progress.on && !G.progress.tot['m_' + id]; G.stats.bossDown(e); G.progress.onMini(id); const nm = G.progress.miniCount ? G.progress.miniCount() : 0;   // 5.4: la primera vez cuenta para tu colección
+    G.ui.toast('¡MINI JEFE DERROTADO!', 2.4, d.name + ' · premio asegurado' + (nw ? ' · NUEVO ' + nm + '/' + Object.keys(MINIS).length : '')); if (G.voice) G.voice.say('Mini jefe derrotado', { urgent: true });
   };
   // presentación: columna de luz y onda en la compuerta por donde entra
   G.fx.beam(P.x, 0.2, P.z, P.x, 40, P.z, 1.0, d.col, 1.0, 1); G.fx.shockwave(P.x, P.z, 7, d.col, 0.7);
