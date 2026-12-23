@@ -102,7 +102,14 @@ class Bomber extends Enemy {
 }
 
 /* ───────────────────────── PROTECTOR ───────────────────────── */
-const domeGeo = lazy(() => new THREE.SphereGeometry(1, 28, 16, 0, TAU, 0, Math.PI / 2));
+const domeGeo = lazy(() => new THREE.SphereGeometry(1, 36, 18, 0, TAU, 0, Math.PI / 2));
+// 5.4: la cúpula brilla más en el borde (fresnel) y tiene una rejilla que sube despacio: se lee bien su tamaño sin tapar la vista
+const domeMat = () => new THREE.ShaderMaterial({
+  uniforms: { uCol: { value: new THREE.Color(0x46e0ff) }, uA: { value: 0 }, uT: { value: 0 } },
+  vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec2 vU; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); vU = uv; gl_Position = projectionMatrix * mv; }',
+  fragmentShader: 'uniform vec3 uCol; uniform float uA; uniform float uT; varying vec3 vN; varying vec3 vV; varying vec2 vU; void main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.4); float g = smoothstep(0.94, 1.0, abs(sin(vU.x * 3.14159 * 30.0))) + smoothstep(0.9, 1.0, abs(sin((vU.y - uT * 0.06) * 3.14159 * 9.0))); float base = (1.0 - smoothstep(0.0, 0.06, vU.y)) * 1.5; float a = uA * (0.22 + f * 3.2 + g * 0.9 + base); gl_FragColor = vec4(uCol * a, a); }',
+  transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false,
+});
 class Warden extends Enemy {
   constructor(M, gate, wave) {
     super(M, 'warden'); const gm = geos(); this.gateColor = [0.35, 0.9, 1]; this.wave = wave;
@@ -110,7 +117,7 @@ class Warden extends Enemy {
     this.maxHp = this.hp = Math.round(150 * hpScale(wave, 0.1)); this.score = 340; this.cy = 1.3; this.radius = 0.85; this.armor = 0.9; this.R = 6.5;
     this.defs = [{ x: 0, y: 1.15, z: 0, r: 0.62, zone: 'armor' }, { x: 0, y: 0.5, z: 0, r: 0.6, zone: 'armor' }, { x: 0, y: 2.3, z: 0, r: 0.42, mult: 2.4, zone: 'plato', weak: true }];
     const g = M.G.world.gates[gate]; this.group.position.set(g.outX, 0, g.outZ); this.spd = 2.2; this.dir = R.sign(); this.on = 0; this.prot = [];
-    this.dome = new THREE.Mesh(domeGeo(), new THREE.MeshBasicMaterial({ color: 0x46e0ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    this.dome = new THREE.Mesh(domeGeo(), domeMat());
     this.dome.scale.setScalar(this.R); this.dome.renderOrder = 6; this.group.add(this.dome);
   }
   update(dt) {
@@ -124,7 +131,7 @@ class Warden extends Enemy {
     if (this.state !== 'spawn') this.slide(dt, mx, mz, this.spd, 0.85); this.faceTo(H, 2, dt);
     this.dish.rotation.y += dt * 1.6; this.dish.rotation.x = Math.sin(this.age * 1.2) * 0.15;
     // cúpula: protege a las máquinas que están dentro (60 % menos daño); se ve un rayo hacia cada una
-    this.on = Math.min(1, this.on + dt * (this.state === 'spawn' ? 0 : 1.5)); this.dome.material.opacity = 0.05 + 0.03 * Math.sin(this.age * 3) * this.on; this.dome.visible = this.on > 0.05;
+    this.on = Math.min(1, this.on + dt * (this.state === 'spawn' ? 0 : 1.5)); const U = this.dome.material.uniforms; U.uA.value = (0.1 + 0.025 * Math.sin(this.age * 3)) * this.on; U.uT.value = this.age; this.dome.visible = this.on > 0.05;
     const str = G.fx.streaks, ks = this.group.scale.x, RR = this.R * ks, ox = P.x, oy = 2.75 * ks, oz = P.z; this.prot.length = 0;   // 5.4: el radio crece con la máquina (gigante, mini jefe)
     if (this.on > 0.5) for (const e of this.M.list) {
       if (e === this || e.dead || e.isOrb || e.type === 'warden') continue; const q = e.group.position; if (Math.hypot(q.x - ox, q.z - oz) > RR) continue;
