@@ -553,7 +553,8 @@ body.isphone .story .srole, body.touchmode .story .srole { display: none; }
 .story.dip::after { content: ''; position: absolute; inset: 0; background: #000; pointer-events: none; animation: stDip .55s ease-out forwards; }
 @keyframes stDip { 0% { opacity: .92; } 100% { opacity: 0; } }
 .story .stitle.long { font-size: clamp(28px, 5.4vw, 74px); letter-spacing: .05em; }
-#mCards.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+#mCards.grid3 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+#mCards.grid3 > * { grid-column: span 2; }
 #mCards.grid3 .ucard { max-width: none; min-height: 0; }
 #mCards.grid3 .ucard.off { opacity: .55; filter: saturate(.4); }
 .ucard b { overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
@@ -603,4 +604,5 @@ body.touchmode #radar, body.isphone #radar { pointer-events: auto; }
 #bossOutro.go .bo-n::after { animation: boStrike .5s .45s cubic-bezier(.2, .9, .3, 1) both; }
 @keyframes boCard { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.85); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 82% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -42%); } }
 @keyframes boStrike { to { transform: scaleX(1); } }
-#mCards.grid3 > :last-child:nth-child(3n+1) { grid-column: 2; }   /* 5.3: el capítulo 7 queda centrado */
+#mCards.grid3 > :last-child:nth-child(3n+1) { grid-column: 3 / span 2; }   /* 5.3: una tarjeta sola en la última fila va centrada */
+#mCards.grid3 > :nth-last-child(2):nth-child(3n+1) { grid-column: 2 / span 2; }   /* 5.4: dos tarjetas en la última fila, también centradas */
