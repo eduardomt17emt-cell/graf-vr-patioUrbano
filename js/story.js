@@ -385,10 +385,19 @@ export class Story {
     return { title: 'ARCHIVO · ' + this.save.chips.length + '/' + CHIP_TOTAL, lines: [{ t: 'Los chips de memoria que encuentras en las arenas cuentan lo que pasó antes de esta noche.', cls: 'small' }], grid: true,
       items: [...CHAPTERS.map((C) => { const got = C.chips.filter((_, k) => this.hasChip(C.id + '-' + k)).length; return { label: 'CAP. ' + C.n + ' · ' + C.title + '  ' + got + '/3', onClick: () => G.ui.push(this.archiveCh(C)) }; }),
         { label: 'DIARIO DE LA OPERADORA  ' + this.save.diary.length + '/' + CHAPTERS.filter((C) => C.diary).length, onClick: () => G.ui.push(this.diaryMenu()) },
-        { label: 'EXPEDIENTES DE JEFES  ' + this.dossiersGot() + '/' + Object.keys(DOSSIERS).length, onClick: () => G.ui.push(this.dossierMenu()) }, { label: 'VOLVER', onClick: () => G.ui.pop() }] };
+        { label: 'EXPEDIENTES DE JEFES  ' + this.dossiersGot() + '/' + Object.keys(DOSSIERS).length, onClick: () => G.ui.push(this.dossierMenu()) },
+        { label: 'FICHAS DE MINI JEFES  ' + this.minisGot() + '/' + Object.keys(MINIS).length, onClick: () => G.ui.push(this.miniFiles()) }, { label: 'VOLVER', onClick: () => G.ui.pop() }] };
   }
   // 5.4: expedientes de los jefes: se abren al derrotarlos (en cualquier modo)
   dossiersGot() { const T = (this.G.progress && this.G.progress.tot) || {}; return Object.keys(DOSSIERS).filter((k) => T['bk_' + k]).length; }
+  // 5.4: fichas de los mini jefes (se abren al vencer a cada uno en cualquier modo, salvo la demostración)
+  minisGot() { const T = (this.G.progress && this.G.progress.tot) || {}; return Object.keys(MINIS).filter((k) => T['m_' + k]).length; }
+  miniFiles() {
+    const T = (this.G.progress && this.G.progress.tot) || {};
+    const L = Object.entries(MINIS).sort((a, b) => a[1].wave - b[1].wave).flatMap(([k, d]) => (T['m_' + k] ? [{ t: '▣ ' + d.name + ' · oleada ' + d.wave, cls: 'big' }, { t: d.sub + '. ' + (MINI_TIPS[k] || ''), cls: 'small' }]
+      : [{ t: '▢ ??? · oleada ' + d.wave, cls: 'big' }, { t: 'Vence a este mini jefe para abrir su ficha.', cls: 'small' }]));
+    return { title: 'FICHAS DE MINI JEFES', lines: L, items: [{ label: 'VOLVER', onClick: () => this.G.ui.pop() }] };
+  }
   dossierMenu() {
     const T = (this.G.progress && this.G.progress.tot) || {};
     const L = Object.keys(DOSSIERS).flatMap((k) => (T['bk_' + k] ? [{ t: '▣ ' + (BOSS_NAMES[k] || k.toUpperCase()) + ' · derrotado ' + T['bk_' + k] + (T['bk_' + k] === 1 ? ' vez' : ' veces'), cls: 'big' }, { t: DOSSIERS[k], cls: 'small' }]
