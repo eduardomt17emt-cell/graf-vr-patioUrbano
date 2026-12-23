@@ -42,7 +42,7 @@ float dE = 1.0 - smoothstep(0.0, 0.07, dN - uDis); totalEmissiveRadiance += uEdg
 }
 
 /* ───── 74 · simplificación por agrupación de vértices (rápida; conserva los colores de la paleta) ───── */
-const NO_LOD = new Set(['medusa', 'weaver', 'pulsar', 'swarm', 'phantom', 'mole']);
+const NO_LOD = new Set(['medusa', 'weaver', 'pulsar', 'swarm', 'phantom', 'mole', 'bomber', 'warden', 'magnet']);
 const lodD = (G) => (G.renderer.xr.isPresenting || G.touch || G.isPhone ? 27 : 40);
 function clusterLOD(geo, cell) {
   const P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv, n = P.count, pos = [], nor = [], uv = [], q = (v) => Math.round(v / cell) * cell;

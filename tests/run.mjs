@@ -130,7 +130,7 @@ for (const arena of ARENAS) {
       // enemigos nuevos, objetivos, granadas, palancas y peligros (con todo a la vez durante 30 s)
       const p2 = await page.evaluate(() => {
         const G = window.__game, P = G.play2; G.startDemo({ wave: 15 }); G.input.mouse.left = true;
-        for (const t of ['splitter', 'engineer', 'mimic', 'mole', 'weaver', 'pulsar']) for (let k = 0; k < 2; k++) G.enemies.spawn(t, k);
+        for (const t of ['splitter', 'engineer', 'mimic', 'mole', 'weaver', 'pulsar', 'bomber', 'warden', 'magnet']) for (let k = 0; k < 2; k++) G.enemies.spawn(t, k);
         P.startObj('gen', G.wave); P.throwDesk(); for (const L of P.lev) P.pull(L); for (const h of P.hz) { if (h.k === 'tr') h.t = 0.01; if (h.k === 'al') P.alarm(h); }
         return { lev: P.lev.length, hz: P.hz.length, nades: P.nades.length, obj: !!P.obj, n: G.enemies.list.length };
       });

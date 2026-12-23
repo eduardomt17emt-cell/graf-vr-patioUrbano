@@ -488,6 +488,9 @@ const BARKS = {
   engineer: [['V', 'Un ingeniero de la red: si termina de soldar, arma una torreta. Derríbalo mientras trabaja.']],
   mole: [['V', '¡Cuidado con el piso! Los TOPOS de mantenimiento viajan bajo tierra: sal del círculo naranja.'], ['C', 'Yo vuelo. Por fin una ventaja.']],
   weaver: [['V', 'Esas TEJEDORAS tendían cable entre los postes. Ahora tienden redes para atraparte: no pises lo blanco.']],
+  bomber: [['R', '¡Bombardero en el aire! Va a pasar encima de ti soltando bombas: sal de su línea.'], ['C', 'Ese vuela más alto que yo. No me gusta nada.']],
+  warden: [['V', 'Ese trípode es un PROTECTOR: su cúpula cian blinda a las máquinas que están dentro. Derríbalo primero.']],
+  magnet: [['V', 'Un IMÁN de grúa. Cuando chisporrotee te va a jalar: corre de lado o usa el impulso.'], ['C', '¡A mí que no me jale! Soy de aluminio… creo.']],
   pulsar: [['R', 'Detecto pulsos electromagnéticos. Ese PULSAR te recalienta las armas: aléjate cuando se cargue.'], ['C', 'Si me alcanza un pulso de esos, me reinicio. Otra vez.']],
 };
 // 5.3: la primera vez que aparece cada tipo de élite

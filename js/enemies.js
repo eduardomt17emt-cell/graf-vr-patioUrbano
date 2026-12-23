@@ -13,7 +13,8 @@ import { addRim } from './rim.js';
 import { EXTRA3, warm3 } from './enemies3.js';
 import { EXTRA4, warm4 } from './enemies4.js';
 import { EXTRA5, warm5 } from './enemies5.js';
-const EXTRA = { ...EXTRA2, ...EXTRA3, ...EXTRA4, ...EXTRA5 };
+import { EXTRA6, warm6 } from './enemies6.js';
+const EXTRA = { ...EXTRA2, ...EXTRA3, ...EXTRA4, ...EXTRA5, ...EXTRA6 };
 // los jefes (≈100 KB de código) se descargan aparte: después de que el juego ya cargó y siempre antes de su oleada
 let BOSSES = null, WARM_B = null, bossP = null;
 export const loadBosses = () => bossP || (bossP = import('./bosses.js').then((m) => { BOSSES = m.BOSSES; WARM_B = m.WARM; return BOSSES; }).catch((e) => { bossP = null; throw e; }));
@@ -364,7 +365,7 @@ export class Enemies {
   loadBosses() { return loadBosses(); }
   // arma de antemano la geometría de lo que trae la oleada (durante la cuenta regresiva, no a media pelea)
   prewarm(types, bossKind) {
-    geos(); if (types.some((t) => EXTRA2[t])) warmExtra(); if (types.some((t) => EXTRA3[t])) warm3(this.G); if (types.some((t) => EXTRA4[t])) warm4(); if (types.some((t) => EXTRA5[t])) warm5();
+    geos(); if (types.some((t) => EXTRA2[t])) warmExtra(); if (types.some((t) => EXTRA3[t])) warm3(this.G); if (types.some((t) => EXTRA4[t])) warm4(); if (types.some((t) => EXTRA5[t])) warm5(); if (types.some((t) => EXTRA6[t])) warm6();
     if (bossKind) loadBosses().then(() => { if (WARM_B[bossKind]) WARM_B[bossKind](); }).catch((e) => console.warn('jefes:', e));
     if (!this.flashWarm) { this.flashWarm = true; const m = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01), this.flashMat); m.position.y = -50; this.G.scene.add(m); try { this.G.renderer.compile(m, this.G.camera); } catch (e) { /* opcional */ } this.G.scene.remove(m); m.geometry.dispose(); }
   }
@@ -564,6 +565,7 @@ export class Enemies {
     if (crit && info.kind === 'bullet') dmg *= G.perks.crit;
     if (info.kind === 'bullet') dmg *= G.abilities.bulletMult(e);
     if (G.perks.hunter && (e.elite || e.mini)) dmg *= 1 + 0.35 * G.perks.hunter;             // 5.3: CAZADOR DE ÉLITES
+    if (e.bubbleT > 0 && e.type !== 'boss') { dmg *= 0.4; if (Math.random() < 0.5) G.fx.sparks(point, 3, { speed: 3, color: [0.4, 0.9, 1], size: 0.05, life: 0.25, grav: 0 }); }   // 5.4: dentro de la cúpula del PROTECTOR
     dmg = e.filterDamage(dmg, info, point, crit);                           // escudos / partes de jefes
     if (dmg <= 0) { if (info.kind === 'bullet') G.ui.hitMarker(false); return; }
     if (!crit) dmg *= e.armor;
@@ -694,6 +696,7 @@ export class Enemies {
       const sk = e._stag > 0 ? 0.3 : 1; if (e._stag > 0) e._stag -= gdt;                                    // tambaleo: un golpe fuerte lo frena un instante
       if (e.stun > 0 && e.type !== 'brute' && !e.stunImmune) { e.stun -= gdt; e.update(0); } else e.update(gdt * k * sk);
       if (e.lean && !e.dead) this.impactStep(e, gdt);
+      if (e.bubbleT > 0) e.bubbleT -= gdt;
       if (e.elite === 'shock' || e.elite === 'frost' || e.elite === 'giant') eliteTick(G, e, gdt);
       if (e.elite === 'regen' && !e.dead && e.hp < e.maxHp && e.age - (e.lastHit || -9) > (e.type === 'boss' ? 3 : 1.6)) { e.hp = Math.min(e.maxHp, e.hp + e.maxHp * (e.type === 'boss' ? 0.008 : 0.04) * gdt); /* un jefe élite regenera más lento: se esconde, vuela o se entierra */ if (Math.random() < gdt * 10) { const c = e.center(_t); G.fx.add.emit(c.x + R.range(-0.5, 0.5), c.y, c.z + R.range(-0.5, 0.5), 0, 1.2, 0, 0.6, 0.12, 0.02, 0.3, 1, 0.5, 0.9, -0.3, 1, 1); } }
       if (e.dead) continue;

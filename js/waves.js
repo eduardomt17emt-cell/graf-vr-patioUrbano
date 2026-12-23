@@ -36,9 +36,10 @@ const TYPES = {
   swarm: { c: 3, from: 12, w: 1.5, max: 3 }, phantom: { c: 3, from: 16, w: 1.4, max: 3 }, thief: { c: 2, from: 17, w: 1.1, max: 2 },
   mimic: { c: 2, from: 10, w: 1.0, max: 2 }, splitter: { c: 3, from: 13, w: 1.4, max: 3 }, engineer: { c: 4, from: 14, w: 1.0, max: 2 },
   mole: { c: 3, from: 7, w: 1.3, max: 2 }, weaver: { c: 3, from: 9, w: 1.3, max: 3 }, pulsar: { c: 4, from: 15, w: 1.1, max: 2 },   // 5.3
+  bomber: { c: 4, from: 10, w: 1.0, max: 2 }, warden: { c: 4, from: 12, w: 0.9, max: 1 }, magnet: { c: 4, from: 13, w: 1.0, max: 2 },   // 5.4
 };
 const STATIC = new Set(['boss', 'turret', 'sniper', 'artillery']);                    // los que tardan en desplegarse salen primero
-export const ENEMY_NAMES = { medusa: 'Medusa', mine: 'Mina', turret: 'Torreta', brute: 'Coloso', leaper: 'Saltarín', medic: 'Sanador', guardian: 'Guardián', sniper: 'Francotirador', artillery: 'Mortero', swarm: 'Enjambre', phantom: 'Fantasma', thief: 'Ladrón', mimic: 'Mimo', splitter: 'Divisor', engineer: 'Ingeniero', target: 'Blanco', mole: 'Topo', weaver: 'Tejedora', pulsar: 'Pulsar' };
+export const ENEMY_NAMES = { medusa: 'Medusa', mine: 'Mina', turret: 'Torreta', brute: 'Coloso', leaper: 'Saltarín', medic: 'Sanador', guardian: 'Guardián', sniper: 'Francotirador', artillery: 'Mortero', swarm: 'Enjambre', phantom: 'Fantasma', thief: 'Ladrón', mimic: 'Mimo', splitter: 'Divisor', engineer: 'Ingeniero', target: 'Blanco', mole: 'Topo', weaver: 'Tejedora', pulsar: 'Pulsar', bomber: 'Bombardero', warden: 'Protector', magnet: 'Imán' };
 
 // rasgo de élite para un jefe del modo infinito (más moderado que en un enemigo común)
 function makeEliteBoss(G, e, kind) {
