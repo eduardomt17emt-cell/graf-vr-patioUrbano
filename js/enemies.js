@@ -711,7 +711,7 @@ export class Enemies {
       if (e.stun > 0 && e.type !== 'brute' && !e.stunImmune) { e.stun -= gdt; e.update(0); } else e.update(gdt * k * sk);
       if (e.lean && !e.dead) this.impactStep(e, gdt);
       if (e.bubbleT > 0) e.bubbleT -= gdt;
-      if (!e.isOrb && e.type !== 'boss' && !e.dead && G.state === 'playing' && (e.backT = (e.backT || 0) - gdt) <= 0) {   // 5.4: aviso ámbar si una máquina se te acerca por la espalda (a menos de 4.5 m)
+      if (!e.isOrb && e.type !== 'boss' && !e.dead && G.state === 'playing' && G.settings.backWarn !== false && (e.backT = (e.backT || 0) - gdt) <= 0) {   // 5.4: aviso ámbar si una máquina se te acerca por la espalda (a menos de 4.5 m)
         const dx = P.x - G.head.x, dz = P.z - G.head.z, d = Math.hypot(dx, dz); e.backT = 0.35;
         if (d < 4.5 && d > 0.3 && !e.cloaked) { G.camera.getWorldDirection(_t); if ((dx * _t.x + dz * _t.z) / (d * (Math.hypot(_t.x, _t.z) || 1)) < -0.25) { G.ui.damageFrom(P, true, 4); e.backT = 1.3; } }
       }

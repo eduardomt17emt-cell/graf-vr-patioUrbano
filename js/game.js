@@ -270,6 +270,7 @@ export function createGame(base) {
     a.push({ label: () => 'GRÁFICOS…  ' + ({ alta: 'ALTA', baja: 'BAJA', personal: 'PERSONAL' }[S.quality]), onClick: () => G.ui.push(gfxMenu()) });
     a.push({ label: () => 'Reducir destellos  ' + (S.calm ? 'SÍ' : 'NO'), onClick: () => { S.calm = !S.calm; saveSettings(); G.ui.toast(S.calm ? 'DESTELLOS REDUCIDOS' : 'DESTELLOS NORMALES', 1.6, S.calm ? 'Menos fogonazos, relámpagos tenues y sin parpadeos' : ''); } });
     a.push({ label: () => 'Impacto de golpes  ' + (S.impact === 'suave' ? 'SUAVE' : 'FUERTE'), onClick: () => { S.impact = S.impact === 'suave' ? 'fuerte' : 'suave'; saveSettings(); G.ui.toast(S.impact === 'suave' ? 'IMPACTO SUAVE' : 'IMPACTO FUERTE', 1.6, S.impact === 'suave' ? 'Sin micro pausa en críticos, menos empuje y menos piezas' : 'Tambaleo, empuje, micro pausa en críticos y piezas al morir'); } });
+    a.push({ label: () => 'Aviso por la espalda  ' + (S.backWarn !== false ? 'SÍ' : 'NO'), onClick: () => { S.backWarn = S.backWarn === false; saveSettings(); } });   // 5.4
     a.push({ label: () => 'Fantasma de tu mejor partida  ' + (S.ghost !== false ? 'SÍ' : 'NO'), onClick: () => { S.ghost = S.ghost === false; saveSettings(); if (S.ghost === false) G.ghost.group.visible = false; } });
     a.push({ label: () => 'Medidor de FPS  ' + (S.fps ? 'SÍ' : 'NO') + (vrOn() ? '' : '  (F3)'), onClick: () => G.toggleFps() });
     a.push({ label: () => 'Iniciales  ' + S.initials, onClick: () => G.ui.push(initialsMenu()) });
