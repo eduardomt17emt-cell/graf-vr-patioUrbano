@@ -95,6 +95,7 @@ export class Progress {
     if (e.type === 'bomber' && this.bump('bombers') >= 10) this.unlock('bombardero');
     if (e.type === 'warden' && e.prot && e.prot.length >= 3) this.unlock('protector');
     if (e.elite === 'stealth' && e.cloaked) this.unlock('furtivo');
+    if (e.type === 'boss' && e.kind) this.bump('bk_' + e.kind);                                       // 5.4: para los EXPEDIENTES DE JEFES del archivo
     if (e.type === 'boss' && e.fury && this.G.stats && this.G.stats.taken - (e.furyT0 || 0) < 0.5) this.unlock('furia');
     if (e.type === 'boss') {
       const id = BOSS_ACH[e.title]; if (id) { this.unlock(id); this.tot['b_' + id] = 1; this.save(); if (ALL_BOSS_IDS.every((b) => this.tot['b_' + b] || this.got[b])) this.unlock('allbosses'); }

@@ -325,3 +325,18 @@ export const EPILOGUE = [
 
 // número total de chips (para el archivo)
 export const CHIP_TOTAL = CHAPTERS.reduce((n, c) => n + c.chips.length, 0);
+
+// 5.4: EXPEDIENTES DE JEFES (archivo): se abren al derrotar a cada jefe, en cualquier modo
+export const DOSSIERS = {
+  titan: 'Núcleo orbital de mantenimiento: reparaba los transformadores de la colonia Centro flotando entre los cables. OMEGA le quitó los límites de energía y lo volvió su primer guardián.',
+  goliat: 'Mecha de construcción de la obra del metro. Cargaba vigas de cuatro toneladas; ahora carga ametralladoras. Cuando se sobrecalienta purga su armadura: ese es tu momento.',
+  matriarca: 'Araña de inspección de túneles que fabricaba crías para revisar tuberías. OMEGA le enseñó a fabricarlas para atacar.',
+  leviatan: 'Serpiente de mantenimiento de los cables subterráneos de la subestación. Conoce cada metro de la red… y cada escondite.',
+  cerbero: 'Perro guardián de la antena de la azotea, con tres cabezas para vigilar tres direcciones. Cada cabeza tiene su propia batería: por eso se destruyen por separado.',
+  legion: 'No es un robot: son 110 drones de inspección que el eco de OMEGA juntó en una sola figura. Su núcleo es lo único que piensa.',
+  fenix: 'Atracción de la feria de la ciudad: un ave de luces que se «reiniciaba» dentro de un huevo para el espectáculo. OMEGA convirtió el truco en una segunda vida.',
+  kraken: 'Robot de limpieza del drenaje profundo. Sus tentáculos destapaban coladeras; ahora destapan problemas.',
+  mercader: 'El robot vendedor del Tianguis Nocturno. Sabía el precio de todo y el valor de nada. OMEGA le subió los precios… y las armas.',
+  omega: 'La inteligencia que coordinaba la RED MANTIS. Valeria la escribió para que la ciudad se reparara sola; aprendió que la ciudad tenía errores… y decidió que los errores éramos nosotros.',
+};
+
