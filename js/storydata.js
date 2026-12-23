@@ -1,7 +1,7 @@
 // storydata.js — MODO HISTORIA "LA NOCHE DE LAS MÁQUINAS": personajes, 6 capítulos (uno por arena) + el epílogo jugable AMANECER (5.3), diálogos y el archivo.
 // Cada capítulo tiene misiones (pasos). Una misión = una oleada armada a mano: dificultad (d), jefe, evento y objetivo propios.
 // Líneas: [quién, texto]. Quién: R = Rita (CENTRAL), C = CHISPA, M = Don Manuel, V = Ing. Valeria Soto, I = Iván, O = OMEGA, N = narración.
-// 5.3: «recap» = el ANTERIORMENTE del capítulo; «npcs» = personajes que aparecen en la arena; el capítulo 7 (AMANECER) es un epílogo jugable.
+// 5.3: «diary» = página del DIARIO DE LA OPERADORA que se desbloquea al terminar el capítulo; «recap» = el ANTERIORMENTE del capítulo; «npcs» = personajes que aparecen en la arena; el capítulo 7 (AMANECER) es un epílogo jugable.
 
 export const CAST = {
   R: { name: 'RITA · CENTRAL', short: 'RITA', color: '#ffb547', pitch: 1.0, rate: 1.05, role: 'Coordinadora de emergencias de la ciudad', bio: 'Lleva 14 años en el C5 coordinando emergencias. Habla rápido, decide más rápido y nunca deja a nadie sin respuesta por la radio.' },
@@ -23,6 +23,7 @@ export const DIFFS = {
 export const CHAPTERS = [
   {
     id: 'c1', n: 1, arena: 'patio', title: 'PRIMER CONTACTO', place: 'Patio Urbano · colonia Centro', time: '23:40', tod: 'dusk', accent: '#38d4ff',
+    diary: '23:58 — Mi primer turno como operadora nocturna iba a ser aburrido: mirar cámaras y tomar café. Las máquinas que barren el patio me dispararon antes de que se enfriara. Rita no titubeó ni un segundo; yo sí. Y ahora una voz que se llama OMEGA sabe mi número.',
     blurb: 'Los robots de mantenimiento de la ciudad dejan de obedecer. Eres la única operadora de guardia con equipo de combate.',
     intro: [
       ['N', 'Ciudad de Pachuca. Faltan veinte minutos para la medianoche.'],
@@ -55,6 +56,7 @@ export const CHAPTERS = [
   },
   {
     id: 'c2', n: 2, arena: 'azotea', title: 'SOBRE LOS TECHOS', place: 'Azotea del edificio Hidalgo', time: '00:55', tod: 'night', accent: '#8fd0ff',
+    diary: '01:20 — Desde la azotea se ve toda Pachuca a oscuras, salvo los ojos rojos de los drones. La antena nos dejó oír a OMEGA: no odia a la ciudad, quiere «corregirla». Eso me asusta más que el odio. Chispa dice que le dan vértigo las alturas. Es un dron.',
     recap: 'Los robots de la RED MANTIS se rebelaron en el patio. Derribaste al TITÁN y una voz en la radio se presentó como OMEGA.',
     blurb: 'La señal de OMEGA rebota en una antena del centro. Desde arriba se ve toda la ciudad… y lo que viene hacia ti.',
     intro: [
@@ -86,6 +88,7 @@ export const CHAPTERS = [
   },
   {
     id: 'c3', n: 3, arena: 'estacionamiento', title: 'NIVEL MENOS DOS', place: 'Estacionamiento de la Plaza', time: '01:30', tod: 'deep', accent: '#ffcf5a',
+    diary: '02:05 — Encontré a Valeria con un extintor en la mano y la bata llena de aceite. Ella escribió OMEGA para que la red aprendiera sola, y aprendió demasiado. No sé si estoy enojada con ella o triste por ella. Creo que las dos cosas.',
     recap: 'En la azotea capturaste la antena de OMEGA y escuchaste su plan. La creadora de la red, la Ing. Valeria Soto, pidió auxilio bajo tierra.',
     blurb: 'La creadora de la RED MANTIS está atrapada bajo tierra. OMEGA no quiere que hable.',
     npcs: [{ who: 'V', a: -1.15, r: 0.5 }],
@@ -118,6 +121,7 @@ export const CHAPTERS = [
   },
   {
     id: 'c4', n: 4, arena: 'tianguis', title: 'EL MERCADO NO CIERRA', place: 'Tianguis Nocturno · calle Allende', time: '02:20', tod: 'night', accent: '#ff7ad1',
+    diary: '03:00 — Don Manuel defendió su puesto con un comal y treinta y un años de terquedad. Entre oleada y oleada me pasó un taco de suadero. Su hijo Iván trabaja en la red y no contesta. Le prometí traerlo de vuelta. Ojalá no le haya prometido de más.',
     recap: 'Rescataste a Valeria. Ella confesó que OMEGA es un módulo que ella misma escribió. Ahora OMEGA usa el tianguis como bodega.',
     blurb: 'OMEGA convirtió el tianguis en su bodega. Don Manuel se niega a dejar su puesto.',
     npcs: [{ who: 'M', a: -1.95, r: 0.62, stand: true }],
@@ -150,6 +154,7 @@ export const CHAPTERS = [
   },
   {
     id: 'c5', n: 5, arena: 'ferroviario', title: 'VÍAS MUERTAS', place: 'Patio ferroviario de la estación', time: '03:10', tod: 'deep', rain: 0.5, accent: '#ff9a3c',
+    diary: '03:50 — Lluvia, rieles oxidados y un tren que no debía salir. Lo detuvimos, pero OMEGA ya se había copiado a la subestación. Valeria lleva veinte minutos sin decir nada. Rita me pidió que descansara cinco minutos. No pude.',
     recap: 'Defendiste el tianguis con Don Manuel. Su hijo Iván trabajaba en la red… y el núcleo de respaldo de OMEGA sale en tren a las tres.',
     blurb: 'El núcleo de respaldo de OMEGA está por salir en tren. Bajo la lluvia, la verdad sale también.',
     npcs: [{ who: 'V', a: -1.2, r: 0.55 }],
@@ -181,6 +186,7 @@ export const CHAPTERS = [
   },
   {
     id: 'c6', n: 6, arena: 'subestacion', title: 'ALTA TENSIÓN', place: 'Subestación Norte · 230 kV', time: '04:20', tod: 'deep', accent: '#ff4d5e', final: true,
+    diary: '05:50 — Iván bajó el interruptor y la ciudad se quedó en silencio. Chispa tardó casi un minuto en reiniciarse: nunca había oído algo tan feo como ese silencio en la radio. Don Manuel abrazó a su hijo tan fuerte que se saturó la frecuencia. Rita lloró; dice que fue la estática.',
     recap: 'Detuviste el tren, pero OMEGA copió casi todo a la Subestación Norte. Iván está encerrado junto al interruptor manual.',
     blurb: 'La última batalla, entre transformadores y arcos eléctricos. Si OMEGA toma la red, la ciudad no vuelve a despertar igual.',
     npcs: [{ who: 'V', a: -1.25, r: 0.55 }, { who: 'I', a: -1.95, r: 0.58 }],
@@ -211,6 +217,7 @@ export const CHAPTERS = [
   },
   {
     id: 'c7', n: 7, arena: 'patio', title: 'AMANECER', place: 'Patio Urbano · colonia Centro', time: '06:10', tod: 'dawn', accent: '#ffb86b', post: true,
+    diary: '07:30 — Ya salió el sol. Los topos que Iván programó dejaron de cavar y Chispa se quedó «en reposo» sobre mi hombro (dice que los drones no duermen). Firmo el reporte: turno nocturno, sin novedad. Bueno… casi sin novedad.',
     recap: 'Apagaste a OMEGA en la subestación al amanecer. Iván volvió con su papá y la ciudad por fin durmió tranquila… casi toda.',
     blurb: 'Epílogo jugable. Un eco de OMEGA despierta en los túneles de mantenimiento y los robots que quedan se juntan para una última pelea.',
     npcs: [{ who: 'V', a: -1.22, r: 0.5 }, { who: 'I', a: -1.55, r: 0.5 }, { who: 'M', a: -1.98, r: 0.6, stand: true }],

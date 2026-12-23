@@ -37,7 +37,7 @@ export class Story {
   /* ───── guardado ───── */
   load() {
     let s = null; try { s = JSON.parse(localStorage.getItem(SAVE)); } catch (e) { /* sin datos */ }
-    this.save = Object.assign({ stars: {}, chips: [], diff: 'normal', best: {}, done: false }, s || {});
+    this.save = Object.assign({ stars: {}, chips: [], diff: 'normal', best: {}, done: false, btime: {}, diary: [] }, s || {}); if (!this.save.btime) this.save.btime = {}; if (!this.save.diary) this.save.diary = [];
     if (!DIFFS[this.save.diff]) this.save.diff = 'normal';
   }
   store() { try { localStorage.setItem(SAVE, JSON.stringify(this.save)); } catch (e) { /* sin almacenamiento */ } }
@@ -280,7 +280,9 @@ export class Story {
     const G = this.G, ch = this.ch, got = this.chipsGot(ch), st = [1, this.retries === 0 ? 1 : 0, got >= ch.chips.length ? 1 : 0], prev = this.starsOf(ch.id);
     this.save.stars[ch.id] = prev.map((v, i) => (v || st[i] ? 1 : 0)); const sc = Math.round(G.score.value);
     if (!this.save.best[ch.id] || sc > this.save.best[ch.id]) this.save.best[ch.id] = sc; this.store();
-    this.result = { st, got, sc, time: G.rtime - this.t0 };
+    const time = G.rtime - this.t0, pb = this.save.btime[ch.id], rec = !pb || time < pb; if (rec) this.save.btime[ch.id] = time;   // 5.3: mejor tiempo por capítulo
+    const page = ch.diary && !this.save.diary.includes(ch.id); if (page) this.save.diary.push(ch.id); this.store();             // 5.3: página nueva del diario
+    this.result = { st, got, sc, time, rec: rec && !!pb, page, pb };
     const P = G.progress; if (P) { if (ch.n === 1) P.unlock('hist1'); if (st.every(Boolean)) P.unlock('hist3');
       if (CHAPTERS.every((c) => c.chips.every((_, k) => this.save.chips.includes(c.id + '-' + k)))) P.unlock('chips'); if (ch.final) P.unlock('histfin'); }
     G.state = 'win'; G.audio.play('win'); G.audio.setMusic('calm', 2.0); try { G.gfx.fireworks(ch.final ? 14 : 8); } catch (e) { G.report('fuegos artificiales', e); }
@@ -298,15 +300,19 @@ export class Story {
       lines: [{ t: stars(r.st), cls: 'rank' }, { t: ch.title, cls: 'big' },
         { t: (r.st[0] ? '★ Capítulo terminado' : '') + ' · ' + (r.st[1] ? '★ Sin reintentos' : '☆ Sin reintentos (te faltó)') + ' · ' + (r.st[2] ? '★ Los 3 chips de memoria' : '☆ Chips de memoria ' + r.got + '/3'), cls: 'small' },
         { t: 'Mejor resultado del capítulo: ' + stars(best) + ' · total de la historia ' + this.starCount() + '/' + CHAPTERS.length * 3 + ' estrellas', cls: 'small' },
+        ...(r.rec ? [{ t: '⏱ ¡NUEVO MEJOR TIEMPO! ' + mmss(r.time), cls: 'small' }] : []),
+        ...(ch.diary ? [{ t: (r.page ? '✎ PÁGINA NUEVA EN EL DIARIO · ' : '✎ DIARIO · ') + ch.diary, cls: 'small' }] : []),
         ...(ch.final ? [{ t: 'Gracias por jugar LA NOCHE DE LAS MÁQUINAS. Juega en DIFÍCIL o busca los chips que te falten en el ARCHIVO.', cls: 'small' }] : [])],
-      stats: [['PUNTAJE', fmt(r.sc)], ['TIEMPO', mmss(r.time)], ['BAJAS', G.score.kills], ['CHIPS', r.got + ' / 3'], ['REINTENTOS', this.retries], ['DIFICULTAD', this.diffK.name]], items };
+      stats: [['PUNTAJE', fmt(r.sc)], [r.pb && !r.rec ? 'TIEMPO · MEJOR ' + mmss(r.pb) : 'TIEMPO', mmss(r.time)], ['BAJAS', G.score.kills], ['CHIPS', r.got + ' / 3'], ['REINTENTOS', this.retries], ['DIFICULTAD', this.diffK.name]], items };
   }
   deathMenu() {
     const G = this.G, S = this.step, tot = this.ch.steps.length;
     return { title: 'MISIÓN FALLIDA', primary: () => this.retry(), grid: true,
       lines: [{ t: 'Capítulo ' + this.ch.n + ' · ' + this.ch.title + ' · misión ' + (this.stepI + 1) + ' de ' + tot, cls: 'big' }, { t: S && S.boss ? 'CHISPA: Ese jefe pega duro. Muévete más y busca su punto débil.' : 'CHISPA: Nos tumbaron. Nos levantamos. Así funciona.', cls: 'small' },
         { t: 'REINTENTAR empieza esta misión otra vez con las mejoras que tenías (la estrella "sin reintentos" se pierde en esta partida).', cls: 'small' }],
-      items: [{ label: 'REINTENTAR MISIÓN', primary: true, onClick: () => this.retry() }, { label: 'REINICIAR CAPÍTULO', onClick: () => this.begin({ ch: this.chI }) }, { label: 'MENÚ PRINCIPAL', onClick: () => { this.stop(); G.toMenu(); } }] };
+      items: [{ label: 'REINTENTAR MISIÓN', primary: true, onClick: () => this.retry() },
+        ...(this.retries >= 1 && this.save.diff !== 'relajado' ? [{ label: 'REINTENTAR EN RELAJADO', onClick: () => { this.save.diff = 'relajado'; this.store(); this.retry(); } }] : []),   // 5.3: si cuesta, ofrece bajar la dificultad
+        { label: 'REINICIAR CAPÍTULO', onClick: () => this.begin({ ch: this.chI }) }, { label: 'MENÚ PRINCIPAL', onClick: () => { this.stop(); G.toMenu(); } }] };
   }
   patchPause(def) {
     const tot = this.ch.steps.length;
@@ -335,7 +341,7 @@ export class Story {
     // 5.2: los capítulos son tarjetas (número, título, lugar y hora, estrellas o candado) en lugar de una lista de botones
     const items = [], cards = CHAPTERS.map((C, i) => {
       const ok = this.unlocked(i), s = this.starsOf(C.id), go = () => { if (ok) G.ui.push(this.brief(i)); else { G.audio.play('lock'); G.ui.toast('CAPÍTULO BLOQUEADO', 1.6, 'Termina el capítulo ' + (C.n - 1) + ' para abrirlo'); } };
-      return { tag: 'CAPÍTULO ' + C.n + (ok ? '' : ' · BLOQUEADO'), title: C.title, desc: ok ? C.place : 'Termina el capítulo ' + (C.n - 1) + ' para abrirlo', foot: ok ? s.map((v) => (v ? '★' : '☆')).join(' ') + '   ' + C.time : '🔒', col: ok ? C.accent : '#55607a', off: !ok, onClick: go };
+      return { tag: 'CAPÍTULO ' + C.n + (ok ? '' : ' · BLOQUEADO'), title: C.title, desc: ok ? C.place : 'Termina el capítulo ' + (C.n - 1) + ' para abrirlo', foot: ok ? s.map((v) => (v ? '★' : '☆')).join(' ') + '   ' + (this.save.btime[C.id] ? '⏱ ' + mmss(this.save.btime[C.id]) : C.time) : '🔒', col: ok ? C.accent : '#55607a', off: !ok, onClick: go };
     });
     items.push({ label: () => 'Dificultad  ' + this.diffK.name, dec: () => { this.save.diff = D[(D.indexOf(this.save.diff) + D.length - 1) % D.length]; this.store(); }, inc: () => { this.save.diff = D[(D.indexOf(this.save.diff) + 1) % D.length]; this.store(); } },
       { label: 'ARCHIVO  ' + this.save.chips.length + '/' + CHIP_TOTAL, onClick: () => G.ui.push(this.archiveMenu()) }, { label: 'PERSONAJES', onClick: () => G.ui.push(this.castMenu()) }, { label: 'VOLVER', onClick: () => { if (!G.ui.pop()) { G.ui.hideMenu(); document.body.classList.remove('covermenu'); if (G.renderer.xr.isPresenting && G.state === 'menu' && G.titleMenu) G.ui.showMenu(G.titleMenu()); } } });
@@ -374,7 +380,13 @@ export class Story {
   archiveMenu() {
     const G = this.G;
     return { title: 'ARCHIVO · ' + this.save.chips.length + '/' + CHIP_TOTAL, lines: [{ t: 'Los chips de memoria que encuentras en las arenas cuentan lo que pasó antes de esta noche.', cls: 'small' }], grid: true,
-      items: [...CHAPTERS.map((C) => { const got = C.chips.filter((_, k) => this.hasChip(C.id + '-' + k)).length; return { label: 'CAP. ' + C.n + ' · ' + C.title + '  ' + got + '/3', onClick: () => G.ui.push(this.archiveCh(C)) }; }), { label: 'VOLVER', onClick: () => G.ui.pop() }] };
+      items: [...CHAPTERS.map((C) => { const got = C.chips.filter((_, k) => this.hasChip(C.id + '-' + k)).length; return { label: 'CAP. ' + C.n + ' · ' + C.title + '  ' + got + '/3', onClick: () => G.ui.push(this.archiveCh(C)) }; }),
+        { label: 'DIARIO DE LA OPERADORA  ' + this.save.diary.length + '/' + CHAPTERS.filter((C) => C.diary).length, onClick: () => G.ui.push(this.diaryMenu()) }, { label: 'VOLVER', onClick: () => G.ui.pop() }] };
+  }
+  // 5.3: el diario de la operadora siete: una página por capítulo terminado
+  diaryMenu() {
+    const L = CHAPTERS.filter((C) => C.diary).flatMap((C) => (this.save.diary.includes(C.id) ? [{ t: '✎ CAP. ' + C.n + ' · ' + C.title, cls: 'big' }, { t: C.diary, cls: 'small' }] : [{ t: '✎ CAP. ' + C.n + ' · ???', cls: 'big' }, { t: 'Termina el capítulo para escribir esta página.', cls: 'small' }]));
+    return { title: 'DIARIO DE LA OPERADORA', lines: L, items: [{ label: 'VOLVER', onClick: () => this.G.ui.pop() }] };
   }
   archiveCh(C) {
     return { title: 'ARCHIVO · ' + C.title, lines: C.chips.flatMap(([t, txt], k) => (this.hasChip(C.id + '-' + k) ? [{ t: '◆ ' + t, cls: 'big' }, { t: txt, cls: 'small' }] : [{ t: '◇ ??? · chip ' + (k + 1) + ' sin encontrar', cls: 'big' }, { t: 'Búscalo en el capítulo ' + C.n + ', misión ' + (C.steps.findIndex((s) => s.chip === k) + 1) + '.', cls: 'small' }])),
