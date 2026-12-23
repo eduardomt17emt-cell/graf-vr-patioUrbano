@@ -150,7 +150,7 @@ export class UI {
         const w = document.createElement('label'); w.className = 'minput'; w.textContent = str(it.label) + ' '; const inp = document.createElement('input'); inp.maxLength = it.max || 3; inp.value = str(it.value); inp.spellcheck = false;
         inp.oninput = () => { inp.value = it.filter ? it.filter(inp.value) : inp.value; it.onInput(inp.value); }; inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') inp.blur(); }; w.appendChild(inp); E.items.appendChild(w);
       } else {
-        const b = document.createElement('button'); b.className = 'mbtn' + (it.primary ? ' primary' : '') + (it.dim ? ' dim' : ''); b.textContent = str(it.label);
+        const b = document.createElement('button'); b.className = 'mbtn' + (it.primary ? ' primary' : '') + (it.dim ? ' dim' : ''); b.textContent = str(it.label); if (it.sub) { const sm = document.createElement('small'); sm.textContent = str(it.sub); b.appendChild(sm); b.classList.add('sub'); }   // 5.4: segunda línea (descripción corta)
         b.onclick = () => { this.G.audio.play('click'); it.onClick(); this.refresh(); }; E.items.appendChild(b);
       }
     }

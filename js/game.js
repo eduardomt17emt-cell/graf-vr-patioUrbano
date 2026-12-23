@@ -382,12 +382,11 @@ export function createGame(base) {
   function modsMenu() {
     const S = G.settings, has = (id) => (S.mods || []).includes(id);
     let last = null; const tog = (id) => { last = id; const a = new Set(S.mods || []); if (a.has(id)) a.delete(id); else a.add(id); S.mods = MODS.map((m) => m.id).filter((x) => a.has(x)); saveSettings(); G.ui.refresh(); };
-    const items = MODS.map((m) => ({ label: () => (has(m.id) ? '✓ ' : '· ') + m.name + '  ×' + m.x.toFixed(2), onClick: () => tog(m.id) }));
+    const items = MODS.map((m) => ({ label: () => (has(m.id) ? '✓ ' : '· ') + m.name + '  ×' + m.x.toFixed(2), onClick: () => tog(m.id), sub: m.desc }));
     items.push({ label: 'QUITAR TODOS', onClick: () => { S.mods = []; saveSettings(); G.ui.refresh(); } }, back);
     return { title: 'MODIFICADORES', grid: true, lines: [{ t: 'Cambian las reglas de tus partidas normales e infinitas (no del tutorial, la demostración ni los jefes seguidos). No son niveles de dificultad: cada uno multiplica tus puntos.', cls: 'small' },
       { t: () => { const a = S.mods || []; return a.length ? 'Activos: ' + modNames(a) + ' · puntos ×' + modMult(a).toFixed(2) : 'Ninguno activo · puntos ×1.00'; }, cls: 'big' },
-      { t: () => (last ? MOD_BY[last].name + ': ' + MOD_BY[last].desc : 'Toca un modificador para activarlo o quitarlo.'), cls: 'small', pc: false },
-      ...MODS.map((m) => ({ t: m.name + ': ' + m.desc, cls: 'small', vr: false }))], items };
+      { t: () => (last ? MOD_BY[last].name + ': ' + MOD_BY[last].desc : 'Toca un modificador para activarlo o quitarlo.'), cls: 'small', pc: false }], items };   // 5.4: en PC la descripción va dentro de cada botón
   }
   // RETO SEMANAL: mismas oleadas, jefes y modificadores para toda la semana; tabla solo en este dispositivo
   function weeklyMenu(play = () => G.newGame({ weekly: true })) {

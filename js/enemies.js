@@ -569,6 +569,7 @@ export class Enemies {
     if (G.player.overT > 0 && (info.kind === 'bullet' || info.kind === 'melee')) dmg *= 1.3;          // 5.4: NÚCLEO DE SOBRECARGA
     if (G.perks.counter && G.player.counterT > 0 && info.kind === 'bullet') dmg *= 1.5;              // 5.4: CONTRAATAQUE
     if (G.perks.crio && info.kind === 'bullet') e.chillT = 2;                                        // 5.4: BALAS CRIOGÉNICAS
+    if (info.kind === 'bullet' && !crit && G.mods && G.mods.has('precise')) dmg *= 0.45;             // 5.4: modificador PUNTERÍA
     if (e.bubbleT > 0 && e.type !== 'boss') { dmg *= 0.4; if (Math.random() < 0.5) G.fx.sparks(point, 3, { speed: 3, color: [0.4, 0.9, 1], size: 0.05, life: 0.25, grav: 0 }); }   // 5.4: dentro de la cúpula del PROTECTOR
     dmg = e.filterDamage(dmg, info, point, crit);                           // escudos / partes de jefes
     if (dmg <= 0) { if (info.kind === 'bullet') G.ui.hitMarker(false); return; }
@@ -627,6 +628,9 @@ export class Enemies {
     if (e.elite === 'volatile') {                                                                     // élite EXPLOSIVO: estalla un instante después
       const q = new THREE.Vector3(p.x, 0.5, p.z); G.fx.mark(q.x, q.z, 4.4, 0.75, [1, 0.45, 0.12]); G.audio.play('charge', { pos: q, dur: 0.7, vol: 0.8, pitch: 1.4 });
       this.delayed.push({ t: 0.75, fn: () => { const ps = G.srcE; G.srcE = { type: e.type, label: 'Élite explosivo' }; G.physics.explode(q, 4.4, 60, { big: true, playerScale: 1.0 }); G.srcE = ps; } });
+    } else if (G.mods && G.mods.has('chain') && e.type !== 'boss' && !e.isOrb && e.type !== 'mine' && G.time - (this.chainT || -9) > 0.15) {   // 5.4: REACCIÓN EN CADENA (como mucho ~6 por segundo)
+      this.chainT = G.time; const q = new THREE.Vector3(p.x, 0.5, p.z), r = e.mini ? 4.5 : 3.2; G.fx.mark(q.x, q.z, r, 0.5, [1, 0.6, 0.15]);
+      this.delayed.push({ t: 0.5, fn: () => { const ps = G.srcE; G.srcE = { type: e.type, label: 'Reacción en cadena' }; G.physics.explode(q, r, e.mini ? 70 : 45, { big: !!e.mini, playerScale: 0.55 }); G.srcE = ps; } });
     }
     G.abilities.onKill(e, p, info || {});
     this.remove(e); G.waves.onGone(e);

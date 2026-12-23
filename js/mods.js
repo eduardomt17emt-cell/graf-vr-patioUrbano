@@ -17,6 +17,8 @@ export const MODS = [
   { id: 'elites', name: 'ÉLITES', desc: 'Desde la oleada 3 muchos más élites (hasta 4 a la vez).', x: 1.35 },
   { id: 'storm', name: 'TORMENTA', desc: 'Caen rayos cerca de ti: sal de los círculos (también les pegan a las máquinas).', x: 1.2 },
   { id: 'giants', name: 'GIGANTES', desc: 'Todas las máquinas son un 25% más grandes y aguantan 30% más.', x: 1.25 },
+  { id: 'precise', name: 'PUNTERÍA', desc: 'Solo los puntos débiles hacen daño completo: un tiro al cuerpo hace menos de la mitad.', x: 1.3 },
+  { id: 'chain', name: 'REACCIÓN EN CADENA', desc: 'Toda máquina estalla al morir: la explosión daña a las de al lado… y a ti si estás cerca.', x: 1.15 },
   { id: 'dark', name: 'OSCURIDAD', desc: 'Apagón toda la partida: solo tu linterna y los ojos de las máquinas.', x: 1.2 },
 ];
 export const MOD_BY = Object.fromEntries(MODS.map((m) => [m.id, m]));
