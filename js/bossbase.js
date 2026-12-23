@@ -81,14 +81,15 @@ export class BossBase extends Enemy {
   // 5.3: FURIA FINAL — al 20 % de vida, una sola vez: aviso, un ataque desesperado (anillo de esferas con dos huecos y onda en el piso
   // con su hueco verde, ambos lejos de donde estás) y desde ahí ataca un 18 % más rápido con un brillo rojo que late
   goFury() {
-    const G = this.G, P = this.group.position, c = this.center(_t); this.fury = true; this.tempo *= 1.18;
+    const G = this.G, P = this.group.position, c = this.center(_t); this.fury = true; this.tempo *= 1.18; this.furyT0 = G.stats ? G.stats.taken : 0;
+    const rgb = this.rgb || [1, 0.3, 0.2], fc = [Math.min(1, 0.55 + rgb[0] * 0.45), 0.2 + rgb[1] * 0.3, 0.12 + rgb[2] * 0.3];   // el color de la furia mezcla el rojo con el del jefe
     G.ui.toast('¡FURIA FINAL!', 1.9, (this.title || 'EL JEFE') + ' lo da todo: busca los huecos'); G.ui.flash('#ff3a2a', 0.3); this.shake(0.45); G.audio.play('boss');
-    const bb = G.ui.el.bossBar; if (bb) bb.classList.add('fury'); G.fx.ring(c, 1, 16, [1, 0.25, 0.15], 1.1); G.fx.mark(P.x, P.z, 3.2, 0.9, [1, 0.3, 0.15]);
+    const bb = G.ui.el.bossBar; if (bb) bb.classList.add('fury'); G.fx.ring(c, 1, 16, fc, 1.1); G.fx.mark(P.x, P.z, 3.2, 0.9, fc);
     const pa = Math.atan2(G.head.z - P.z, G.head.x - P.x), s = Math.random() < 0.5 ? 1 : -1;
     this.later(0.95, () => {
       if (this.dead) return; const o = _w.set(P.x, 0, P.z);
-      orbRing(this, o, { n: 30, y: 1.2, sp: 7.5, dmg: 9, color: [1, 0.35, 0.18], gaps: [[pa + s * 1.0, 0.75], [pa + Math.PI, 0.9]], phase: R.range(0, 0.2) });
-      this.hz.wave(P.x, P.z, { speed: 8.5, max: AR * 0.95, dmg: 14, color: [1, 0.35, 0.18], gap: [pa - s * 1.1, 0.8] }); this.shake(0.35);
+      orbRing(this, o, { n: 30, y: 1.2, sp: 7.5, dmg: 9, color: fc, gaps: [[pa + s * 1.0, 0.75], [pa + Math.PI, 0.9]], phase: R.range(0, 0.2) });
+      this.hz.wave(P.x, P.z, { speed: 8.5, max: AR * 0.95, dmg: 14, color: fc, gap: [pa - s * 1.1, 0.8] }); this.shake(0.35);
     });
   }
   furyFx(dt) {

@@ -281,7 +281,8 @@ export class Story {
     this.save.stars[ch.id] = prev.map((v, i) => (v || st[i] ? 1 : 0)); const sc = Math.round(G.score.value);
     if (!this.save.best[ch.id] || sc > this.save.best[ch.id]) this.save.best[ch.id] = sc; this.store();
     const time = G.rtime - this.t0, pb = this.save.btime[ch.id], rec = !pb || time < pb; if (rec) this.save.btime[ch.id] = time;   // 5.3: mejor tiempo por capítulo
-    const page = ch.diary && !this.save.diary.includes(ch.id); if (page) this.save.diary.push(ch.id); this.store();             // 5.3: página nueva del diario
+    const page = ch.diary && !this.save.diary.includes(ch.id); if (page) this.save.diary.push(ch.id); this.store();
+    if (G.progress && CHAPTERS.every((c) => !c.diary || this.save.diary.includes(c.id))) G.progress.unlock('diario');             // 5.3: página nueva del diario
     this.result = { st, got, sc, time, rec: rec && !!pb, page, pb };
     const P = G.progress; if (P) { if (ch.n === 1) P.unlock('hist1'); if (st.every(Boolean)) P.unlock('hist3');
       if (CHAPTERS.every((c) => c.chips.every((_, k) => this.save.chips.includes(c.id + '-' + k)))) P.unlock('chips'); if (ch.final) P.unlock('histfin'); }

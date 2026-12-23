@@ -45,6 +45,10 @@ export const ACHIEVEMENTS = [
   { id: 'histfin', g: 'Ω', c: '#ff4d5e', title: 'Señal apagada', desc: 'Termina el modo historia y apaga a OMEGA.' },
   { id: 'hist7', g: '☀', c: '#ffb86b', title: 'Último turno', desc: 'Termina el epílogo AMANECER del modo historia.' },
   { id: 'topo', g: 'T', c: '#ffb020', title: 'Desenterrado', desc: 'Derriba a un TOPO mientras está en la superficie... o a la EXCAVADORA.' },
+  // 5.3: élites nuevos, FURIA FINAL de los jefes y el diario del modo historia
+  { id: 'gigante', g: 'G', c: '#d98cff', title: 'Matagigantes', desc: 'Derrota a un élite GIGANTE.' },
+  { id: 'furia', g: '!', c: '#ff3a2a', title: 'Sangre fría', desc: 'Vence a un jefe en FURIA FINAL sin recibir daño durante la furia.' },
+  { id: 'diario', g: '✎', c: '#ffe36a', title: 'Querido diario', desc: 'Completa las 7 páginas del DIARIO DE LA OPERADORA en el modo historia.' },
 ];
 export const ACH_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
 const BOSS_ACH = { 'TITÁN': 'titan', 'GOLIAT': 'goliat', 'MATRIARCA': 'matriarca', 'LEVIATÁN': 'leviatan', 'CÉRBERO': 'cerbero', 'LEGIÓN': 'legion', 'FÉNIX': 'fenix', 'KRAKEN': 'kraken' };
@@ -80,6 +84,8 @@ export class Progress {
     if (wid === 'shotgun' && this.bump('shotgun') >= 100) this.unlock('shotgun');
     if (wid === 'ray' && this.bump('ray') >= 50) this.unlock('ray');
     if (e.elite && this.bump('elites') >= 25) this.unlock('elites');
+    if (e.elite === 'giant') this.unlock('gigante');
+    if (e.type === 'boss' && e.fury && this.G.stats && this.G.stats.taken - (e.furyT0 || 0) < 0.5) this.unlock('furia');
     if (e.type === 'boss') {
       const id = BOSS_ACH[e.title]; if (id) { this.unlock(id); this.tot['b_' + id] = 1; this.save(); if (ALL_BOSS_IDS.every((b) => this.tot['b_' + b] || this.got[b])) this.unlock('allbosses'); }
       if (id === 'leviatan' && this.G.player.stats.dmgTaken === this.G.waves.dmg0) this.unlock('levinohit');
