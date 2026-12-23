@@ -84,7 +84,7 @@ export class BossBase extends Enemy {
   // 5.3: FURIA FINAL — al 20 % de vida, una sola vez: aviso, un ataque desesperado (anillo de esferas con dos huecos y onda en el piso
   // con su hueco verde, ambos lejos de donde estás) y desde ahí ataca un 18 % más rápido con un brillo rojo que late
   goFury() {
-    const G = this.G, P = this.group.position, c = this.center(_t); this.fury = true; this.tempo *= 1.18; this.furyT0 = G.stats ? G.stats.taken : 0;
+    const G = this.G, P = this.group.position, c = this.center(_t); this.fury = true; this.phaseLabel = 'FURIA FINAL'; if (G.ui.last) G.ui.last.bph = -1; this.tempo *= 1.18; this.furyT0 = G.stats ? G.stats.taken : 0;
     const rgb = this.rgb || [1, 0.3, 0.2], fc = [Math.min(1, 0.55 + rgb[0] * 0.45), 0.2 + rgb[1] * 0.3, 0.12 + rgb[2] * 0.3];   // el color de la furia mezcla el rojo con el del jefe
     G.ui.toast('¡FURIA FINAL!', 1.9, (FURY_TXT[this.title] || (this.title || 'EL JEFE') + ' lo da todo') + ': busca los huecos'); G.ui.flash('#ff3a2a', 0.3); this.shake(0.45); G.audio.play('boss');
     const bb = G.ui.el.bossBar; if (bb) bb.classList.add('fury'); G.fx.ring(c, 1, 16, fc, 1.1); G.fx.mark(P.x, P.z, 3.2, 0.9, fc);

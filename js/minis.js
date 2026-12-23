@@ -303,7 +303,8 @@ export function makeMini(G, e, id) {
   e.update = (dt) => {
     up(dt); if (e.dead) return; e.hz.update(dt);
     if (e.mphase === 1 && e.hp < e.maxHp * 0.5) {                                                     // furia: ataques más seguidos
-      e.mphase = 2; e.phaseLabel = 'FURIA'; G.ui.toast('¡FURIA!', 1.6, d.name + ' se enfurece'); G.ui.flash(d.accent, 0.18); G.audio.play(id === 'alfa' ? 'howl' : id === 'reina' ? 'screech' : 'rumble', { pos: P, vol: 1 });
+      e.mphase = 2; e.phaseLabel = 'FURIA'; e.fury = true; if (G.ui.boss === e && G.ui.el.bossBar) G.ui.el.bossBar.classList.add('fury');   // 5.3: la barra late en rojo
+      G.ui.toast('¡FURIA!', 1.6, d.name + ' se enfurece'); G.ui.flash(d.accent, 0.18); G.audio.play(id === 'alfa' ? 'howl' : id === 'reina' ? 'screech' : 'rumble', { pos: P, vol: 1 });
       G.fx.shockwave(P.x, P.z, 9, d.col, 0.6); for (const key of ['ring', 'brood', 'mortar', 'stomp', 'laser', 'slam']) e.mk[key] = Math.min(e.mk[key], 2.5); e.mk.storm = 1.5;
     }
     if (dt > 0) AI[id](e, dt);

@@ -244,12 +244,14 @@ export class VRUI {
 
   drawBoss() {
     const b = this.boss, c = this.bb.c, W = 1024, H = 176, ph = (b.mini ? b.mphase : b.phase) || 1, col = PHASE_RGB[ph] || b.accent || '#b06bff', f = clamp(b.hp / b.maxHp, 0, 1); c.clearRect(0, 0, W, H);
-    c.fillStyle = 'rgba(6,10,24,.82)'; roundRect(c, 4, 4, W - 8, H - 8, 26); c.fill(); c.strokeStyle = col; c.lineWidth = 4; c.stroke();
+    const fury = !!b.fury, pk = fury ? 0.5 + 0.5 * Math.sin(this.G.rtime * 9) : 0;                                   // 5.3: FURIA FINAL: borde rojo que late
+    c.fillStyle = 'rgba(6,10,24,.82)'; roundRect(c, 4, 4, W - 8, H - 8, 26); c.fill(); c.strokeStyle = fury ? 'rgba(255,' + Math.round(60 + 60 * pk) + ',40,1)' : col; c.lineWidth = fury ? 6 + 4 * pk : 4; c.stroke();
     c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.font = `900 44px ${FONT}`; c.fillStyle = '#fff'; c.shadowColor = col; c.shadowBlur = 18; c.fillText(b.title || 'JEFE', 30, 56); c.shadowBlur = 0;
     const tw = c.measureText(b.title || 'JEFE').width; c.font = `600 22px ${FONT}`; c.fillStyle = 'rgba(255,255,255,.62)'; c.fillText(b.subtitle || '', 30 + tw + 18, 54, Math.max(60, W - 260 - tw));
     c.textAlign = 'right'; c.font = `900 38px ${FONT}`; c.fillStyle = col; c.fillText(b.phaseLabel || 'FASE ' + ph, W - 30, 56);
     const x0 = 30, bw = W - 60, gap = 12, sw = (bw - 2 * gap) / 3;
     for (let i = 0; i < 3; i++) { const x = x0 + i * (sw + gap), k = clamp((f - i / 3) * 3, 0, 1); c.fillStyle = 'rgba(255,255,255,.12)'; roundRect(c, x, 78, sw, 38, 10); c.fill(); if (k > 0) { c.fillStyle = col; roundRect(c, x, 78, Math.max(14, sw * k), 38, 10); c.fill(); } }
+    if (!b.mini && b.type === 'boss' && !fury) { c.fillStyle = '#ff5a3c'; c.fillRect(x0 + sw * 0.6 - 2, 72, 4, 50); }   // marca del 20 % (FURIA FINAL)
     const pp = b.pips() || [], pw = pp.length ? Math.min(90, (bw - 14 * (pp.length - 1)) / pp.length) : 0, px = W / 2 - (pw * pp.length + 14 * (pp.length - 1)) / 2;
     pp.forEach((alive, i) => { c.fillStyle = alive ? '#4fe0ff' : '#35435e'; roundRect(c, px + i * (pw + 14), 132, pw, 14, 7); c.fill(); });
     this.bb.tx.needsUpdate = true;
