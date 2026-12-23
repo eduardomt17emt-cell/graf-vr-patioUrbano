@@ -27,6 +27,8 @@ export const MINIS = {
     tip: 'CENTINELA: su escudo para las balas · cruza el láser giratorio con impulso y dispárale cuando abra el escudo o por la espalda' },
   excavadora: { wave: 11, base: 'mole', name: 'EXCAVADORA', say: 'Excavadora', sub: 'Topo de demolición', f: 1.6, hp: 5.5, accent: '#ffb020', accent2: '#ff5a1a', col: [1, 0.65, 0.15],
     tip: 'EXCAVADORA: sal de su círculo naranja · al salir suelta una onda (crúzala con impulso) · dispárale al motor de la espalda' },
+  tormenta: { wave: 6, base: 'pulsar', name: 'NÚCLEO TORMENTA', say: 'Núcleo tormenta', sub: 'Pulsar de la subestación', f: 1.7, hp: 5, accent: '#b48cff', accent2: '#5ad1ff', col: [0.62, 0.45, 1],
+    tip: 'NÚCLEO TORMENTA: cada pulso trae rayos al piso · sal de los círculos violetas · su núcleo brillante es el punto débil' },
   tejedora: { wave: 16, base: 'weaver', name: 'REINA TEJEDORA', say: 'Reina tejedora', sub: 'Madre de las arañas', f: 1.75, hp: 7, accent: '#e6efff', accent2: '#a066ff', col: [0.85, 0.9, 1],
     tip: 'REINA TEJEDORA: lanza abanicos de telaraña y suelta crías · dispárale a la cabeza y no pises las redes blancas' },
 };
@@ -79,6 +81,11 @@ const GEO = lazy(() => ({
     ...[[-0.26, 0.55], [0.26, 0.55], [0, 0.85], [-0.2, 0.25], [0.2, 0.25]].map(([x, z]) => sp(0.13, 'violet', x, 1.5 - Math.abs(z - 0.5) * 0.25, z, 1, 0.8, 1, 8)),
     ...mirror([bx(0.04, 0.03, 0.7, 'gold', 0.33, 1.38, 0.45, 0, 0, -0.6)]), tor(0.26, 0.025, 'gold', 0, 1.0, -0.32, 0, 0, 0, 16),
   ]),
+  // corona de pararrayos con puntas eléctricas, halo violeta y aros dorados (alrededor del núcleo)
+  tormenta: merge([
+    ...ring(6, (i, a) => cn(0.06, 0.55, 'gold', Math.cos(a) * 0.86, 0.1, Math.sin(a) * 0.86, 0, -a, -HP + 0.25)), ...ring(6, (i, a) => sp(0.075, 'eyeCyan', Math.cos(a) * 1.13, 0.17, Math.sin(a) * 1.13, 1, 1, 1, 8)),
+    tor(1.0, 0.035, 'violet', 0, 0.02, 0, HP, 0, 0, 28), tor(0.62, 0.03, 'gold', 0, 0.62, 0, HP, 0, 0, 18), cn(0.1, 0.5, 'gold', 0, 0.95, 0), sp(0.08, 'eyeCyan', 0, 1.22, 0, 1, 1, 1, 8),
+  ]),
   floor: new THREE.RingGeometry(1.25, 1.42, 48).rotateX(-HP),
 }));
 const ringMat = (c) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0], c[1], c[2]), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
@@ -107,6 +114,15 @@ const DECOR = {
       }
     };
   },
+  tormenta(e) {
+    e.addMesh(GEO().tormenta, e.core, false); e.spd *= 0.85; e.mk.zap = 4.5;
+    const r0 = e.release.bind(e);
+    e.release = () => {                                                                        // cada pulso: onda con hueco y rayos que caen cerca de ti
+      r0(); const G = e.G, P = e.group.position, d = MINIS.tormenta, rage = e.mphase > 1, pa = Math.atan2(G.head.z - P.z, G.head.x - P.x);
+      e.hz.wave(P.x, P.z, { speed: 9, max: 15, dmg: 12, color: d.col, gap: [pa + R.range(0.7, 1.2) * R.sign(), 1.0], width: 0.9, shock: false });
+      bolts(e, rage ? 4 : 3); tip(e, 'storm', '¡Rayos! Sal de los círculos violetas antes de que caigan', 2.6);
+    };
+  },
   tejedora(e) {
     e.addMesh(GEO().tejedora, e.body, false); e.spd *= 0.9;
     const s0 = e.shoot.bind(e);
@@ -118,6 +134,12 @@ const DECOR = {
   },
 };
 
+// rayos del NÚCLEO TORMENTA: círculos marcados cerca de ti que caen con un relámpago (uno siempre donde estás)
+function bolts(e, n) {
+  const G = e.G, c = MINIS.tormenta.col;
+  for (let i = 0; i < n; i++) { const a = R.range(0, TAU), r = i === 0 ? 0 : R.range(2.4, 6.5), [x, z] = ringClamp(G.head.x + Math.cos(a) * r, G.head.z + Math.sin(a) * r, AR - 3); e.hz.strike(x, z, 1.5, 1.05 + i * 0.18, { dmg: 13, color: c, mark: [0.7, 0.45, 1] }); }
+  G.audio.play('charge', { pos: e.group.position, dur: 0.9, vol: 0.6, pitch: 1.5 });
+}
 // punto del mundo a partir de un punto local de una pieza
 const at = (obj, x, y, z, out) => { obj.updateWorldMatrix(true, false); return out.set(x, y, z).applyMatrix4(obj.matrixWorld); };
 const free = (G) => G.state === 'playing' && G.player.alive;
@@ -212,6 +234,15 @@ const AI = {
 
   // EXCAVADORA: el piso del anillo se esconde con el topo; furiosa: se entierra más seguido
   excavadora(e, dt) { if (e.floor) e.floor.visible = !e.phased; if (e.mphase > 1 && e.st === 'surf' && e.stT > 2) e.stT = 2; },
+  // NÚCLEO TORMENTA: entre pulsos lanza rayos; al 50 % llama a dos pulsares chicos
+  tormenta(e, dt) {
+    const G = e.G, P = e.group.position, k = e.mk; if (e.state === 'spawn' || !free(G)) return;
+    k.zap -= dt; if (k.zap <= 0 && e.charge <= 0) { k.zap = e.mphase > 1 ? 4.2 : 5.5; bolts(e, e.mphase > 1 ? 5 : 3); }
+    if (!k.kids && e.hp < e.maxHp * 0.5) {
+      k.kids = 1; for (let i = 0; i < 2; i++) { const a = R.range(0, TAU); for (let t = 0; t < 6; t++) { const x = P.x + Math.cos(a + t) * 4, z = P.z + Math.sin(a + t) * 4; if (G.world.isFree(x, z, 0.9)) { G.enemies.spawn('pulsar', 0, { at: { x, z }, weak: true, quiet: true }); break; } } }
+      G.fx.shockwave(P.x, P.z, 8, MINIS.tormenta.col, 0.6); G.audio.play('charge', { pos: P, dur: 0.6, vol: 0.9, pitch: 1.3 }); tip(e, 'kids2', '¡El NÚCLEO llamó a dos pulsares! Son débiles: bájalos rápido', 2.6);
+    }
+  },
   // REINA TEJEDORA: crías al 70 % y al 35 % de vida
   tejedora(e, dt) {
     const G = e.G, P = e.group.position, k = e.mk; if (e.state === 'spawn' || !free(G)) return;

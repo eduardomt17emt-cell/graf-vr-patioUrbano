@@ -17,7 +17,7 @@ export const ACHIEVEMENTS = [
   { id: 'egg', g: '◯', c: '#ffd23a', title: 'Sin segunda vida', desc: 'Rompe el huevo del Fénix antes de que renazca.' },
   { id: 'kraken', g: 'K', c: '#46ff86', title: 'Al fondo del mar', desc: 'Vence al Kraken.' },
   { id: 'allbosses', g: '8', c: '#ffd23a', title: 'Coleccionista', desc: 'Vence a los 8 jefes (entre todas tus partidas).' },
-  { id: 'minis', g: 'MJ', c: '#8dff3a', title: 'Mini pero matones', desc: 'Vence a los 6 mini jefes (entre todas tus partidas).' },
+  { id: 'minis', g: 'MJ', c: '#8dff3a', title: 'Mini pero matones', desc: 'Vence a los 7 mini jefes (entre todas tus partidas).' },
   { id: 'pulse5', g: 'PU', c: '#7fe9ff', title: 'Onda expansiva', desc: 'Elimina 5 enemigos con un solo PULSO.' },
   { id: 'rush', g: 'JS', c: '#ff7a1a', title: 'Sin respiro', desc: 'Termina el modo JEFES SEGUIDOS.' },
   { id: 'levinohit', g: 'L0', c: '#ffd23a', title: 'Intocable', desc: 'Vence al Leviatán sin recibir daño en esa oleada.' },
@@ -48,7 +48,7 @@ export const ACHIEVEMENTS = [
 ];
 export const ACH_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
 const BOSS_ACH = { 'TITÁN': 'titan', 'GOLIAT': 'goliat', 'MATRIARCA': 'matriarca', 'LEVIATÁN': 'leviatan', 'CÉRBERO': 'cerbero', 'LEGIÓN': 'legion', 'FÉNIX': 'fenix', 'KRAKEN': 'kraken' };
-const ALL_BOSS_IDS = Object.values(BOSS_ACH), MINI_IDS = ['reina', 'asedio', 'alfa', 'centinela', 'excavadora', 'tejedora'];
+const ALL_BOSS_IDS = Object.values(BOSS_ACH), MINI_IDS = ['reina', 'asedio', 'alfa', 'centinela', 'excavadora', 'tejedora', 'tormenta'];
 export const MODES = { normal: 'NORMAL', infinito: 'INFINITO', jefes: 'JEFES SEGUIDOS' };
 
 export class Progress {
