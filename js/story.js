@@ -444,7 +444,7 @@ export class Story {
     const G = this.G, b = this._bk || (this._bk = { t: 0, scan: 0, k0: G.score.kills, kt: [], low: false, mini: null, safe: 0, hp0: G.player.hp, multiCd: 0, safeSaid: false });
     b.t -= rdt; b.scan -= rdt; b.multiCd -= rdt; const say = (lines) => { if (this.radioQ.length < 2) for (const l of lines) this.radioQ.push(l); b.t = 6; };
     if (!this.save.seen) this.save.seen = [];
-    if (b.scan <= 0 && b.t <= 0) {                                                         // primera vez que aparece cada máquina
+    if (b.scan <= 0 && b.t <= 0 && this.radioQ.length < 2 && !this.radioCur) {                                                         // primera vez que aparece cada máquina
       b.scan = 0.6; const seen = new Set(G.enemies.list.filter((e) => !e.dead && !e.weak).map((e) => e.type));
       for (const ty of seen) if (BARKS[ty] && !this.save.seen.includes(ty)) { this.save.seen.push(ty); this.store(); say(BARKS[ty]); break; }
       const mi = G.enemies.list.find((e) => e.mini && !e.dead); if (mi && b.mini !== mi && b.t <= 0) { b.mini = mi; say([['C', '¡Ese es enorme! Mini jefe a la vista: cuesta, pero suelta premios.']]); }
