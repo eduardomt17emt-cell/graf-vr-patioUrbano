@@ -221,7 +221,8 @@ export class VRUI {
     c.textAlign = 'center';
     Wp.w.forEach((w, i) => { const W = WBY[w.wid], x = 318 + i * 90; c.font = `800 13px ${FONT}`; c.fillStyle = i ? '#7fe9ff' : '#ff8ae6'; c.fillText(W.short, x + 38, 230, 84); bar(x, 238, 76, 12, w.heat / 100, w.lock > 0 ? '#ff3d4a' : i ? '#38d4ff' : '#ff5ad9'); c.font = `700 13px ${FONT}`; c.fillStyle = '#dce8ff'; c.fillText(W.ammoMax ? String(Wp.ammo[w.wid]) : '∞', x + 38, 266); });
     c.font = `800 15px ${FONT}`; c.fillStyle = '#ffcf6a'; c.fillText('CHATARRA ' + fmt(G.scrap), 398, 288);
-    c.font = `700 13px ${FONT}`; c.fillStyle = '#7e90b0'; const ev = G.events.cur; c.fillText(G.settings.fps && G.fpsText ? G.fpsText.split(' · ').slice(0, 3).join(' · ') : ev === 'blitz' ? 'RELÁMPAGO ' + Math.ceil(G.events.blitzT) + ' s' : ev ? G.events.name() : (G.settings.lefty ? 'B = pausa' : 'Y = pausa'), 398, 304, 186);
+    const bf = P.overT > 0 ? 'SOBRECARGA ' + Math.ceil(P.overT) + ' s' : P.adrOn ? 'ADRENALINA' : P.counterT > 0 ? 'CONTRAATAQUE' : '';   // 5.4: efectos activos también en la muñeca
+    c.font = `700 13px ${FONT}`; c.fillStyle = bf ? '#ff7ad0' : '#7e90b0'; const ev = G.events.cur; c.fillText(bf && !(G.settings.fps && G.fpsText) ? bf : G.settings.fps && G.fpsText ? G.fpsText.split(' · ').slice(0, 3).join(' · ') : ev === 'blitz' ? 'RELÁMPAGO ' + Math.ceil(G.events.blitzT) + ' s' : ev ? G.events.name() : (G.settings.lefty ? 'B = pausa' : 'Y = pausa'), 398, 304, 186);
     }
     // armas por mano (toca un icono con la otra mano para elegir)
     this.slots.length = 0; c.textAlign = 'center';
