@@ -626,12 +626,16 @@ export class Enemies {
       c.group.scale.multiplyScalar(0.72); if (c.S) c.S *= 0.72; c.cy *= 0.72; c.radius *= 0.72; c.maxHp = c.hp = Math.max(1, Math.round(c.maxHp * 0.45)); c.score = Math.round(c.score * 0.4); c.state = 'go'; c.t = 1;
       G.fx.sparks(p, 12, { speed: 4, color: [1, 0.55, 0.85], size: 0.06, life: 0.5, grav: 3 });
     }
+    if (G.srcE && G.srcE.label === 'Reacción en cadena' && e.type !== 'boss') {                        // 5.4: bajas en cadena seguidas: aviso y bono
+      this.chainN = G.time - (this.chainLast || -9) < 1.6 ? (this.chainN || 1) + 1 : 2; this.chainLast = G.time;
+      G.fx.popup('¡CADENA ×' + this.chainN + '!', _t.copy(p).add(_s.set(0, 0.9, 0)), '#ffb43a', 0.8 + Math.min(this.chainN, 6) * 0.08); G.score.add(40 * this.chainN, null, '', true);
+    }
     if (e.elite === 'volatile') {                                                                     // élite EXPLOSIVO: estalla un instante después
       const q = new THREE.Vector3(p.x, 0.5, p.z); G.fx.mark(q.x, q.z, 4.4, 0.75, [1, 0.45, 0.12]); G.audio.play('charge', { pos: q, dur: 0.7, vol: 0.8, pitch: 1.4 });
       this.delayed.push({ t: 0.75, fn: () => { const ps = G.srcE; G.srcE = { type: e.type, label: 'Élite explosivo' }; G.physics.explode(q, 4.4, 60, { big: true, playerScale: 1.0 }); G.srcE = ps; } });
     } else if (G.mods && G.mods.has('chain') && e.type !== 'boss' && !e.isOrb && e.type !== 'mine' && G.time - (this.chainT || -9) > 0.15) {   // 5.4: REACCIÓN EN CADENA (como mucho ~6 por segundo)
-      this.chainT = G.time; const q = new THREE.Vector3(p.x, 0.5, p.z), r = e.mini ? 4.5 : 3.2; G.fx.mark(q.x, q.z, r, 0.5, [1, 0.6, 0.15]);
-      this.delayed.push({ t: 0.5, fn: () => { const ps = G.srcE; G.srcE = { type: e.type, label: 'Reacción en cadena' }; G.physics.explode(q, r, e.mini ? 70 : 45, { big: !!e.mini, playerScale: 0.55 }); G.srcE = ps; } });
+      this.chainT = G.time; const q = new THREE.Vector3(p.x, 0.5, p.z), r = e.mini ? 4.8 : 3.6; G.fx.mark(q.x, q.z, r, 0.5, [1, 0.6, 0.15]);
+      this.delayed.push({ t: 0.5, fn: () => { const ps = G.srcE; G.srcE = { type: e.type, label: 'Reacción en cadena' }; G.physics.explode(q, r, e.mini ? 80 : 65, { big: !!e.mini, playerScale: 0.4 }); G.srcE = ps; } });
     }
     G.abilities.onKill(e, p, info || {});
     this.remove(e); G.waves.onGone(e);
