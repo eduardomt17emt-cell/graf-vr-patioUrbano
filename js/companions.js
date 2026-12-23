@@ -104,8 +104,8 @@ export class Companions {
     const who = this.speaker(S), C = this.chispa, H = G.head, vr = G.renderer.xr.isPresenting;
     // CHISPA: a tu derecha y un poco adelante; en las escenas, cerca de donde estás (la cámara de cine lo encuentra)
     G.camera.getWorldDirection(_f); _f.y = 0; if (_f.lengthSq() < 1e-4) _f.set(0, 0, -1); _f.normalize(); const rx = -_f.z, rz = _f.x;
-    const cut = G.state === 'cutscene', base = cut && S.cine ? S.cine.save.pos : H, fwd = cut ? 0.6 : vr ? 0.95 : 1.15, side = cut ? 0.7 : vr ? 0.78 : 1.05, up = cut ? 0.1 : vr ? 0.22 : 0.42;
-    _v.set(base.x + rx * side + _f.x * fwd, (cut ? 1.75 : H.y) + up + Math.sin(this.t * 2.3) * 0.05, base.z + rz * side + _f.z * fwd);
+    const cut = G.state === 'cutscene', cine = cut && !!S.cine, base = cine ? S.cine.save.pos : H, fwd = cine ? 0.6 : vr ? 1.2 : 1.15, side = cine ? 0.7 : vr ? 0.95 : 1.05, up = cine ? 0.1 : vr ? 0.12 : 0.42;   // 5.3: en el visor (sin cámara de cine) más lejos de la cara
+    _v.set(base.x + rx * side + _f.x * fwd, (cine ? 1.75 : H.y) + up + Math.sin(this.t * 2.3) * 0.05, base.z + rz * side + _f.z * fwd);
     // 5.3: reacciones de CHISPA — explora hacia el chip de memoria dejando un rastro, festeja al limpiar la oleada y se sacude si te pegan fuerte
     const W = G.waves, ph = W && W.phase, P = G.player; this.ev = this.ev || { ph, hp: P.hp, spin: 0, shake: 0, cheer: 0, scout: 0, scoutCd: 4 }; const ev = this.ev;
     if (ev.ph === 'fight' && ph !== 'fight' && G.state === 'playing' && P.alive) { ev.spin = 1.1; ev.cheer = 1.8; }
