@@ -29,6 +29,10 @@ export const MINIS = {
     tip: 'EXCAVADORA: sal de su círculo naranja · al salir suelta una onda (crúzala con impulso) · dispárale al motor de la espalda' },
   tormenta: { wave: 6, base: 'pulsar', name: 'NÚCLEO TORMENTA', say: 'Núcleo tormenta', sub: 'Pulsar de la subestación', f: 1.7, hp: 5, accent: '#b48cff', accent2: '#5ad1ff', col: [0.62, 0.45, 1],
     tip: 'NÚCLEO TORMENTA: cada pulso trae rayos al piso · sal de los círculos violetas · su núcleo brillante es el punto débil' },
+  grua: { wave: 9, base: 'magnet', name: 'GRÚA MAGNÉTICA', say: 'Grúa magnética', sub: 'Electroimán del patio de maniobras', f: 1.45, hp: 5.5, accent: '#ff4a4a', accent2: '#5aa0ff', col: [1, 0.35, 0.3],
+    tip: 'GRÚA MAGNÉTICA: te jala más fuerte y te avienta chatarra mientras jala · corre de lado y dispárale al núcleo dorado' },
+  escuadra: { wave: 12, base: 'bomber', name: 'ALA DE ACERO', say: 'Ala de acero', sub: 'Bombardero pesado de la escuadrilla', f: 1.35, hp: 5.5, accent: '#ff9a3c', accent2: '#ffd23a', col: [1, 0.6, 0.2],
+    tip: 'ALA DE ACERO: suelta bombas en abanico y en su furia lanza misiles a tu alrededor · su bodega de abajo es el punto débil' },
   tejedora: { wave: 16, base: 'weaver', name: 'REINA TEJEDORA', say: 'Reina tejedora', sub: 'Madre de las arañas', f: 1.75, hp: 7, accent: '#e6efff', accent2: '#a066ff', col: [0.85, 0.9, 1],
     tip: 'REINA TEJEDORA: lanza abanicos de telaraña y suelta crías · dispárale a la cabeza y no pises las redes blancas' },
 };
@@ -86,6 +90,13 @@ const GEO = lazy(() => ({
     ...ring(6, (i, a) => cn(0.06, 0.55, 'gold', Math.cos(a) * 0.86, 0.1, Math.sin(a) * 0.86, 0, -a, -HP + 0.25)), ...ring(6, (i, a) => sp(0.075, 'eyeCyan', Math.cos(a) * 1.13, 0.17, Math.sin(a) * 1.13, 1, 1, 1, 8)),
     tor(1.0, 0.035, 'violet', 0, 0.02, 0, HP, 0, 0, 28), tor(0.62, 0.03, 'gold', 0, 0.62, 0, HP, 0, 0, 18), cn(0.1, 0.5, 'gold', 0, 0.95, 0), sp(0.08, 'eyeCyan', 0, 1.22, 0, 1, 1, 1, 8),
   ]),
+  // GRÚA MAGNÉTICA: cabina con franjas de peligro, torreta con faros ámbar y escapes
+  grua: merge([bx(0.84, 0.06, 0.64, 'yellow', 0, 1.46, 0.3), ...[-0.3, -0.1, 0.1, 0.3].map((x) => bx(0.08, 0.062, 0.66, 'black', x, 1.465, 0.3, 0, 0, 0.5)),
+    ...mirror([sp(0.07, 'amber', 0.42, 1.5, -0.02, 1, 1, 1, 8), cy(0.06, 0.07, 0.45, 'metalDark', 0.45, 1.25, 0.62, 0, 0, 0, 8), cy(0.05, 0.05, 0.05, 'hot', 0.45, 1.5, 0.62, 0, 0, 0, 8)]),
+    cy(0.1, 0.1, 0.08, 'amber', 0, 1.8, 0.5, 0, 0, 0, 10), bx(1.3, 0.12, 0.12, 'yellow', 0, 0.98, -0.72)]),
+  // ALA DE ACERO: góndolas de misiles bajo las alas, aletas de cola extra y franja en la nariz
+  escuadra: merge([...mirror([cy(0.12, 0.12, 0.9, 'metalDark', 1.15, -0.18, 0.2, HP, 0, 0, 10), ...[-0.2, 0.05, 0.3].map((z) => cn(0.05, 0.22, 'red', 1.15, -0.18, z - 0.35, -HP, 0, 0, 6)),
+    bx(0.06, 0.5, 0.45, 'orange', 0.35, 0.3, 0.62, 0, 0, 0.35)]), bx(0.52, 0.06, 0.16, 'yellow', 0, 0.16, -0.85), sp(0.13, 'eyeRed', 0, 0.06, -1.2, 1, 0.7, 1, 8)]),
   floor: new THREE.RingGeometry(1.25, 1.42, 48).rotateX(-HP),
 }));
 const ringMat = (c) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0], c[1], c[2]), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
@@ -121,6 +132,21 @@ const DECOR = {
       r0(); const G = e.G, P = e.group.position, d = MINIS.tormenta, rage = e.mphase > 1, pa = Math.atan2(G.head.z - P.z, G.head.x - P.x);
       e.hz.wave(P.x, P.z, { speed: 9, max: 15, dmg: 12, color: d.col, gap: [pa + R.range(0.7, 1.2) * R.sign(), 1.0], width: 0.9, shock: false });
       bolts(e, rage ? 4 : 3); tip(e, 'storm', '¡Rayos! Sal de los círculos violetas antes de que caigan', 2.6);
+    };
+  },
+  grua(e) {
+    e.addMesh(GEO().grua, e.group, false); e.slamR = 6.5; e.pullK = 1.35; e.mk.junk = 0;
+    e.onPull = (dt) => {                                                                          // mientras jala, le avienta chatarra que vuela hacia ti
+      const G = e.G, P = e.group.position; if ((e.mk.junk -= dt) > 0 || !free(G)) return; e.mk.junk = e.mphase > 1 ? 0.32 : 0.5;
+      const a = R.range(0, TAU), o = _v.set(P.x + Math.cos(a) * 2.5, R.range(1.2, 2.6), P.z + Math.sin(a) * 2.5), d = _w.copy(G.head).sub(o).normalize();
+      e.M.orb(o, d, 9 + e.mphase * 2, 8, [0.62, 0.6, 0.66], 0.26, { style: 'grenade' }); tip(e, 'junk', '¡Te avienta chatarra mientras te jala! Muévete de lado: los pedazos van en línea recta', 3);
+    };
+  },
+  escuadra(e) {
+    e.addMesh(GEO().escuadra, e.body, false); e.bombGap = 0.36; e.spd *= 0.92;
+    e.onBomb = (tx, tz, fx, fz) => {                                                              // bombas en abanico: una a cada lado de la línea
+      const G = e.G, P = e.group.position, k = e.group.scale.y, w = e.mphase > 1 ? 3.2 : 2.4;
+      for (const s of [-1, 1]) e.M.shell(_v.set(P.x, P.y + e.body.position.y * k - 0.3, P.z), tx + fz * w * s, tz - fx * w * s, 1.0, 12, 1.5, MINIS.escuadra.col, { r: 0.22, markColor: [1, 0.45, 0.1] });
     };
   },
   tejedora(e) {
@@ -234,6 +260,14 @@ const AI = {
 
   // EXCAVADORA: el piso del anillo se esconde con el topo; furiosa: se entierra más seguido
   excavadora(e, dt) { if (e.floor) e.floor.visible = !e.phased; if (e.mphase > 1 && e.st === 'surf' && e.stT > 2) e.stT = 2; },
+  // GRÚA MAGNÉTICA: en su furia jala más seguido
+  grua(e, dt) { if (e.mphase > 1 && e.st === 'walk' && e.cd > 3.5) e.cd = 3.5; },
+  // ALA DE ACERO: en su furia lanza misiles que caen a tu alrededor
+  escuadra(e, dt) {
+    const G = e.G, k = e.mk; if (e.state === 'spawn' || !free(G) || e.mphase < 2) return; k.mis = (k.mis === undefined ? 2 : k.mis) - dt;
+    if (k.mis <= 0) { k.mis = 6; for (let i = 0; i < 4; i++) { const a = R.range(0, TAU), r = i === 0 ? 0 : R.range(2.5, 6), [x, z] = ringClamp(G.head.x + Math.cos(a) * r, G.head.z + Math.sin(a) * r, AR - 3); e.hz.strike(x, z, 1.7, 1.1 + i * 0.2, { dmg: 14, color: MINIS.escuadra.col, mark: [1, 0.5, 0.15] }); }
+      G.audio.play('launcher', { pos: e.group.position, vol: 0.8, pitch: 0.8 }); tip(e, 'mis', '¡Misiles! Sal de los círculos naranjas', 2.4); }
+  },
   // NÚCLEO TORMENTA: entre pulsos lanza rayos; al 50 % llama a dos pulsares chicos
   tormenta(e, dt) {
     const G = e.G, P = e.group.position, k = e.mk; if (e.state === 'spawn' || !free(G)) return;

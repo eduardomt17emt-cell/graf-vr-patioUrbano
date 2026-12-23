@@ -70,8 +70,8 @@ class Bomber extends Enemy {
       if (along < -12 || Math.hypot(P.x, P.z) > ARR) { this.st = 'turn'; }
       this.bombT -= dt;
       if (play && this.state !== 'spawn' && this.bombT <= 0 && Math.abs(along) < 9 && Math.abs(dx * fz - dz * fx) < 5) {           // suelta bombas cuando va encima de tu línea
-        this.bombT = 0.42; const T = 0.95, tx = P.x + fx * this.spd * T * 0.9, tz = P.z + fz * this.spd * T * 0.9;
-        this.M.shell(_v.set(P.x, P.y + 5.75, P.z), tx, tz, T, 13 + Math.min(this.wave, 30) * 0.2, 1.6, [1, 0.55, 0.15], { r: 0.22, markColor: [1, 0.45, 0.1] });
+        this.bombT = this.bombGap || 0.42; const T = 0.95, tx = P.x + fx * this.spd * T * 0.9, tz = P.z + fz * this.spd * T * 0.9, k = this.group.scale.y;
+        this.M.shell(_v.set(P.x, P.y + this.body.position.y * k - 0.25 * k, P.z), tx, tz, T, 13 + Math.min(this.wave, 30) * 0.2, 1.6, [1, 0.55, 0.15], { r: 0.22, markColor: [1, 0.45, 0.1] }); if (this.onBomb) this.onBomb(tx, tz, fx, fz);
         G.audio.play('throw', { pos: P, vol: 0.5, pitch: 0.7 });
         if (!G._bomberTip) { G._bomberTip = 1; G.ui.hint('¡BOMBARDERO! Pasa encima de ti soltando bombas: muévete de lado, fuera de su línea. Su bodega de abajo es el punto débil', 4); }
       }
@@ -85,7 +85,7 @@ class Bomber extends Enemy {
   }
   deathFx(p) {
     const G = this.G; G.fx.explosion(p, 1.8, { color: [1, 0.55, 0.2], shake: 0.35 }); G.fx.chunks(_w.copy(p), 10, 0.8, [0.35, 0.37, 0.42]);
-    const P = this.group.position; this.M.shell(_v.set(P.x, P.y + 5.6, P.z), P.x + Math.sin(this.hd) * 3, P.z + Math.cos(this.hd) * 3, 1.0, 10, 2.2, [1, 0.45, 0.1], { r: 0.4, markColor: [1, 0.45, 0.1] });   // cae en llamas
+    const P = this.group.position, k = this.group.scale.y; this.M.shell(_v.set(P.x, P.y + this.body.position.y * k, P.z), P.x + Math.sin(this.hd) * 3, P.z + Math.cos(this.hd) * 3, 1.0, 10, 2.2, [1, 0.45, 0.1], { r: 0.4, markColor: [1, 0.45, 0.1] });   // cae en llamas
   }
 }
 
@@ -133,7 +133,7 @@ class Magnet extends Enemy {
     this.addMesh(gm.magnet); this.arm = new THREE.Group(); this.arm.position.set(0, 1.85, -0.35); this.group.add(this.arm); const ai = new THREE.Group(); ai.rotation.x = HP; ai.position.z = -0.1; this.arm.add(ai); this.addMesh(gm.horseshoe, ai);   // los polos apuntan hacia ti
     this.maxHp = this.hp = Math.round(175 * hpScale(wave, 0.1)); this.score = 360; this.cy = 1.2; this.radius = 1.0; this.armor = 0.8;
     this.defs = [{ x: 0, y: 0.7, z: 0, r: 0.85, zone: 'armor' }, { x: 0, y: 1.3, z: 0.3, r: 0.5, zone: 'armor' }, { x: 0, y: 1.85, z: -0.45, r: 0.3, mult: 2.3, zone: 'nucleo', weak: true }];
-    const g = M.G.world.gates[gate]; this.group.position.set(g.outX, 0, g.outZ); this.spd = 1.6; this.cd = R.range(3.5, 5); this.st = 'walk'; this.st_t = 0;
+    const g = M.G.world.gates[gate]; this.group.position.set(g.outX, 0, g.outZ); this.spd = 1.6; this.cd = R.range(3.5, 5); this.st = 'walk'; this.st_t = 0; this.slamR = 4.2; this.pullK = 1;
   }
   update(dt) {
     const G = this.G, P = this.group.position, H = G.head, pl = G.player, play = G.state === 'playing' && pl.alive; this.age += dt; this.t += dt;
@@ -149,7 +149,7 @@ class Magnet extends Enemy {
       if (Math.random() < dt * 25) G.fx.arc(_v.set(cxx - 0.5, 1.85, czz).addScaledVector(this.fwd(), 0.9), _w.set(cxx + 0.5, 1.85, czz).addScaledVector(this.fwd(), 0.9), 0.03, Math.random() < 0.5 ? red : blue, 0.9, 4, 0.2, R.int(0, 99));
       if (this.st_t <= 0) { this.st = 'pull'; this.st_t = 1.7; if (!G._magnetTip) { G._magnetTip = 1; G.ui.hint('¡IMÁN! Te está jalando: corre de lado o usa el impulso para zafarte antes de que golpee el piso', 4); } }
     } else if (this.st === 'pull') {                                                                    // te jala hacia él y dibuja las líneas del campo
-      const f = play && pl.dashT <= 0 && d > 3.4 && d < 22 ? (3.4 + Math.min(this.wave, 30) * 0.04) * (G.perks.soles ? 0.6 : 1) : 0;
+      const f = play && pl.dashT <= 0 && d > 3.4 && d < 22 ? (3.4 + Math.min(this.wave, 30) * 0.04) * this.pullK * (G.perks.soles ? 0.6 : 1) : 0; if (this.onPull) this.onPull(dt);
       if (f) { pl.vel.x -= dx / d * f * 14 * dt * 0.5; pl.vel.z -= dz / d * f * 14 * dt * 0.5; }
       const str = G.fx.streaks; for (let i = 0; i < 3; i++) { const u = ((this.age * 1.6 + i / 3) % 1), x = H.x - dx * u, z = H.z - dz * u; str.add(x, 1.2 + Math.sin(u * Math.PI) * 0.8, z, x - dx / d * 0.9, 1.2 + Math.sin(u * Math.PI) * 0.8, z - dz / d * 0.9, 0.04, i & 1 ? 0.35 : 1, i & 1 ? 0.6 : 0.3, i & 1 ? 1 : 0.3, 0.7, 1, 2.0); }
       this.arm.rotation.x = -0.35; this.setGlow(cxx, cyy, czz, 2 + Math.sin(this.age * 20) * 0.3, [1, 0.6, 0.5], 0.55);
@@ -157,8 +157,8 @@ class Magnet extends Enemy {
     } else if (this.st === 'slam') {
       this.arm.rotation.x = -0.35 + (1 - this.st_t / 0.5) * 0.9;
       if (this.st_t <= 0) {
-        G.fx.shockwave(P.x, P.z, 4.2, [1, 0.45, 0.3], 0.6); G.fx.puff(_v.set(P.x, 0.2, P.z - 0.8), 2.5, 2, [0.3, 0.27, 0.25], 0.6); G.audio.play('rumble', { pos: P, vol: 1 });
-        if (play && d < 4.2 && pl.iframes <= 0) { G.srcE = this; pl.hurt(16 + Math.min(this.wave, 30) * 0.3, P); G.srcE = null; pl.nudge(_v.set(P.x, H.y, P.z), 6); }
+        G.fx.shockwave(P.x, P.z, this.slamR, [1, 0.45, 0.3], 0.6); G.fx.puff(_v.set(P.x, 0.2, P.z - 0.8), 2.5, 2, [0.3, 0.27, 0.25], 0.6); G.audio.play('rumble', { pos: P, vol: 1 });
+        if (play && d < this.slamR && pl.iframes <= 0) { G.srcE = this; pl.hurt(16 + Math.min(this.wave, 30) * 0.3, P); G.srcE = null; pl.nudge(_v.set(P.x, H.y, P.z), 6); }
         this.st = 'walk'; this.cd = R.range(6, 8) / (1 + 0.01 * this.wave);
       }
     }
