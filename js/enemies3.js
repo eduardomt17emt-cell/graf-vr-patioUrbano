@@ -200,7 +200,7 @@ class Thief extends Enemy {
       const broken = dist > 9 || (G.player.dashT || 0) > 0 || !playing; if (broken || this.carried >= 45 || this.t > 3.4) { this.hideGlow(); if (broken && this.carried < 8) { this.st = 'run'; } else this.flee(); }
     } else if (this.st === 'flee') {                                   // huye a la puerta más lejana; si llega, se lleva el botín
       const g = this.gate, dx = g.outX - P.x, dz = g.outZ - P.z, l = Math.hypot(dx, dz); const moved = this.slide(dt, dx, dz, 8.6, 0.6, CFG.ARENA_R + 6); this.wheel += moved * 3;
-      _v.set(dx, 0, dz); this.group.rotation.y = damp(this.group.rotation.y, Math.atan2(-dx, -dz), 8, dt); this.setGlow(P.x, P.y + 1.4 * this.S, P.z, 1.4, [0.35, 0.65, 1], 0.45 + 0.2 * Math.sin(this.age * 10));
+      _v.set(dx, 0, dz); this.group.rotation.y = damp(this.group.rotation.y, Math.atan2(-dx, -dz), 8, dt); this.setGlow(P.x, P.y + 1.4 * this.S, P.z, 1.4, this.glowCol || [0.35, 0.65, 1], 0.45 + 0.2 * Math.sin(this.age * 10));
       if (l < 2.2) this.escape();
     }
     this.body.position.y = Math.abs(Math.sin(this.wheel)) * 0.04; this.tickFlash(dt);
@@ -215,7 +215,7 @@ class Thief extends Enemy {
     this.M.vanish(this);
   }
   deathFx(p) {
-    const G = this.G; G.fx.explosion(p, 0.9, { color: [0.4, 0.7, 1], shake: 0.15 }); G.fx.sparks(p, 18, { speed: 6, color: [0.5, 0.8, 1], size: 0.07, life: 0.7, grav: 8 });
+    const G = this.G; if (this.onGold) this.onGold(p); G.fx.explosion(p, 0.9, { color: [0.4, 0.7, 1], shake: 0.15 }); G.fx.sparks(p, 18, { speed: 6, color: [0.5, 0.8, 1], size: 0.07, life: 0.7, grav: 8 });
     if (this.carried >= 2) {                                             // devuelve lo robado
       const P = G.player; if (this.loot.sh) P.addShield(this.loot.sh); if (this.loot.en) P.energy = Math.min(100, P.energy + this.loot.en);
       G.fx.ring(p, 0.4, 3.5, [0.4, 0.75, 1], 0.5); G.fx.popup('+' + Math.round(this.carried) + ' RECUPERADO', _w.copy(p).add(_t.set(0, 0.8, 0)), '#7ab8ff', 1); G.audio.play('pickup', { vol: 0.9, pitch: 1.2 }); if (this.st === 'flee') G.score.add(200, null, '¡BOTÍN RECUPERADO!');

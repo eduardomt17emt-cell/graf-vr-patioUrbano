@@ -55,6 +55,8 @@ export const ACHIEVEMENTS = [
   { id: 'bombardero', g: 'B', c: '#ff8c2a', title: 'Antiaéreo', desc: 'Derriba 10 BOMBARDEROS (entre todas tus partidas).' },
   { id: 'protector', g: 'P', c: '#46e0ff', title: 'Sin escudo', desc: 'Derriba a un PROTECTOR mientras cubre a 3 máquinas o más.' },
   { id: 'iman', g: 'M', c: '#ff4a4a', title: 'Polos opuestos', desc: 'Zafate del jalón de un IMÁN con el impulso.' },
+  { id: 'espejo', g: 'E', c: '#d8ecff', title: 'Por la espalda', desc: 'Derrota a un ESPEJO con un tiro a su batería.' },
+  { id: 'dorado', g: '$', c: '#ffd23a', title: 'Fiebre del oro', desc: 'Derriba a la máquina DORADA del evento CAZA DORADA.' },
   { id: 'furtivo', g: '?', c: '#a0a0d0', title: 'Te vi', desc: 'Derrota a un élite FURTIVO mientras está invisible.' },
 ];
 export const ACH_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
@@ -95,6 +97,7 @@ export class Progress {
     if (e.type === 'bomber' && this.bump('bombers') >= 10) this.unlock('bombardero');
     if (e.type === 'warden' && e.prot && e.prot.length >= 3) this.unlock('protector');
     if (e.elite === 'stealth' && e.cloaked) this.unlock('furtivo');
+    if (e.type === 'espejo' && info && info.zone === 'bateria') this.unlock('espejo');               // 5.4
     if (e.type === 'boss' && e.kind) this.bump('bk_' + e.kind);                                       // 5.4: para los EXPEDIENTES DE JEFES del archivo
     if (e.type === 'boss' && e.fury && this.G.stats && this.G.stats.taken - (e.furyT0 || 0) < 0.5) this.unlock('furia');
     if (e.type === 'boss') {

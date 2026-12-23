@@ -24,10 +24,11 @@ export const EVENTS = {
   lowgrav: { name: 'GRAVEDAD BAJA', hint: 'Todo flota: los objetos y las granadas vuelan más lejos y el botín cae despacio' },
   meteors: { name: 'LLUVIA DE METEORITOS', hint: 'Caen meteoritos donde ves un círculo naranja: también aplastan a las máquinas' },
   elitewave: { name: 'RONDA DE ÉLITES', hint: 'Casi todas las máquinas de esta oleada salen como élite: valen el doble' },
+  golden: { name: 'CAZA DORADA', hint: '¡Una máquina DORADA corre por la arena! Derríbala antes de que escape: suelta un gran premio' },
   raid: { name: 'BOMBARDEO', hint: 'Pasan aviones soltando una fila de bombas: sal de la línea de círculos naranjas' },
 };
 const LOWG = 0.3, TOXIC_SRC = { type: 'toxic', label: 'Niebla tóxica' }, METEOR_SRC = { type: 'meteor', label: 'Meteoritos' };
-const SCHEDULE = { 4: 'lowgrav', 6: 'toxic', 11: 'meteors', 7: 'pods', 9: 'blackout', 12: 'storm', 13: 'blitz', 14: 'elitewave', 16: 'pods', 17: 'blackout', 18: 'storm', 19: 'blitz', 21: 'raid' };
+const SCHEDULE = { 4: 'lowgrav', 6: 'toxic', 11: 'meteors', 7: 'pods', 9: 'blackout', 12: 'storm', 13: 'blitz', 14: 'elitewave', 8: 'golden', 16: 'pods', 22: 'golden', 17: 'blackout', 18: 'storm', 19: 'blitz', 21: 'raid' };
 const POD_TYPES = new Set(['medusa', 'mine', 'brute', 'leaper', 'guardian', 'medic']);
 const STRIKE_SRC = { type: 'storm', label: 'Rayos' }, POD_SRC = { type: 'pod', label: 'Cápsulas' };
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -56,6 +57,7 @@ export class WaveEvents {
     if (id === 'lowgrav') { this.setGravity(LOWG); G.audio.play('wave', { vol: 0.5, pitch: 0.6 }); for (const p of G.physics.props) if (!p.dead && !p.held) { p.body.wakeUp(); p.body.velocity.y += R.range(1.5, 3.5); } }
     if (id === 'meteors') { this.meteorT = 2; G.atmos.lightning(200, false); }
     if (id === 'raid') { this.raidT = 2; this.planes = this.planes || []; }
+    if (id === 'golden') { this.goldT = 2.5; this.gold = null; }
     G.ui.flash(id === 'blackout' ? '#000000' : id === 'storm' ? '#a7b4ff' : id === 'toxic' ? '#5cff3a' : id === 'lowgrav' ? '#b28cff' : '#ffb23a', 0.25);
     setTimeout(() => { if (this.cur === id) G.ui.hint(EVENTS[id].hint, 5); }, 2600);
   }
@@ -66,8 +68,9 @@ export class WaveEvents {
     if (id === 'toxic') { G.atmos.setToxic(0); for (const c of this.clouds) c.fade = true; }
     if (id === 'lowgrav') this.setGravity(1);
     if (id === 'raid') this.raidT = 0;
+    if (id === 'golden' && this.gold && !this.gold.dead) { this.gold.goldLeft = 0; this.gold.escape(); this.gold = null; }
   }
-  reset() { if (this.planes) { for (const p of this.planes) this.G.scene.remove(p.m); this.planes.length = 0; } this.cur = null; this.list.length = 0; this.arcs.length = 0; this.podQ.length = 0; this.clouds.length = 0; this.meteors.length = 0; this.setGravity(1); if (this.G.atmos) this.G.atmos.setToxic(0); for (const p of this.pods) { p.state = 'off'; p.m.visible = false; } }
+  reset() { this.gold = null; if (this.planes) { for (const p of this.planes) this.G.scene.remove(p.m); this.planes.length = 0; } this.cur = null; this.list.length = 0; this.arcs.length = 0; this.podQ.length = 0; this.clouds.length = 0; this.meteors.length = 0; this.setGravity(1); if (this.G.atmos) this.G.atmos.setToxic(0); for (const p of this.pods) { p.state = 'off'; p.m.visible = false; } }
   pending() { return this.podQ.length + this.pods.reduce((s, p) => s + (p.state === 'fall' ? p.types.length : 0), 0); }
 
   /* ───── cápsulas ───── */
@@ -197,6 +200,32 @@ export class WaveEvents {
     for (let i = this.arcs.length - 1; i >= 0; i--) { const a = this.arcs[i]; a.t -= dt; if (a.t <= 0) { this.arcs.splice(i, 1); continue; } const top = _w.set(a.x + 3, 60, a.z - 2), bot = _v.set(a.x, 0.1, a.z); G.fx.arc(top, bot, 0.28, [0.65, 0.75, 1], a.t * 3.5, 12, 3.2, a.seed); G.fx.arc(top, bot, 0.09, [1, 1, 1], a.t * 3.5, 12, 3.2, a.seed); }
     if (this.cur === 'blitz') { this.blitzT -= dt; if (this.blitzT <= 0) this.finishBlitz(); }
     if (this.cur === 'raid' || (this.planes && this.planes.length)) this.updateRaid(dt, playing);
+    if (this.cur === 'golden' || this.gold) this.updateGold(dt, playing);
+  }
+  // 5.4: CAZA DORADA: un LADRÓN dorado corre de compuerta en compuerta durante 25 s; si lo derribas suelta un núcleo de sobrecarga, vida, chatarra y puntos
+  updateGold(dt, playing) {
+    const G = this.G;
+    if (this.cur === 'golden' && !this.gold && this.goldT > 0) {
+      this.goldT -= dt; if (this.goldT > 0 || !playing) return;
+      const gi = R.int(0, G.world.gates.length - 1), e = G.enemies.spawn('thief', gi, { quiet: true }); if (!e) { this.goldT = 0.5; return; }
+      this.gold = e; e.golden = true; e.goldLeft = 25; e.maxHp = e.hp = Math.round(e.maxHp * 2.6); e.score = 1500; e.glowCol = [1, 0.8, 0.25]; e.flee();
+      const gm = G._goldMat || (G._goldMat = new THREE.MeshStandardMaterial({ color: 0xffc443, emissive: 0x4a2c00, emissiveIntensity: 1, metalness: 0.9, roughness: 0.28, envMapIntensity: 1.6 }));
+      for (const m of e.meshes) { m.userData.mat = gm; m.material = gm; }
+      const esc = e.escape.bind(e); e.escape = () => {                                                  // mientras le quede tiempo, en vez de irse busca otra compuerta
+        if (e.goldLeft > 0) { const gs = G.world.gates.filter((g) => g !== e.gate); e.gate = R.pick(gs); return; }
+        G.ui.toast('EL DORADO ESCAPÓ', 1.6, 'Se fue con su premio'); esc();
+      };
+      e.onGold = (p) => {
+        G.score.add(1500, null, '¡DORADO!'); G.fx.popup('¡DORADO!', _v.copy(p).add(_w.set(0, 1, 0)), '#ffd23a', 1.4); G.fx.ring(p, 0.5, 5, [1, 0.8, 0.25], 0.6); G.fx.sparks(p, 40, { speed: 8, color: [1, 0.85, 0.3], size: 0.07, life: 0.9, grav: 7 });
+        G.pickups.spawn('core', _v.copy(p)); G.pickups.spawn('health', _w.set(p.x + 0.8, p.y, p.z)); for (let k = 0; k < 5; k++) G.pickups.spawn('scrap', _v.copy(p), 8); G.audio.play('pickup', { vol: 1, pitch: 0.8 });
+        if (G.progress) G.progress.unlock('dorado');
+      };
+      G.audio.play('portal', { pos: e.group.position, vol: 0.9, pitch: 1.3 }); G.ui.toast('¡CAZA DORADA!', 1.8, 'Derríbala antes de que escape');
+    }
+    const e = this.gold; if (!e) return; if (e.dead) { this.gold = null; return; }
+    e.goldLeft -= dt; if (e.goldLeft <= 0 && e.st === 'flee' && !e._last) { e._last = 1; const P = e.group.position; let best = null, bd = 1e9; for (const g of G.world.gates) { const d = Math.hypot(g.outX - P.x, g.outZ - P.z); if (d < bd) { bd = d; best = g; } } e.gate = best; }
+    if (e.st !== 'flee') e.flee();                                                                     // nunca se detiene a robar: solo corre
+    if (Math.random() < dt * 30) { const P = e.group.position; G.fx.sparks(_v.set(P.x, 0.9, P.z), 1, { speed: 1.5, color: [1, 0.85, 0.3], size: 0.06, life: 0.6, grav: -1 }); }
   }
   // fin del RELÁMPAGO: el enjambre restante se disuelve y la oleada termina
   finishBlitz() {
