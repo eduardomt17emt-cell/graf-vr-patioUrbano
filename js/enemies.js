@@ -12,7 +12,8 @@ import { EXTRA as EXTRA2, warm as warmExtra } from './enemies2.js';
 import { addRim } from './rim.js';
 import { EXTRA3, warm3 } from './enemies3.js';
 import { EXTRA4, warm4 } from './enemies4.js';
-const EXTRA = { ...EXTRA2, ...EXTRA3, ...EXTRA4 };
+import { EXTRA5, warm5 } from './enemies5.js';
+const EXTRA = { ...EXTRA2, ...EXTRA3, ...EXTRA4, ...EXTRA5 };
 // los jefes (≈100 KB de código) se descargan aparte: después de que el juego ya cargó y siempre antes de su oleada
 let BOSSES = null, WARM_B = null, bossP = null;
 export const loadBosses = () => bossP || (bossP = import('./bosses.js').then((m) => { BOSSES = m.BOSSES; WARM_B = m.WARM; return BOSSES; }).catch((e) => { bossP = null; throw e; }));
@@ -348,7 +349,9 @@ export class Enemies {
     // 5.2: material propio de los enemigos con luz de contorno (fresnel) fría: la silueta se lee contra el fondo oscuro
     // sin subir el brillo de toda la pieza (antes se compensaba con más emisión y se perdía el detalle)
     this.rim = { value: new THREE.Color(0.13, 0.2, 0.36) }; this.mat = addRim(G.world.palMat.clone(), this.rim, 'enemigos', 1.1); this.mat.name = 'enemigos';
-    this.flashW = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }); this.flashC = new THREE.MeshBasicMaterial({ color: 0x4a5566, toneMapped: false });   // destello al recibir un golpe (gris tenue con REDUCIR DESTELLOS)
+    // 5.3: el destello del golpe ya no pinta la pieza de blanco puro (al disparar seguido la máquina se veía como una silueta brillante):
+    // ahora la pieza brilla con sus propios colores (la paleta como brillo), así se siguen viendo sus detalles
+    this.flashW = this.mat.clone(); this.flashW.emissiveMap = this.mat.map; this.flashW.emissive = new THREE.Color(0.5, 0.52, 0.56); this.flashW.emissiveIntensity = 1; this.flashW.name = 'golpe'; addRim(this.flashW, this.rim, 'golpe', 1.1); this.flashC = new THREE.MeshBasicMaterial({ color: 0x4a5566, toneMapped: false });   // destello al recibir un golpe (gris tenue con REDUCIR DESTELLOS)
     this.glow = new Billboards(150, { renderOrder: 15 }); this.glow.mat.uniforms.uK.value = 0.72; G.scene.add(this.glow.mesh); this.glowFree = [];
     for (let i = 0; i < 150; i++) { this.glow.add(0, -200, 0, 0, 0, 0, 0, 0, 0); this.glowFree.push(149 - i); }
     this.NORB = 130; this.orbBB = new Billboards(this.NORB * 2 + 8, { renderOrder: 16 }); G.scene.add(this.orbBB.mesh);
@@ -361,7 +364,7 @@ export class Enemies {
   loadBosses() { return loadBosses(); }
   // arma de antemano la geometría de lo que trae la oleada (durante la cuenta regresiva, no a media pelea)
   prewarm(types, bossKind) {
-    geos(); if (types.some((t) => EXTRA2[t])) warmExtra(); if (types.some((t) => EXTRA3[t])) warm3(this.G); if (types.some((t) => EXTRA4[t])) warm4();
+    geos(); if (types.some((t) => EXTRA2[t])) warmExtra(); if (types.some((t) => EXTRA3[t])) warm3(this.G); if (types.some((t) => EXTRA4[t])) warm4(); if (types.some((t) => EXTRA5[t])) warm5();
     if (bossKind) loadBosses().then(() => { if (WARM_B[bossKind]) WARM_B[bossKind](); }).catch((e) => console.warn('jefes:', e));
     if (!this.flashWarm) { this.flashWarm = true; const m = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.01), this.flashMat); m.position.y = -50; this.G.scene.add(m); try { this.G.renderer.compile(m, this.G.camera); } catch (e) { /* opcional */ } this.G.scene.remove(m); m.geometry.dispose(); }
   }

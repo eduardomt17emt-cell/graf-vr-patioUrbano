@@ -20,7 +20,7 @@ export function wrapText(c, text, x, y, maxW, lineH, align = 'left') {
 }
 
 // Radar circular: el jugador al centro, "arriba" = hacia donde mira. Enemigos como puntos de color.
-const RC = { medusa: '#8dff3a', mine: '#ff9a3a', brute: '#ff7a1a', turret: '#ff4fa0', boss: '#b58cff', leaper: '#d46bff', guardian: '#4fb6ff', sniper: '#ff3a3a', medic: '#6dffb0', artillery: '#ffc13a', swarm: '#ff5a7a', phantom: '#8cf4ff', thief: '#ffe14a' };
+const RC = { medusa: '#8dff3a', mine: '#ff9a3a', brute: '#ff7a1a', turret: '#ff4fa0', boss: '#b58cff', leaper: '#d46bff', guardian: '#4fb6ff', sniper: '#ff3a3a', medic: '#6dffb0', artillery: '#ffc13a', swarm: '#ff5a7a', phantom: '#8cf4ff', thief: '#ffe14a', mimic: '#c89a5a', splitter: '#5dff8a', engineer: '#ffd23a', mole: '#ffb020', weaver: '#e6efff', pulsar: '#a066ff' };
 export function drawRadar(c, cx, cy, rad, G, t) {
   const RANGE = 56, s = rad / RANGE;
   c.save(); c.beginPath(); c.arc(cx, cy, rad, 0, Math.PI * 2); c.clip();

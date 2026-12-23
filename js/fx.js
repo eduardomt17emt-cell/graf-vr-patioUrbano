@@ -152,13 +152,15 @@ export class FX {
   puff(p, size, life = 1.6, tint = [0.16, 0.17, 0.2], rise = 0.8) { if ((this.G.fxK || 1) < 1 && Math.random() > this.G.fxK + 0.15) return; this.smoke.emit(p.x + R.range(-0.2, 0.2), p.y, p.z + R.range(-0.2, 0.2), R.range(-0.5, 0.5), rise * R.range(0.5, 1), R.range(-0.5, 0.5), life, size * 0.5, size * 1.5, tint[0], tint[1], tint[2], 0.55, 0, 1.2, 0); }
 
   explosion(p, scale = 1, { color = [1, 0.55, 0.15], shake = 0.5 } = {}) {
-    this.flare(p, 7.5 * scale, [1, 0.85, 0.55], 0.16, 0);
-    this.flare(p, 5.2 * scale, [1, 0.9, 0.7], 0.12, 3);
+    // 5.3: una explosión pegada a la cámara ya no deja la pantalla en blanco (fogonazo, bolas de fuego y luz más tenues de cerca)
+    const H = this.G.head, nd = H ? Math.hypot(H.x - p.x, H.y - p.y, H.z - p.z) : 99, nk = Math.min(1, Math.max(0.22, (nd - 0.8) / (4 + 2 * scale))), nf = 0.45 + 0.55 * nk;
+    this.flare(p, 7.5 * scale * nf, [nk, 0.85 * nk, 0.55 * nk], 0.16, 0);
+    this.flare(p, 5.2 * scale * nf, [nk, 0.9 * nk, 0.7 * nk], 0.12, 3);
     this.ring(p, 0.6 * scale, 8 * scale, [1, 0.62, 0.22], 0.5);
-    for (let i = 0; i < 9; i++) this.add.emit(p.x + R.range(-0.4, 0.4) * scale, p.y + R.range(-0.2, 0.5) * scale, p.z + R.range(-0.4, 0.4) * scale, R.range(-2, 2) * scale, R.range(0.5, 3) * scale, R.range(-2, 2) * scale, R.range(0.5, 0.9), 1.4 * scale, 3.4 * scale, color[0], color[1] * R.range(0.7, 1), color[2], 0.8, -0.6, 2.5, 0);
+    for (let i = 0; i < 9; i++) this.add.emit(p.x + R.range(-0.4, 0.4) * scale, p.y + R.range(-0.2, 0.5) * scale, p.z + R.range(-0.4, 0.4) * scale, R.range(-2, 2) * scale, R.range(0.5, 3) * scale, R.range(-2, 2) * scale, R.range(0.5, 0.9), 1.4 * scale * nf, 3.4 * scale * nf, color[0] * nf, color[1] * R.range(0.7, 1) * nf, color[2] * nf, 0.8, -0.6, 2.5, 0);
     this.sparks(p, Math.round(34 * Math.min(scale, 2.2)), { speed: 9 * scale, color: [1, 0.72, 0.28], size: 0.1, life: 0.9, grav: 9, spread: 1 });
     for (let i = 0; i < Math.round(5 * Math.min(scale, 2)); i++) this.puff(p, 2.0 * scale, R.range(1.4, 2.4));
-    this.lightFlash(p, [1, 0.6, 0.25], 90 * scale, 0.35);
+    this.lightFlash(p, [1, 0.6, 0.25], 90 * scale * nk, 0.35);
     if (p.y < 2.6) this.shockwave(p.x, p.z, 5.5 * scale, color[1] > 0.8 ? [0.5, 1, 0.7] : [Math.min(1, color[0] * 1.1), color[1] * 0.9 + 0.1, color[2] * 0.6 + 0.1], 0.35 + 0.28 * Math.min(scale, 2));
     this.chunks(p, Math.round(7 + 9 * Math.min(scale, 2)), scale, color);
     this.shakeAmt = Math.max(this.shakeAmt, shake); this.G.input.near(p, scale);

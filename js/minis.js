@@ -1,10 +1,12 @@
 // minis.js — MINI JEFES: enemigos conocidos en versión gigante, con nombre, barra de vida, adornos propios, ataques especiales
-// y premio asegurado (botiquín, escudo, tiempo bala, refrigerante y chatarra ×8). Salen en las oleadas 3, 8, 14 y 18 y, en el
+// y premio asegurado (botiquín, escudo, tiempo bala, refrigerante y chatarra ×8). Salen en las oleadas 3, 8, 11, 14, 16 y 18 y, en el
 // modo infinito, a veces en las oleadas sin jefe.
 //   MEDUSA REINA (3)      corona y halo de gemas · anillos eléctricos con hueco, suelta crías y, furiosa, llama rayos
 //   COLOSO DE ASEDIO (8)  lanzamorteros al hombro y cuernos de oro · bombardeo de granadas y pisotón con onda expansiva
 //   CAZADOR ALFA (14)     melena y púas de oro · saltos dobles con onda al caer y llama a la manada
 //   CENTINELA (18)        ojo láser y escudo con oro · láser giratorio y golpe de escudo con onda
+//   EXCAVADORA (11)       topo gigante con pala y escapes · cada salida suelta una onda, lanza rocas y, furiosa, cría topos (5.3)
+//   REINA TEJEDORA (16)   araña con corona y sacos de huevos · abanico de telarañas y crías al 70 % y al 35 % (5.3)
 import * as THREE from 'three';
 import { clamp, R, TAU } from './util.js';
 import { merge, bx, cy, sp, tor, cn, oc, rod, ring, mirror, lazy } from './enemybase.js';
@@ -23,6 +25,10 @@ export const MINIS = {
     tip: 'CAZADOR ALFA: salta dos veces seguidas · muévete cuando se agache y dispara a su cabeza' },
   centinela: { wave: 18, base: 'guardian', name: 'CENTINELA', say: 'Centinela', sub: 'Guardián del láser', f: 1.5, hp: 2.0, accent: '#4fb6ff', accent2: '#ff4f4f', col: [0.4, 0.8, 1],
     tip: 'CENTINELA: su escudo para las balas · cruza el láser giratorio con impulso y dispárale cuando abra el escudo o por la espalda' },
+  excavadora: { wave: 11, base: 'mole', name: 'EXCAVADORA', say: 'Excavadora', sub: 'Topo de demolición', f: 1.6, hp: 5.5, accent: '#ffb020', accent2: '#ff5a1a', col: [1, 0.65, 0.15],
+    tip: 'EXCAVADORA: sal de su círculo naranja · al salir suelta una onda (crúzala con impulso) · dispárale al motor de la espalda' },
+  tejedora: { wave: 16, base: 'weaver', name: 'REINA TEJEDORA', say: 'Reina tejedora', sub: 'Madre de las arañas', f: 1.75, hp: 7, accent: '#e6efff', accent2: '#a066ff', col: [0.85, 0.9, 1],
+    tip: 'REINA TEJEDORA: lanza abanicos de telaraña y suelta crías · dispárale a la cabeza y no pises las redes blancas' },
 };
 export const MINI_BY_WAVE = Object.fromEntries(Object.entries(MINIS).map(([id, d]) => [d.wave, id]));
 export const MINI_TITLES = Object.values(MINIS).map((d) => d.name);
@@ -61,6 +67,18 @@ const GEO = lazy(() => ({
   ]),
   centinelaShield: merge([tor(1.06, 0.045, 'gold', 0, 0, -0.02, 0, 0, 0, 28), sp(0.22, 'crimson', 0, 0, -0.08, 1, 1, 0.45, 12), sp(0.08, 'eyeRed', 0, 0, -0.17, 1, 1, 0.6, 8),
     ...ring(4, (i, a) => cn(0.07, 0.3, 'gold', Math.cos(a + 0.78) * 1.1, Math.sin(a + 0.78) * 1.1, -0.02, 0, 0, a + 0.78 - HP, 5))]),
+  // pala frontal con dientes de oro, escapes dobles con humo, franjas de peligro y faro giratorio (luz ámbar)
+  excavadora: merge([
+    bx(1.24, 0.5, 0.1, 'metalDark', 0, 0.32, -1.02, -0.35, 0, 0), ...[-0.5, -0.25, 0, 0.25, 0.5].map((x) => cn(0.06, 0.18, 'gold', x, 0.08, -1.12, -2.0, 0, 0, 4)),
+    ...mirror([rod(0.58, 0.5, -0.8, 0.5, 0.45, -0.98, 0.05, 0.04, 'metalMid', 5), cy(0.08, 0.09, 0.5, 'metalMid', 0.32, 1.3, 0.42, 0, 0, 0, 8), cy(0.1, 0.08, 0.06, 'black', 0.32, 1.56, 0.42, 0, 0, 0, 8)]),
+    ...[-0.36, -0.12, 0.12, 0.36].map((x, i) => bx(0.12, 0.08, 1.25, i % 2 ? 'black' : 'yellow', x, 1.1, 0.05)), cy(0.12, 0.14, 0.12, 'metalDark', 0, 1.18, -0.25, 0, 0, 0, 10), sp(0.1, 'amber', 0, 1.29, -0.25, 1, 0.7, 1, 10),
+  ]),
+  // corona de púas de hueso, sacos de huevos violetas en el lomo y franjas doradas
+  tejedora: merge([
+    ...ring(5, (i, a) => cn(0.04, 0.26, 'bone', Math.cos(a * 0.5 - 1) * 0.22, 1.28, -0.38 + Math.sin(a * 0.5 - 1) * 0.08, -0.4, 0, (i - 2) * 0.25, 5)),
+    ...[[-0.26, 0.55], [0.26, 0.55], [0, 0.85], [-0.2, 0.25], [0.2, 0.25]].map(([x, z]) => sp(0.13, 'violet', x, 1.5 - Math.abs(z - 0.5) * 0.25, z, 1, 0.8, 1, 8)),
+    ...mirror([bx(0.04, 0.03, 0.7, 'gold', 0.33, 1.38, 0.45, 0, 0, -0.6)]), tor(0.26, 0.025, 'gold', 0, 1.0, -0.32, 0, 0, 0, 16),
+  ]),
   floor: new THREE.RingGeometry(1.25, 1.42, 48).rotateX(-HP),
 }));
 const ringMat = (c) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0], c[1], c[2]), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
@@ -75,6 +93,29 @@ const DECOR = {
   asedio(e) { e.addMesh(GEO().asedio, e.body, false); e.speed *= 1.1; },
   alfa(e) { e.addMesh(GEO().alfa, e.body, false); e.speed *= 1.12; },
   centinela(e) { e.addMesh(GEO().centinela, e.body, false); e.addMesh(GEO().centinelaShield, e.shield, false); e.speed *= 1.15; },
+  excavadora(e) {
+    e.addMesh(GEO().excavadora, e.body, false); e.speed *= 0.9; e.mk.dig = 0; e.mk.rocks = 0;
+    const b0 = e.burst.bind(e);
+    e.burst = () => {                                                                          // cada salida: onda que se cruza con impulso y rocas
+      b0(); const G = e.G, P = e.group.position, d = MINIS.excavadora, rage = e.mphase > 1; e.mk.dig++;
+      e.hz.wave(P.x, P.z, { speed: 12, max: rage ? 13 : 10, dmg: 14, color: d.col, width: 0.9 }); tip(e, 'wave', '¡La EXCAVADORA suelta una onda al salir! Crúzala con impulso', 2.8);
+      const n = rage ? 5 : 3; _w.set(P.x, 1.6, P.z);
+      for (let i = 0; i < n; i++) { const a = R.range(0, TAU), r = R.range(2.6, 6), [tx, tz] = ringClamp(G.head.x + Math.cos(a) * r, G.head.z + Math.sin(a) * r, AR - 3); G.enemies.shell(_w, tx, tz, 1.1 + i * 0.12, 12, 2.2, [0.7, 0.55, 0.4], { r: 0.3, markColor: [1, 0.5, 0.15] }); }
+      if (rage && e.mk.dig % 2 === 0 && G.enemies.list.filter((o) => o.type === 'mole' && !o.mini && !o.dead).length < 3) {
+        for (let i = 0; i < 2; i++) { const a = R.range(0, TAU), x = P.x + Math.cos(a) * 3.2, z = P.z + Math.sin(a) * 3.2; if (G.world.isFree(x, z, 0.8)) G.enemies.spawn('mole', 0, { at: { x, z }, weak: true, quiet: true }); }
+        tip(e, 'pups', '¡La EXCAVADORA trajo más topos! Son débiles: bájalos rápido', 2.6);
+      }
+    };
+  },
+  tejedora(e) {
+    e.addMesh(GEO().tejedora, e.body, false); e.spd *= 0.9;
+    const s0 = e.shoot.bind(e);
+    e.shoot = (head, dist) => {                                                                // abanico de telarañas (3, furiosa 5)
+      const G = e.G, n = e.mphase > 1 ? 5 : 3, pv = G.player.vel, sv = { x: pv.x, z: pv.z };
+      for (let i = 0; i < n; i++) { const off = (i - (n - 1) / 2) * 2.4, yaw = Math.atan2(head.x - e.group.position.x, head.z - e.group.position.z), ox = Math.cos(yaw) * off, oz = -Math.sin(yaw) * off; s0({ x: head.x + ox, y: head.y, z: head.z + oz }, dist); }
+      pv.x = sv.x; pv.z = sv.z; tip(e, 'fan', '¡ABANICO DE TELARAÑAS! Busca el hueco entre las redes', 2.6);
+    };
+  },
 };
 
 // punto del mundo a partir de un punto local de una pieza
@@ -167,6 +208,17 @@ const AI = {
       e.hz.rays((out) => out.set(P.x, 1.05, P.z), { n: rage ? 3 : 2, ang0: a0, spin: (rage ? 0.72 : 0.58) * R.sign(), warn: 1.3, dur: k.dur, dmg: 15, color: [1, 0.25, 0.2], hw: 0.2, y: 1.05 });
       G.audio.play('charge', { pos: P, dur: 1.3, vol: 0.9, pitch: 0.5 }); tip(e, 'laser', '¡LÁSER GIRATORIO! Cruza el rayo con impulso (esquiva) o aléjate', 3.2);
     } else if (!busy && k.slam <= 0 && dist < 14) { k.act = 'slam'; k.t = 0; k.fired = 0; G.audio.play('charge', { pos: P, dur: 0.8, vol: 0.8, pitch: 0.6 }); tip(e, 'slam', '¡GOLPE DE ESCUDO! Busca el hueco de la onda o crúzala con impulso', 2.8); }
+  },
+
+  // EXCAVADORA: el piso del anillo se esconde con el topo; furiosa: se entierra más seguido
+  excavadora(e, dt) { if (e.floor) e.floor.visible = !e.phased; if (e.mphase > 1 && e.st === 'surf' && e.stT > 2) e.stT = 2; },
+  // REINA TEJEDORA: crías al 70 % y al 35 % de vida
+  tejedora(e, dt) {
+    const G = e.G, P = e.group.position, k = e.mk; if (e.state === 'spawn' || !free(G)) return;
+    for (const [key, f, n] of [['c1', 0.7, 2], ['c2', 0.35, 3]]) if (!k[key] && e.hp < e.maxHp * f) {
+      k[key] = 1; for (let i = 0; i < n; i++) { const a = R.range(0, TAU); for (let t = 0; t < 6; t++) { const x = P.x + Math.cos(a + t) * 3.5, z = P.z + Math.sin(a + t) * 3.5; if (G.world.isFree(x, z, 0.8)) { const c = G.enemies.spawn('weaver', 0, { at: { x, z }, weak: true, quiet: true }); if (c) { c.S = 0.6; c.group.scale.setScalar(0.6); } break; } } }
+      G.audio.play('screech', { pos: P, vol: 0.9, pitch: 1.6 }); G.fx.shockwave(P.x, P.z, 7, MINIS.tejedora.col, 0.6); tip(e, 'kids', '¡La REINA suelta crías! Son débiles: bájalas antes de que te enreden', 2.6);
+    }
   },
 
   ringWave(e, gap) {
