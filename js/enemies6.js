@@ -43,6 +43,17 @@ const geos = lazy(() => {
     [new THREE.TorusGeometry(0.55, 0.16, 8, 20, Math.PI), 'red', 0, 0, 0, 0, 0, 0], ...mirror([cy(0.16, 0.16, 0.45, 'red', 0.55, -0.22, 0, 0, 0, 0, 12), cy(0.17, 0.17, 0.12, 'metalLight', 0.55, -0.5, 0, 0, 0, 0, 12)]),
     cy(0.17, 0.17, 0.13, 'blue', -0.55, -0.5, 0, 0, 0, 0, 12), sp(0.17, 'gold', 0, -0.05, 0, 1, 1, 1, 12), bx(0.4, 0.2, 0.2, 'metalDark', 0, 0.62, 0),
   ]);
+  // 5.4: ESPEJO: monociclo con cuerpo redondo, visor cian, batería amarilla en la espalda (punto débil) y brazos que sostienen el espejo hexagonal
+  g.espejo = merge([
+    ...mirror([bx(0.06, 0.75, 0.12, 'metalMid', 0.21, 0.85, 0.02)]),
+    sp(0.45, 'metalDark', 0, 1.35, 0.05, 1, 0.85, 1, 14), tor(0.455, 0.03, 'orange', 0, 1.35, 0.05, HP, 0, 0, 24), sp(0.22, 'metalMid', 0, 1.8, 0.05, 1, 0.8, 1, 10),
+    bx(0.3, 0.07, 0.05, 'eyeCyan', 0, 1.82, -0.15), cy(0.02, 0.02, 0.4, 'metalLight', 0.12, 2.1, 0.12), sp(0.035, 'eyeCyan', 0.12, 2.32, 0.12, 1, 1, 1, 6),
+    cy(0.16, 0.16, 0.42, 'yellow', 0, 1.42, 0.46), cy(0.17, 0.17, 0.05, 'black', 0, 1.42, 0.46), sp(0.1, 'amber', 0, 1.66, 0.46, 1, 0.6, 1, 8),
+    ...mirror([rod(0.36, 1.4, -0.05, 0.42, 1.5, -0.62, 0.06, 0.05, 'metalMid', 6), sp(0.08, 'metalLight', 0.36, 1.4, -0.05, 1, 1, 1, 8)]),
+  ]);
+  g.ewheel = merge([tor(0.48, 0.12, 'rubber', 0, 0, 0, 0, HP, 0, 22), cy(0.2, 0.2, 0.32, 'metalLight', 0, 0, 0, 0, 0, HP, 12), ...ring(3, (i, a) => bx(0.05, 0.8, 0.07, 'metalMid', 0, 0, 0, a, 0, 0)), tor(0.36, 0.025, 'orange', 0, 0, 0, 0, HP, 0, 18)]);
+  g.mframe = merge([[new THREE.TorusGeometry(0.78, 0.055, 6, 6), 'chrome', 0, 0, 0, 0, 0, Math.PI / 6], cy(0.76, 0.76, 0.06, 'metalDark', 0, 0, 0.05, HP, 0, 0, 6),
+    ...ring(6, (i, a) => sp(0.05, 'eyeCyan', Math.cos(a + Math.PI / 6) * 0.78, Math.sin(a + Math.PI / 6) * 0.78, -0.03, 1, 1, 1, 6))]);
   return g;
 });
 export const warm6 = () => geos();
@@ -170,4 +181,59 @@ class Magnet extends Enemy {
   onDeath() { this.hideGlow(); }
 }
 
-export const EXTRA6 = { bomber: Bomber, warden: Warden, magnet: Magnet };
+
+/* ───────────────────────── ESPEJO ───────────────────────── */
+// 5.4: con el espejo arriba te devuelve las balas; baja la guardia para disparar y ahí sí le entra todo. Rodéalo o usa explosivos y la espada
+const plateGeo = lazy(() => new THREE.CircleGeometry(0.74, 6));
+class Espejo extends Enemy {
+  constructor(M, gate, wave) {
+    super(M, 'espejo'); const gm = geos(); this.gateColor = [0.75, 0.9, 1]; this.wave = wave;
+    this.addMesh(gm.espejo); this.wheel = new THREE.Group(); this.wheel.position.y = 0.5; this.group.add(this.wheel); this.addMesh(gm.ewheel, this.wheel); this.plate = new THREE.Group(); this.plate.position.set(0, 1.5, -0.72); this.group.add(this.plate); this.addMesh(gm.mframe, this.plate);
+    this.mm = new THREE.MeshStandardMaterial({ color: 0xd8e8ff, metalness: 1, roughness: 0.06, envMapIntensity: 2.4, emissive: 0x6fb6ff, emissiveIntensity: 0.12 });
+    this.face = new THREE.Mesh(plateGeo(), this.mm); this.face.rotation.set(0, Math.PI, Math.PI / 6); this.face.position.z = -0.025; this.plate.add(this.face);
+    this.maxHp = this.hp = Math.round(120 * hpScale(wave, 0.1)); this.score = 330; this.cy = 1.35; this.radius = 0.8; this.armor = 0.9;
+    this.defs = [{ x: 0, y: 1.35, z: 0.05, r: 0.5, zone: 'armor' }, { x: 0, y: 0.55, z: 0, r: 0.55, zone: 'armor' }, { x: 0, y: 1.45, z: 0.48, r: 0.24, mult: 2.5, zone: 'bateria', weak: true }, { x: 0, y: 1.5, z: -0.78, r: 0.78, zone: 'mirror' }];
+    const g = M.G.world.gates[gate]; this.group.position.set(g.outX, 0, g.outZ); this.spd = 2.6 + Math.min(wave, 30) * 0.03; this.dir = R.sign(); this.st = 'guard'; this.st_t = R.range(3, 4.5); this.lift = 0; this.shots = 0; this.refl = 0; this.glint = 0; this.roll = 0;
+  }
+  spheres() { const o = super.spheres(); if (this.lift > 0.4) o[3].r = 0; return o; }
+  filterDamage(dmg, info, point) {
+    if (!info || info.zone !== 'mirror' || this.lift > 0.4) return dmg;
+    if (info.kind === 'explosion' || info.kind === 'melee' || info.kind === 'prop' || info.kind === 'chain') return dmg;
+    const G = this.G; this.glint = 0.18; G.fx.flare(point, 0.8, [0.8, 0.95, 1], 0.08, 3); G.fx.sparks(point, 4, { speed: 3, color: [0.85, 0.95, 1], size: 0.04, life: 0.2, grav: 0 });
+    if (this.refl <= 0 && G.state === 'playing') {                                                    // devuelve la bala (como mucho 4 por segundo: la escopeta no te borra)
+      this.refl = 0.25; _w.copy(G.head).sub(point); _w.y -= 0.15; _w.normalize(); _u.set(R.range(-1, 1), R.range(-0.5, 0.5), R.range(-1, 1)).multiplyScalar(0.07); _w.add(_u).normalize();
+      const ps = G.srcE; G.srcE = this; this.M.orb(point, _w, 10, 4 + Math.min(this.wave, 30) * 0.12, [0.75, 0.92, 1], 0.1, { style: 'bullet', nofx: true }); G.srcE = ps;
+      G.audio.play('shieldHit', { pos: point, vol: 0.55, pitch: 1.5 });
+    }
+    if (!G._espejoTip) { G._espejoTip = 1; G.ui.hint('¡ESPEJO! Te devuelve las balas: rodéalo, dispárale cuando levanta el espejo para atacar o usa explosivos y la espada', 4.5); }
+    return 0;
+  }
+  update(dt) {
+    const G = this.G, P = this.group.position, H = G.head, play = G.state === 'playing' && G.player.alive; this.age += dt; this.t += dt; this.refl -= dt; this.st_t -= dt;
+    if (this.state === 'spawn' && this.t > 0.6) this.state = 'go';
+    const dx = H.x - P.x, dz = H.z - P.z, d = Math.hypot(dx, dz) || 1;
+    if (this.st === 'guard') {                                                                         // rueda de lado a 7-11 m, siempre de frente (gira despacio: puedes flanquearlo)
+      let mx = -dz / d * this.dir * 0.8, mz = dx / d * this.dir * 0.8; const k = d > 11 ? 1 : d < 7 ? -1 : 0; mx += dx / d * k; mz += dz / d * k;
+      if (this.state !== 'spawn') { const ox = P.x, oz = P.z; this.slide(dt, mx, mz, this.spd, 0.8); this.roll += Math.hypot(P.x - ox, P.z - oz) / 0.48; if (Math.random() < dt * 0.25) this.dir = -this.dir; }
+      this.faceTo(H, 1.5, dt); this.lift = Math.max(0, this.lift - dt * 3);
+      if (this.st_t <= 0 && play && d < 20 && this.state !== 'spawn') { this.st = 'fire'; this.st_t = 1.5; this.shots = 0; G.audio.play('charge', { pos: P, dur: 0.5, vol: 0.6, pitch: 1.6 }); }
+    } else {                                                                                           // levanta el espejo y dispara 3 ráfagas: ahí es vulnerable de frente
+      this.faceTo(H, 3, dt); this.lift = Math.min(1, this.lift + dt * 4); const k = 1.5 - this.st_t;
+      if (k > 0.45 + this.shots * 0.3 && this.shots < 3 && play) {
+        this.shots++; _v.set(P.x, 1.82, P.z).addScaledVector(this.fwd(), 0.3); _w.copy(H).sub(_v); _w.y -= 0.2; _w.normalize();
+        const ps = G.srcE; G.srcE = this; this.M.orb(_v, _w, 15 + Math.min(this.wave, 30) * 0.2, 6 + Math.min(this.wave, 30) * 0.15, [0.4, 0.9, 1], 0.12, { style: 'bolt' }); G.srcE = ps; G.audio.play('zap', { pos: P, vol: 0.55, pitch: 1.3 });
+      }
+      if (this.st_t <= 0) { this.st = 'guard'; this.st_t = R.range(3.5, 5) / (1 + 0.01 * this.wave); }
+    }
+    this.plate.position.y = 1.5 + this.lift * 0.75; this.plate.position.z = -0.72 + this.lift * 0.45; this.plate.rotation.x = -this.lift * 1.25;
+    this.face.material.emissiveIntensity = 0.12 + this.glint * 5 + (this.lift > 0.4 ? 0 : 0.05 * Math.sin(this.age * 4)); this.glint = Math.max(0, this.glint - dt);
+    this.face.visible = !this.cloaked; this.wheel.rotation.x = -this.roll;
+    this.setGlow(P.x, 1.82, P.z, 0.5 + this.lift * 0.6, [0.4, 0.9, 1], 0.2);
+    this.tickFlash(dt);
+  }
+  fwd() { const a = this.group.rotation.y; return _u.set(-Math.sin(a), 0, -Math.cos(a)); }
+  deathFx(p) { const G = this.G; G.fx.explosion(p, 1.4, { color: [0.6, 0.85, 1], shake: 0.28 }); G.fx.chunks(_w.copy(p), 8, 0.6, [0.75, 0.82, 0.9]); G.fx.sparks(p, 30, { speed: 8, color: [0.9, 0.97, 1], size: 0.05, life: 0.7, grav: 7 }); G.fx.flare(p, 2.2, [0.85, 0.95, 1], 0.15, 3); }
+  onDeath() { this.hideGlow(); this.face.visible = false; this.mm.dispose(); }
+}
+
+export const EXTRA6 = { bomber: Bomber, warden: Warden, magnet: Magnet, espejo: Espejo };

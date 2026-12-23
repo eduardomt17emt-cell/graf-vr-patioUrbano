@@ -19,7 +19,8 @@ export const ELITES = {
   twin: { name: 'DUPLICADOR', col: [1, 0.55, 0.85], desc: 'al caer se parte en dos copias más chicas' },
 };
 // 5.3: más máquinas pueden salir como élite (y con los tres rasgos nuevos)
-const ALLOWED = { medusa: ['armored', 'swift', 'regen', 'vamp', 'frost', 'stealth', 'twin'], mine: ['armored', 'swift', 'twin'], brute: ['armored', 'swift', 'volatile', 'regen', 'vamp', 'giant', 'shock', 'frost', 'stealth', 'twin'],
+const ALLOWED = { bomber: ['armored', 'swift', 'twin'], warden: ['armored', 'regen'], magnet: ['armored', 'swift', 'regen', 'giant', 'shock'], espejo: ['armored', 'swift', 'regen', 'twin', 'frost'],   // 5.4
+  medusa: ['armored', 'swift', 'regen', 'vamp', 'frost', 'stealth', 'twin'], mine: ['armored', 'swift', 'twin'], brute: ['armored', 'swift', 'volatile', 'regen', 'vamp', 'giant', 'shock', 'frost', 'stealth', 'twin'],
   leaper: ['armored', 'swift', 'volatile', 'regen', 'vamp', 'giant', 'shock', 'frost', 'stealth', 'twin'], guardian: ['swift', 'volatile', 'regen', 'vamp', 'giant', 'shock'], medic: ['armored', 'swift', 'giant'],
   thief: ['armored', 'swift', 'shock', 'stealth'], weaver: ['armored', 'swift', 'regen', 'giant', 'frost', 'stealth', 'twin'], mole: ['armored', 'swift', 'volatile', 'shock'], splitter: ['swift', 'regen', 'shock', 'frost'], pulsar: ['armored', 'regen'] };;
 export const MAX_ELITES = 2;
