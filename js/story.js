@@ -474,7 +474,7 @@ export class Story {
       b.scan = 0.6; const seen = new Set(G.enemies.list.filter((e) => !e.dead && !e.weak).map((e) => e.type));
       for (const ty of seen) if (BARKS[ty] && !this.save.seen.includes(ty)) { this.save.seen.push(ty); this.store(); say(BARKS[ty]); break; }
       if (b.t <= 0) for (const e of G.enemies.list) { const k = e.elite && !e.dead ? 'e_' + e.elite : null; if (k && ELITE_BARKS[e.elite] && !this.save.seen.includes(k)) { this.save.seen.push(k); this.store(); say(ELITE_BARKS[e.elite]); break; } }   // primera vez de cada élite
-      const mi = G.enemies.list.find((e) => e.mini && !e.dead); if (mi && b.mini !== mi && b.t <= 0) { b.mini = mi; say([['C', '¡Ese es enorme! ' + (mi.title || 'Mini jefe') + ' a la vista: cuesta, pero suelta premios.']]); }
+      const mi = G.enemies.list.find((e) => e.mini && !e.dead); if (mi && b.mini !== mi && b.t <= 0) { b.mini = mi; say([['C', '¡Ese es enorme! ' + (mi.title || 'Mini jefe') + ' a la vista: cuesta, pero suelta premios.'], ...(MINI_TIPS[mi.mini] ? [['V', MINI_TIPS[mi.mini]]] : [])]); }   // 5.4: Víctor da un consejo de cada mini jefe
     }
     const Bo = G.ui.boss; if (Bo && Bo.fury && !Bo.dead && b.fury !== Bo) { b.fury = Bo; if (this.radioQ.length < 2) this.radioQ.push(FURY_BARKS[Math.floor(Math.random() * FURY_BARKS.length)]); }   // el jefe entra en FURIA FINAL
     const P = G.player, hpF = P.hp / (P.hpMax || 100);
@@ -488,6 +488,15 @@ export class Story {
   }
 }
 // primera vez que ves cada máquina (las que el guion ya presenta no llevan comentario)
+// 5.4: consejo de Víctor cuando aparece cada mini jefe en la historia
+const MINI_TIPS = {
+  reina: 'La REINA vuela alto y lanza medusas. Su núcleo es chico: apunta con calma.', asedio: 'El COLOSO DE ASEDIO dispara morteros: si ves círculos en el piso, muévete ya.',
+  alfa: 'El ALFA salta en cadena. Cuando se agache, esquiva de lado.', centinela: 'El CENTINELA gira un láser: crúzalo con el impulso o aléjate.',
+  excavadora: 'La EXCAVADORA se esconde bajo tierra; al salir suelta una onda. Crúzala con impulso.', tormenta: 'El NÚCLEO TORMENTA llama rayos: sal de los círculos violetas.',
+  grua: 'La GRÚA te va a jalar y aventar chatarra. Corre de lado, no hacia atrás.', escuadra: 'ALA DE ACERO bombardea en abanico. Sal de su línea y dispárale a la bodega.',
+  prisma: 'El PRISMA te regresa las balas partidas en tres. Rodéalo o pégale cuando levante el espejo.', baluarte: 'El BALUARTE protege a todos con su cúpula. Tumba el plato de arriba primero.',
+  tejedora: 'La REINA TEJEDORA suelta crías y telarañas en abanico: busca el hueco.',
+};
 const BARKS = {
   turret: [['R', 'Torretas saliendo del piso. Cuando te marquen con el láser rojo, ponte detrás de algo.']],
   leaper: [['C', '¡Saltarines! Cuando se agachen con brillo rosa, muévete. Hablo muy en serio.']],
