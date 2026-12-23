@@ -16,9 +16,9 @@ Docente: M.T.I. Luis Alejandro Santana Valadez.
 
 La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges una de **6 arenas** (Patio, Azotea, Estacionamiento, Tianguis nocturno, Patio ferroviario o Subestación eléctrica) y con **un arma en cada mano** debes sobrevivir a **20 oleadas**: usa el entorno (agarra y lanza pelotas, cajas y barriles explosivos, revienta autos y vidrios), esquiva, ralentiza el tiempo, suelta el **PULSO** y derrota a **4 mini jefes** y **8 jefes distintos**. Las armas nuevas se desbloquean por oleada y se mejoran en el **taller**. Al ganar puedes seguir en **modo infinito**; también hay un modo **JEFES SEGUIDOS** contra el reloj.
 
-> **Versión 5.3.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 5.3](#novedades-versión-53), [Novedades 5.2](#novedades-versión-52-y-521), [Novedades 5.1](#novedades-versión-51), [Novedades 5.0](#novedades-versión-50), [Novedades 4.8](#novedades-versión-48), [Novedades 4.7](#novedades-versión-47), [Novedades 4.6](#novedades-versión-46), [Novedades 4.5](#novedades-versión-45), [Novedades 4.4](#novedades-versión-44), [Novedades 4.3](#novedades-versión-43), [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
+> **Versión 5.4.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 5.4](#novedades-versión-54), [Novedades 5.3](#novedades-versión-53), [Novedades 5.2](#novedades-versión-52-y-521), [Novedades 5.1](#novedades-versión-51), [Novedades 5.0](#novedades-versión-50), [Novedades 4.8](#novedades-versión-48), [Novedades 4.7](#novedades-versión-47), [Novedades 4.6](#novedades-versión-46), [Novedades 4.5](#novedades-versión-45), [Novedades 4.4](#novedades-versión-44), [Novedades 4.3](#novedades-versión-43), [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
 
-- **18 tipos de enemigos** que van apareciendo conforme avanzan las oleadas:
+- **22 tipos de enemigos** que van apareciendo conforme avanzan las oleadas:
 
 | Enemigo | Aparece | Qué hace / cómo vencerlo |
 |---|---|---|
@@ -40,8 +40,12 @@ La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges
 | **Topo** | 7 | Se entierra, te sigue como montículo y sale debajo de ti: sal del círculo naranja; su motor de la espalda es el punto débil |
 | **Tejedora** | 9 | Araña que te rodea y lanza telarañas que te frenan; esquiva con impulso o quema la red |
 | **Pulsar** | 15 | Esfera flotante con anillos: su pulso EMP quita escudo y recalienta las armas; aléjate cuando se cargue |
+| **Bombardero** | 10 | Ala voladora a 6 m de altura: hace pasadas sobre ti soltando bombas con círculo de aviso; su sombra con aro naranja marca por dónde pasa. Punto débil: la bodega de abajo |
+| **Espejo** | 11 | Monociclo con un espejo hexagonal que **te devuelve las balas**; lo levanta para disparar tres ráfagas (ahí es vulnerable). Rodéalo y dale a la batería de la espalda, o usa explosivos y la espada |
+| **Protector** | 12 | Levanta una cúpula cian: las máquinas dentro reciben 60 % menos daño. Derríbalo primero; su plato de arriba es el punto débil |
+| **Imán** | 13 | Tanque con electroimán: se carga, te jala hacia él y golpea el piso; corre de lado o usa el impulso para zafarte |
 
-- **7 mini jefes** (oleadas 3, 6, 8, 11, 14, 16 y 18): versiones gigantes con nombre, barra de vida, adornos propios, ataques especiales y premio asegurado: **Medusa Reina** (corona y halo; anillos eléctricos con hueco, crías y lluvia de rayos), **Coloso de Asedio** (lanzamorteros al hombro; bombardeo y pisotón con onda), **Cazador Alfa** (saltos dobles con onda y llama a la manada) y **Centinela** (láser giratorio y golpe de escudo).
+- **11 mini jefes** (oleadas 3, 6, 7, 8, 9, 11, 12, 14, 16, 17 y 18): versiones gigantes con nombre, barra de vida, adornos propios, ataques especiales y premio asegurado: **Medusa Reina** (corona y halo; anillos eléctricos con hueco, crías y lluvia de rayos), **Coloso de Asedio** (lanzamorteros al hombro; bombardeo y pisotón con onda), **Cazador Alfa** (saltos dobles con onda y llama a la manada) y **Centinela** (láser giratorio y golpe de escudo); además Núcleo Tormenta, Excavadora y Reina Tejedora (5.3) y **Prisma**, **Grúa Magnética**, **Ala de Acero** y **Baluarte** (5.4).
 - **8 jefes**, cada 5 oleadas, con modelo, puntos débiles y un repertorio de ataques que **cambia según baja su vida** (3 fases). En cada oleada de jefe hay un clásico y uno nuevo del mismo nivel, y **se alternan de una partida a la siguiente**: **Titán** o **Cérbero** (5), **Goliat** o **Legión** (10), **Matriarca** o **Fénix** (15), **Leviatán** o **Kraken** (20).
   - **Titán**: núcleo orbital con escudos y engranes; ondas con huecos, muro de rayos, pozo de gravedad, láser en cruz y supernova cuando su núcleo estalla.
   - **Goliat**: mecha con ametralladora, cañón, lanzallamas, misiles, morteros, pisotón, embestida y láser giratorio; en la fase final **purga su armadura** y deja el núcleo del pecho expuesto.
@@ -56,7 +60,7 @@ La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges
 - **JEFES SEGUIDOS:** los 8 jefes uno tras otro, con mejoras y taller entre peleas; el reloj solo corre durante las peleas y hay tabla de mejores tiempos.
 - **Balas que se ven volar:** cada disparo es un proyectil de plasma real (95 m/s) con cabeza brillante y estela; con el *tiempo bala* se ven avanzar despacio. En VR cada pistola proyecta una mira láser tenue. Hay ayuda de puntería que adelanta el disparo hacia donde estará el enemigo.
 - **6 arenas** (ver [Arenas](#arenas)): el **Patio** (104 m de diámetro), la **Azotea** (80 m), el **Estacionamiento** (92 m), el **Tianguis nocturno** (88 m), el **Patio ferroviario** (96 m) y la **Subestación eléctrica** (92 m), cada una con seis compuertas. El radar de la muñeca y del HUD cubre 48 m.
-- **39 mejoras con rareza** (común, rara, épica y legendaria): tras cada oleada eliges **1 de 4 cartas** y tienes relanzamientos (+1 tras cada jefe). Hay mejoras de armas (perforante, explosiva, incendiaria, arco voltaico, cañón múltiple…), defensa (escudo, regeneración, vampirismo, armadura reactiva, *Segundo aliento* que te revive una vez), movimiento (esquiva eléctrica), tiempo (concentración), física (granada improvisada) y habilidades automáticas (**dron de combate**, **campo de plasma**, **rayo orbital**).
+- **46 mejoras con rareza** (común, rara, épica y legendaria): tras cada oleada eliges **1 de 4 cartas** y tienes relanzamientos (+1 tras cada jefe). Hay mejoras de armas (perforante, explosiva, incendiaria, arco voltaico, cañón múltiple…), defensa (escudo, regeneración, vampirismo, armadura reactiva, *Segundo aliento* que te revive una vez), movimiento (esquiva eléctrica), tiempo (concentración), física (granada improvisada) y habilidades automáticas (**dron de combate**, **campo de plasma**, **rayo orbital**).
 - **Continuar donde caíste:** si mueres en la oleada N puedes **retomar desde el inicio de la oleada N** (con tus mejoras y tu puntaje de ese momento) o **empezar desde cero**.
 - **Efectos:** explosiones con onda de choque en el piso y escombros, columnas de luz cuando aparece un enemigo, rayos de los jefes y cámara lenta cuando cae un jefe.
 - Puntaje con combos, rango final (D–S) y récord local guardado en el navegador.
@@ -173,14 +177,16 @@ graf-vr-patioUrbano/
 │   ├── enemies.js    medusas, minas, colosos y torretas + administrador (aparición, daño, muertes)
 │   ├── enemies2.js   saltarín, guardián, francotirador, sanador y mortero
 │   ├── enemies3.js   enjambre, fantasma y ladrón
-│   ├── minis.js      mini jefes: Medusa Reina, Coloso de Asedio, Cazador Alfa y Centinela
+│   ├── enemies4.js   divisor, ingeniero y mimo · enemies5.js topo, tejedora y pulsar
+│   ├── enemies6.js   bombardero, protector, imán y espejo (5.4)
+│   ├── minis.js      los 11 mini jefes (Medusa Reina, Coloso de Asedio, Cazador Alfa, Centinela, Prisma, Baluarte…)
 │   ├── bossbase.js   base de los jefes: partes destruibles, fases, daño visible, cola de acciones
 │   ├── bosses.js     jefes Titán, Goliat, Matriarca y Leviatán
 │   ├── bosses2.js    jefes Cérbero, Legión, Fénix y Kraken
 │   ├── bossmoves.js  peligros de los jefes: zonas, ondas con hueco, rayos giratorios, rayos del cielo, pozos
 │   ├── elites.js · events.js   enemigos élite y eventos de oleada (apagón, tormenta, cápsulas, relámpago, niebla tóxica, gravedad baja, meteoritos)
 │   ├── waves.js      director de oleadas (presupuesto por tipo, jefes cada 5, hora del día, modo infinito)
-│   ├── upgrades.js   39 mejoras con rareza, elección de cartas y relanzamientos
+│   ├── upgrades.js   46 mejoras con rareza, elección de cartas y relanzamientos
 │   ├── abilities.js  habilidades automáticas: dron, campo de plasma, rayo orbital, segundo aliento…
 │   ├── score.js · pickups.js   puntaje con combos, premios y chatarra
 │   ├── stats.js · progress.js  estadísticas de la partida, logros y top 10
@@ -217,6 +223,53 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 | Portada web | Título, instrucciones e integrantes en `index.html` |
 | Estructura `assets` y peso | Ver árbol anterior (≈ 10.2 MB) |
 | Temas de Graficación a la vista | **Laboratorio gráfico**: malla de alambre, normales, Z-buffer, PBR, sombreado plano, Lambert y Phong, coordenadas UV, sobredibujo, matrices M · V · P, proyección ortográfica (en VR, maqueta con render-to-texture), mapa de sombras y luz direccional movible |
+
+## Novedades (versión 5.4)
+
+**31 cosas nuevas y 50 mejoras.** Cada cambio se revisó con capturas en PC y en el visor, con pruebas de comportamiento propias y con las pruebas automáticas (ahora también de los mini jefes nuevos, la CAZA DORADA, los modificadores nuevos y el ataque de furia de los jefes).
+
+**Enemigos nuevos** (22 en total)
+- **Bombardero** (oleada 10), **Espejo** (11), **Protector** (12) e **Imán** (13): ver la tabla de enemigos. También pueden salir como élites.
+- **Élites nuevos**: **Furtivo** (de lejos casi transparente y fuera del radar) y **Duplicador** (al caer se parte en dos copias más chicas).
+
+**Mini jefes nuevos** (11 en total)
+- **Prisma** (oleada 7): espejo blindado que te regresa las balas partidas en tres, dispara en abanico y en su furia refleja un rayo giratorio.
+- **Grúa Magnética** (9): jala más fuerte y te avienta chatarra mientras jala.
+- **Ala de Acero** (12): bombas en abanico y misiles en su furia.
+- **Baluarte** (17): cúpula gigante, burbujas de plasma, onda de escudo con hueco y refuerzos.
+- Al vencer uno por primera vez se avisa cuántos llevas (p. ej. *NUEVO 4/11*), y cada uno tiene su **ficha** en el ARCHIVO.
+
+**Jefes**
+- **Ataque de furia propio** para cada uno de los 10 jefes, que repite cada ~10 s en su FURIA FINAL: Lluvia de núcleos (Titán), Triple pisotón (Goliat), Nido de ácido (Matriarca), Faro abisal (Leviatán), Jauría de misiles (Cérbero), Refuerzos finales (Legión), Estela de fuego (Fénix), Remolino (Kraken), Lluvia de monedas (Mercader) y Colapso (Omega).
+- **Expedientes de jefes** en el ARCHIVO: se abren al derrotar a cada jefe y dicen cuántas veces lo has vencido.
+- Las demos de MERCADER y OMEGA ya salen con su jefe en cualquier arena.
+
+**Eventos, objetivos y objetos**
+- **Caza dorada** (oleadas 8 y 22): una máquina dorada corre de compuerta en compuerta 25 s; tintinea con sonido 3D, late en el radar y suelta monedas al dañarla; si la derribas, núcleo de sobrecarga, vida y +1500.
+- **Ronda de élites** (14) y **Bombardeo** (21).
+- **Hackeo**: protege una terminal 20 s (también en el capítulo 6).
+- **Núcleo de sobrecarga**: 8 s con +30 % de daño y menos calor.
+
+**Modo historia**
+- **Capítulo 8 · SEÑAL FANTASMA**: capítulo extra en la azotea con bombarderos, Ala de Acero, hackeo y FÉNIX.
+- **Chispa ayuda** con descargas a la máquina más cercana (el resultado del capítulo dice cuántas hizo).
+- Valeria da un consejo propio cuando aparece cada mini jefe.
+
+**Mejoras, modificadores y apariencias**
+- Mejoras nuevas: **Balas criogénicas**, **Botín de élite**, **Contraataque** y **Adrenalina** (46 en total).
+- Modificadores nuevos: **Gigantes**, **Oscuridad**, **Puntería** y **Reacción en cadena** (con aviso ¡CADENA ×n!).
+- 5 apariencias nuevas (Bronce, Neón, Fantasma y guantes Espejo y Sobrecarga) y 8 logros nuevos (52 en total). Los logros que se ganan contando muestran tu avance.
+
+**Interfaz, visor y comodidad**
+- Aviso ámbar si una máquina se te acerca por la espalda (se puede apagar en AJUSTES).
+- Etiqueta de **efectos activos** (Sobrecarga, Contraataque, Adrenalina) en el HUD y en la muñeca del visor; borde rojo y azul cuando un imán te jala.
+- Los avisos ya no se tapan entre sí, la pausa muestra el evento y los modificadores, y los menús de PC van en dos columnas con botones parejos y descripciones dentro de cada modificador.
+- Los rayos del cielo y las explosiones junto a ti ya no blanquean la vista; la cúpula del Protector ahora sí se ve; la terminal y el generador ya no salen encimados en cajas.
+- Los materiales nuevos se preparan durante la cuenta regresiva para que no haya tirones.
+
+**Arreglos**
+- Al terminar el RELÁMPAGO ya no desaparecen los refuerzos de los mini jefes ni las copias del Duplicador.
+- El menú de demostración contaba 8 jefes y 4 mini jefes; ahora cuenta los reales.
 
 ## Novedades (versión 5.3)
 
