@@ -125,9 +125,9 @@ class Warden extends Enemy {
     this.dish.rotation.y += dt * 1.6; this.dish.rotation.x = Math.sin(this.age * 1.2) * 0.15;
     // cúpula: protege a las máquinas que están dentro (60 % menos daño); se ve un rayo hacia cada una
     this.on = Math.min(1, this.on + dt * (this.state === 'spawn' ? 0 : 1.5)); this.dome.material.opacity = 0.05 + 0.03 * Math.sin(this.age * 3) * this.on; this.dome.visible = this.on > 0.05;
-    const str = G.fx.streaks, ox = P.x, oy = 2.75, oz = P.z; this.prot.length = 0;
+    const str = G.fx.streaks, ks = this.group.scale.x, RR = this.R * ks, ox = P.x, oy = 2.75 * ks, oz = P.z; this.prot.length = 0;   // 5.4: el radio crece con la máquina (gigante, mini jefe)
     if (this.on > 0.5) for (const e of this.M.list) {
-      if (e === this || e.dead || e.isOrb || e.type === 'warden') continue; const q = e.group.position; if (Math.hypot(q.x - ox, q.z - oz) > this.R) continue;
+      if (e === this || e.dead || e.isOrb || e.type === 'warden') continue; const q = e.group.position; if (Math.hypot(q.x - ox, q.z - oz) > RR) continue;
       e.bubbleT = 0.25; this.prot.push(e); const c = e.center(_v); str.add(ox, oy, oz, c.x, c.y, c.z, 0.03, 0.3, 0.9, 1, 0.55 + 0.25 * Math.sin(this.age * 9 + e.seed), 1, 2.0);
     }
     if (this.prot.length && !G._wardenTip) { G._wardenTip = 1; G.ui.hint('¡PROTECTOR! Las máquinas dentro de su cúpula cian reciben mucho menos daño: derríbalo primero (su plato es el punto débil)', 4.2); }
@@ -202,7 +202,7 @@ class Espejo extends Enemy {
     const G = this.G; this.glint = 0.18; G.fx.flare(point, 0.8, [0.8, 0.95, 1], 0.08, 3); G.fx.sparks(point, 4, { speed: 3, color: [0.85, 0.95, 1], size: 0.04, life: 0.2, grav: 0 });
     if (this.refl <= 0 && G.state === 'playing') {                                                    // devuelve la bala (como mucho 4 por segundo: la escopeta no te borra)
       this.refl = 0.25; _w.copy(G.head).sub(point); _w.y -= 0.15; _w.normalize(); _u.set(R.range(-1, 1), R.range(-0.5, 0.5), R.range(-1, 1)).multiplyScalar(0.07); _w.add(_u).normalize();
-      const ps = G.srcE; G.srcE = this; this.M.orb(point, _w, 10, 4 + Math.min(this.wave, 30) * 0.12, [0.75, 0.92, 1], 0.1, { style: 'bullet', nofx: true }); G.srcE = ps;
+      const ps = G.srcE; G.srcE = this; this.M.orb(point, _w, 10, 4 + Math.min(this.wave, 30) * 0.12, [0.75, 0.92, 1], 0.1, { style: 'bullet', nofx: true }); if (this.onReflect) this.onReflect(point, _w); G.srcE = ps;
       G.audio.play('shieldHit', { pos: point, vol: 0.55, pitch: 1.5 });
     }
     if (!G._espejoTip) { G._espejoTip = 1; G.ui.hint('¡ESPEJO! Te devuelve las balas: rodéalo, dispárale cuando levanta el espejo para atacar o usa explosivos y la espada', 4.5); }
@@ -220,8 +220,10 @@ class Espejo extends Enemy {
     } else {                                                                                           // levanta el espejo y dispara 3 ráfagas: ahí es vulnerable de frente
       this.faceTo(H, 3, dt); this.lift = Math.min(1, this.lift + dt * 4); const k = 1.5 - this.st_t;
       if (k > 0.45 + this.shots * 0.3 && this.shots < 3 && play) {
-        this.shots++; _v.set(P.x, 1.82, P.z).addScaledVector(this.fwd(), 0.3); _w.copy(H).sub(_v); _w.y -= 0.2; _w.normalize();
-        const ps = G.srcE; G.srcE = this; this.M.orb(_v, _w, 15 + Math.min(this.wave, 30) * 0.2, 6 + Math.min(this.wave, 30) * 0.15, [0.4, 0.9, 1], 0.12, { style: 'bolt' }); G.srcE = ps; G.audio.play('zap', { pos: P, vol: 0.55, pitch: 1.3 });
+        this.shots++; _v.set(P.x, 1.82 * this.group.scale.y, P.z).addScaledVector(this.fwd(), 0.3 * this.group.scale.x); _w.copy(H).sub(_v); _w.y -= 0.2; _w.normalize();
+        const ps = G.srcE, n = this.fan || 1; G.srcE = this; _u.copy(_w);
+        for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * 0.16, c = Math.cos(a), s = Math.sin(a); _w.set(_u.x * c - _u.z * s, _u.y, _u.x * s + _u.z * c); this.M.orb(_v, _w, 15 + Math.min(this.wave, 30) * 0.2, 6 + Math.min(this.wave, 30) * 0.15, this.boltCol || [0.4, 0.9, 1], 0.12, { style: 'bolt', nofx: i > 0 }); }
+        G.srcE = ps; G.audio.play('zap', { pos: P, vol: 0.55, pitch: 1.3 });
       }
       if (this.st_t <= 0) { this.st = 'guard'; this.st_t = R.range(3.5, 5) / (1 + 0.01 * this.wave); }
     }

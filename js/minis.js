@@ -31,6 +31,10 @@ export const MINIS = {
     tip: 'NÚCLEO TORMENTA: cada pulso trae rayos al piso · sal de los círculos violetas · su núcleo brillante es el punto débil' },
   grua: { wave: 9, base: 'magnet', name: 'GRÚA MAGNÉTICA', say: 'Grúa magnética', sub: 'Electroimán del patio de maniobras', f: 1.45, hp: 5.5, accent: '#ff4a4a', accent2: '#5aa0ff', col: [1, 0.35, 0.3],
     tip: 'GRÚA MAGNÉTICA: te jala más fuerte y te avienta chatarra mientras jala · corre de lado y dispárale al núcleo dorado' },
+  prisma: { wave: 7, base: 'espejo', name: 'PRISMA', say: 'Prisma', sub: 'Espejo blindado de la subestación', f: 1.5, hp: 5.5, accent: '#d8ecff', accent2: '#7fd6ff', col: [0.75, 0.92, 1],
+    tip: 'PRISMA: te regresa tus balas partidas en tres y dispara en abanico · dale por la espalda, cuando levanta el espejo o con explosivos' },
+  baluarte: { wave: 13, base: 'warden', name: 'BALUARTE', say: 'Baluarte', sub: 'Torre de escudos de la cuadrilla', f: 1.4, hp: 6, accent: '#46e0ff', accent2: '#ffd23a', col: [0.3, 0.88, 1],
+    tip: 'BALUARTE: su cúpula gigante protege a todos, lanza burbujas de plasma y te empuja con ondas · derríbale el plato de arriba' },
   escuadra: { wave: 12, base: 'bomber', name: 'ALA DE ACERO', say: 'Ala de acero', sub: 'Bombardero pesado de la escuadrilla', f: 1.35, hp: 5.5, accent: '#ff9a3c', accent2: '#ffd23a', col: [1, 0.6, 0.2],
     tip: 'ALA DE ACERO: suelta bombas en abanico y en su furia lanza misiles a tu alrededor · su bodega de abajo es el punto débil' },
   tejedora: { wave: 16, base: 'weaver', name: 'REINA TEJEDORA', say: 'Reina tejedora', sub: 'Madre de las arañas', f: 1.75, hp: 7, accent: '#e6efff', accent2: '#a066ff', col: [0.85, 0.9, 1],
@@ -94,6 +98,12 @@ const GEO = lazy(() => ({
   grua: merge([bx(0.84, 0.06, 0.64, 'yellow', 0, 1.46, 0.3), ...[-0.3, -0.1, 0.1, 0.3].map((x) => bx(0.08, 0.062, 0.66, 'black', x, 1.465, 0.3, 0, 0, 0.5)),
     ...mirror([sp(0.07, 'amber', 0.42, 1.5, -0.02, 1, 1, 1, 8), cy(0.06, 0.07, 0.45, 'metalDark', 0.45, 1.25, 0.62, 0, 0, 0, 8), cy(0.05, 0.05, 0.05, 'hot', 0.45, 1.5, 0.62, 0, 0, 0, 8)]),
     cy(0.1, 0.1, 0.08, 'amber', 0, 1.8, 0.5, 0, 0, 0, 10), bx(1.3, 0.12, 0.12, 'yellow', 0, 0.98, -0.72)]),
+  // PRISMA: corona de cristales sobre la cabeza, aros dorados y aletas de cristal a los lados
+  prisma: merge([...ring(5, (i, a) => cn(0.07, 0.42, 'ice', Math.cos(a) * 0.2, 2.08, 0.05 + Math.sin(a) * 0.2, Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35, 6)), cn(0.09, 0.55, 'ice', 0, 2.15, 0.05, 0, 0, 0, 6),
+    tor(0.47, 0.025, 'gold', 0, 1.2, 0.05, HP, 0, 0, 24), tor(0.47, 0.025, 'gold', 0, 1.5, 0.05, HP, 0, 0, 24), ...mirror([cn(0.12, 0.6, 'ice', 0.52, 1.35, 0.15, 0, 0, -HP + 0.4, 4)])]),
+  // BALUARTE: cuatro emisores de escudo con punta amarilla, placas de blindaje y un segundo aro alrededor del plato
+  baluarte: merge([...ring(4, (i, a) => cy(0.06, 0.09, 0.9, 'metalMid', Math.cos(a + 0.78) * 0.62, 1.55, Math.sin(a + 0.78) * 0.62, 0, 0, 0, 6)), ...ring(4, (i, a) => sp(0.08, 'yellow', Math.cos(a + 0.78) * 0.62, 2.03, Math.sin(a + 0.78) * 0.62, 1, 1, 1, 8)),
+    ...ring(6, (i, a) => bx(0.36, 0.3, 0.06, 'steel', Math.cos(a) * 0.53, 1.15, Math.sin(a) * 0.53, 0, -a + HP, 0)), tor(0.75, 0.035, 'eyeCyan', 0, 1.05, 0, HP, 0, 0, 28), tor(0.3, 0.03, 'yellow', 0, 2.05, 0, HP, 0, 0, 16)]),
   // ALA DE ACERO: góndolas de misiles bajo las alas, aletas de cola extra y franja en la nariz
   escuadra: merge([...mirror([cy(0.12, 0.12, 0.9, 'metalDark', 1.15, -0.18, 0.2, HP, 0, 0, 10), ...[-0.2, 0.05, 0.3].map((z) => cn(0.05, 0.22, 'red', 1.15, -0.18, z - 0.35, -HP, 0, 0, 6)),
     bx(0.06, 0.5, 0.45, 'orange', 0.35, 0.3, 0.62, 0, 0, 0.35)]), bx(0.52, 0.06, 0.16, 'yellow', 0, 0.16, -0.85), sp(0.13, 'eyeRed', 0, 0.06, -1.2, 1, 0.7, 1, 8)]),
@@ -142,6 +152,14 @@ const DECOR = {
       e.M.orb(o, d, 9 + e.mphase * 2, 8, [0.62, 0.6, 0.66], 0.26, { style: 'grenade' }); tip(e, 'junk', '¡Te avienta chatarra mientras te jala! Muévete de lado: los pedazos van en línea recta', 3);
     };
   },
+  prisma(e) {
+    e.addMesh(GEO().prisma, e.group, false); e.fan = 3; e.boltCol = [0.8, 0.95, 1]; e.spd *= 0.9;
+    e.onReflect = (p, d) => {                                                                     // la bala regresa partida en tres
+      const G = e.G; for (const s of [-1, 1]) { const a = s * 0.22, c = Math.cos(a), sn = Math.sin(a); _w.set(d.x * c - d.z * sn, d.y, d.x * sn + d.z * c); e.M.orb(p, _w, 10, 4 + Math.min(G.wave, 30) * 0.12, [0.75, 0.92, 1], 0.1, { style: 'bullet', nofx: true }); }
+      tip(e, 'split', '¡El PRISMA parte tus balas en tres! No le dispares al espejo: rodéalo', 2.8);
+    };
+  },
+  baluarte(e) { e.addMesh(GEO().baluarte, e.group, false); e.R = 7; e.dome.scale.setScalar(e.R); e.spd *= 0.85; e.mk.orb = 3.5; e.mk.push = 6; },
   escuadra(e) {
     e.addMesh(GEO().escuadra, e.body, false); e.bombGap = 0.36; e.spd *= 0.92;
     e.onBomb = (tx, tz, fx, fz) => {                                                              // bombas en abanico: una a cada lado de la línea
@@ -263,6 +281,34 @@ const AI = {
   excavadora(e, dt) { if (e.floor) e.floor.visible = !e.phased; if (e.mphase > 1 && e.st === 'surf' && e.stT > 2) e.stT = 2; },
   // GRÚA MAGNÉTICA: en su furia jala más seguido
   grua(e, dt) { if (e.mphase > 1 && e.st === 'walk' && e.cd > 3.5) e.cd = 3.5; },
+  // PRISMA: en su furia dispara en abanico de 5 y refleja un rayo que gira a su alrededor
+  prisma(e, dt) {
+    const G = e.G, P = e.group.position, k = e.mk; if (e.state === 'spawn' || !free(G) || e.mphase < 2) return; e.fan = 5; k.ray = (k.ray === undefined ? 2 : k.ray) - dt;
+    if (k.ray <= 0 && e.st === 'guard') {
+      k.ray = 9; const h = 1.05, a0 = Math.atan2(G.head.z - P.z, G.head.x - P.x) + HP * R.sign();
+      e.hz.rays((out) => out.set(P.x, h, P.z), { n: 2, ang0: a0, spin: 0.62 * R.sign(), warn: 1.3, dur: 3.4, dmg: 14, color: [0.75, 0.92, 1], hw: 0.18, y: h });
+      G.audio.play('charge', { pos: P, dur: 1.3, vol: 0.9, pitch: 1.4 }); tip(e, 'ray', '¡RAYO REFLEJADO! Cruza el rayo con impulso (esquiva) o aléjate', 3);
+    }
+  },
+  // BALUARTE: burbujas de plasma que caen a tu alrededor, onda de empuje si te acercas y refuerzos al 65 % y al 30 %
+  baluarte(e, dt) {
+    const G = e.G, P = e.group.position, k = e.mk, d = MINIS.baluarte, rage = e.mphase > 1; if (e.state === 'spawn' || !free(G)) return;
+    const dist = Math.hypot(G.head.x - P.x, G.head.z - P.z); k.orb -= dt; k.push -= dt;
+    if (k.orb <= 0) {
+      k.orb = rage ? 4 : 6; _w.set(P.x, 2.9 * e.group.scale.y, P.z); const n = rage ? 5 : 3;
+      for (let i = 0; i < n; i++) { const a = R.range(0, TAU), r = i === 0 ? 0.5 : R.range(2.2, 5), [tx, tz] = ringClamp(G.head.x + Math.cos(a) * r, G.head.z + Math.sin(a) * r, AR - 3); e.M.shell(_w, tx, tz, 1.3 + i * 0.15, 12, 2, d.col, { r: 0.32, markColor: [0.3, 0.85, 1] }); }
+      G.audio.play('launcher', { pos: P, vol: 0.7, pitch: 1.2 }); tip(e, 'orb', '¡BURBUJAS DE PLASMA! Sal de los círculos cian antes de que caigan', 2.6);
+    }
+    if (k.push <= 0 && dist < 13) {
+      k.push = rage ? 6 : 8.5; const pa = Math.atan2(G.head.z - P.z, G.head.x - P.x);
+      e.hz.wave(P.x, P.z, { speed: 10, max: 15, dmg: 12, color: d.col, gap: [pa + R.range(0.8, 1.3) * R.sign(), 1.0], width: 0.9 }); G.audio.play('charge', { pos: P, dur: 0.5, vol: 0.8, pitch: 0.7 });
+      tip(e, 'push', '¡ONDA DE ESCUDO! Busca el hueco o crúzala con impulso', 2.6);
+    }
+    for (const [key, f, t] of [['r1', 0.65, 'brute'], ['r2', 0.3, 'leaper']]) if (!k[key] && e.hp < e.maxHp * f) {
+      k[key] = 1; for (let i = 0; i < 2; i++) { const a = R.range(0, TAU); for (let j = 0; j < 6; j++) { const x = P.x + Math.cos(a + j) * 3.6, z = P.z + Math.sin(a + j) * 3.6; if (G.world.isFree(x, z, 0.9)) { G.enemies.spawn(t, 0, { at: { x, z }, weak: true, quiet: true }); break; } } }
+      G.fx.shockwave(P.x, P.z, 7, d.col, 0.6); tip(e, 'help', '¡El BALUARTE llamó refuerzos! Dentro de su cúpula aguantan más: sácalos o derriba el plato', 2.8);
+    }
+  },
   // ALA DE ACERO: en su furia lanza misiles que caen a tu alrededor
   escuadra(e, dt) {
     const G = e.G, k = e.mk; if (e.state === 'spawn' || !free(G) || e.mphase < 2) return; k.mis = (k.mis === undefined ? 2 : k.mis) - dt;

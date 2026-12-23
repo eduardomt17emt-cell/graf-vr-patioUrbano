@@ -200,7 +200,7 @@ export class WaveEvents {
   }
   // fin del RELÁMPAGO: el enjambre restante se disuelve y la oleada termina
   finishBlitz() {
-    const G = this.G; this.blitzT = 0; G.waves.queue.length = 0; for (const e of [...G.enemies.list]) if (e.weak) G.enemies.vanish(e);
+    const G = this.G; this.blitzT = 0; G.waves.queue.length = 0; for (const e of [...G.enemies.list]) if (e.weak && e.blitz) G.enemies.vanish(e);   // 5.4: los refuerzos de mini jefes y los gemelos se quedan
     G.ui.toast('¡TIEMPO!', 1.6, 'Se acabó el enjambre'); G.audio.play('clear', { vol: 0.6 });
   }
 }

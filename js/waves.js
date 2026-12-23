@@ -182,7 +182,7 @@ export class Waves {
     if (type === 'sniper') return G.enemies.spawn('sniper', 0, { at: this.farSpot('sniper', Math.min(32 * k, top - 8), Math.min(46, top)) });
     if (type === 'artillery') return G.enemies.spawn('artillery', 0, { at: this.farSpot('artillery', Math.min(28 * k, top - 10), Math.min(44, top - 1)) });
     if (G.events.wantsPod(type)) { G.events.queuePod(type); return null; }                                    // CÁPSULAS: llegan del cielo
-    if (G.events.cur === 'blitz') return G.enemies.spawn(type, this.pickGate(), { weak: true, quiet: Math.random() < 0.6 });
+    if (G.events.cur === 'blitz') { const e = G.enemies.spawn(type, this.pickGate(), { weak: true, quiet: Math.random() < 0.6 }); if (e) e.blitz = true; return e; }   // 5.4: marcadas, así al final solo se van las del enjambre
     return G.enemies.spawn(type, this.pickGate(), { elite: this.eliteFor(type) });
   }
 
