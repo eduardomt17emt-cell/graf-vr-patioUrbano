@@ -76,6 +76,10 @@ export const SKINS_W = [
   { id: 'cromo', name: 'CROMO', tint: [1.38, 1.4, 1.48], need: 'mechanic' },
   { id: 'oro', name: 'ORO', tint: [1.4, 1.08, 0.42], need: 'win' },
   { id: 'c7', name: 'CENTRAL C7', tint: [0.5, 1.05, 1.42], need: 'histfin' },
+  // 5.4
+  { id: 'bronce', name: 'BRONCE', tint: [1.28, 0.84, 0.55], need: 'dorado' },
+  { id: 'neon', name: 'NEÓN', tint: [1.45, 0.55, 1.18], need: 'hacker' },
+  { id: 'fantasma', name: 'FANTASMA', tint: [0.78, 0.74, 1.45], need: 'hist8' },
 ];
 // guantes: color de cada mano (mira láser, destello del disparo, medidor de calor) y tinte del guante
 export const SKINS_G = [
@@ -84,6 +88,9 @@ export const SKINS_G = [
   { id: 'toxico', name: 'TÓXICO', c: [[0.55, 1.0, 0.25], [0.2, 1.0, 0.7]], tint: [0.7, 1.15, 0.7], need: 'elites' },
   { id: 'hielo', name: 'HIELO', c: [[0.55, 0.8, 1.0], [0.88, 0.96, 1.0]], tint: [0.85, 1.0, 1.3], need: 'k1000' },
   { id: 'real', name: 'REAL', c: [[1.0, 0.8, 0.25], [0.72, 0.42, 1.0]], tint: [1.3, 1.05, 0.55], need: 'allbosses' },
+  // 5.4
+  { id: 'espejo', name: 'ESPEJO', c: [[0.86, 0.95, 1.0], [0.55, 0.85, 1.0]], tint: [1.25, 1.3, 1.4], need: 'espejo' },
+  { id: 'sobrecarga', name: 'SOBRECARGA', c: [[1.0, 0.3, 0.72], [1.0, 0.86, 0.3]], tint: [1.3, 0.75, 1.0], need: 'minis' },
 ];
 
 export class Weapons {

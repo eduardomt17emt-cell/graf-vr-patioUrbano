@@ -42,7 +42,7 @@ export const MINIS = {
 };
 export const MINI_BY_WAVE = Object.fromEntries(Object.entries(MINIS).map(([id, d]) => [d.wave, id]));
 export const MINI_TITLES = Object.values(MINIS).map((d) => d.name);
-export const MINI_DEMOS = Object.entries(MINIS).map(([id, d]) => ({ label: d.name + ' · ' + d.wave, wave: d.wave, mini: id }));
+export const MINI_DEMOS = Object.entries(MINIS).map(([id, d]) => ({ label: d.name + ' · ' + d.wave, wave: d.wave, mini: id })).sort((a, b) => a.wave - b.wave);   // 5.4: por oleada
 
 /* ───────────── adornos (coordenadas locales del modelo original; la escala del grupo los agranda) ───────────── */
 const GEO = lazy(() => ({

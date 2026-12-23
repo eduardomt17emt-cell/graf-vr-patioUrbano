@@ -55,7 +55,7 @@ export const DEMO_BOSSES = [
   { label: 'MERCADER · 10', wave: 10, boss: 'mercader' }, { label: 'OMEGA · SECRETO', wave: 20, boss: 'omega' },
 ];
 export const DEMOS = [
-  { label: 'ÉLITES · OLEADA 8', wave: 8 }, { label: 'TORMENTA · OLEADA 12', wave: 12 },
+  { label: 'CAZA DORADA · OLEADA 8', wave: 8 }, { label: 'TORMENTA · OLEADA 12', wave: 12 }, { label: 'RONDA DE ÉLITES · OLEADA 14', wave: 14 },
   { label: 'RELÁMPAGO · OLEADA 13', wave: 13 }, { label: 'INFINITO · OLEADA 21', wave: 21, endless: true }, { label: 'DOS JEFES · OLEADA 30', wave: 30, endless: true },
 ];
 const BKEY = 'patioUrbanoVR_jefes';
@@ -442,13 +442,13 @@ export function createGame(base) {
   }
   function demoMenu() {
     return { title: 'DEMOSTRACIÓN', grid: true, lines: [{ t: 'Arranca directo en una oleada fuerte o contra un jefe, con mejoras ya puestas. No cuenta para récords ni logros.', cls: 'small' }],
-      items: [{ label: 'JEFES (8)', primary: true, onClick: () => G.ui.push(bossDemoMenu()) }, { label: 'MINI JEFES (4)', onClick: () => G.ui.push(miniDemoMenu()) }, ...DEMOS.map((d) => ({ label: d.label, onClick: () => G.startDemo(d) })), back] };
+      items: [{ label: 'JEFES (' + DEMO_BOSSES.length + ')', primary: true, onClick: () => G.ui.push(bossDemoMenu()) }, { label: 'MINI JEFES (' + MINI_DEMOS.length + ')', onClick: () => G.ui.push(miniDemoMenu()) }, ...DEMOS.map((d) => ({ label: d.label, onClick: () => G.startDemo(d) })), back] };
   }
   function bossDemoMenu() {
     return { title: 'JEFES', grid: true, lines: [{ t: 'Cada oleada de jefe tiene un jefe clásico y uno nuevo: se alternan de una partida a otra.', cls: 'small' }], items: [...DEMO_BOSSES.map((d) => ({ label: d.label, onClick: () => G.startDemo(d) })), back] };
   }
   function miniDemoMenu() {
-    return { title: 'MINI JEFES', grid: true, lines: [{ t: 'Enemigos enormes con nombre y un ataque especial, en las oleadas 3, 8, 14 y 18.', cls: 'small' }], items: [...MINI_DEMOS.map((d) => ({ label: d.label, onClick: () => G.startDemo(d) })), back] };
+    return { title: 'MINI JEFES', grid: true, lines: [{ t: 'Enemigos enormes con nombre y ataques especiales, en las oleadas ' + [...new Set(MINI_DEMOS.map((d) => d.wave))].sort((a, b) => a - b).join(', ') + '. Ordenados por oleada.', cls: 'small' }], items: [...MINI_DEMOS.map((d) => ({ label: d.label, onClick: () => G.startDemo(d) })), back] };
   }
   // elegir arena: se guarda y se recarga (solo se construye la elegida); en VR, después hay que volver a entrar
   function arenaMenu() {
