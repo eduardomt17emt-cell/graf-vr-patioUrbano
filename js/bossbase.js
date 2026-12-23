@@ -16,6 +16,9 @@ const _d1 = new THREE.Vector3(), _d2 = new THREE.Vector3();
 export const segDist = (p, a, b) => { _d1.copy(b).sub(a); const L2 = _d1.lengthSq() || 1, t = clamp(_d2.copy(p).sub(a).dot(_d1) / L2, 0, 1); return _d2.copy(a).addScaledVector(_d1, t).distanceTo(p); };
 export const MINIONS = () => ['mine', 'medusa'].concat(EXTRA.leaper ? ['leaper', 'leaper'] : []);
 
+// 5.3: frase de la FURIA FINAL de cada jefe
+const FURY_TXT = { 'TITÁN': 'El núcleo orbital se sobrecarga', 'GOLIAT': 'Sus reactores están al rojo vivo', 'MATRIARCA': 'Toda la colmena despierta', 'LEVIATÁN': 'Rompe el suelo a ciegas', 'CÉRBERO': 'Las tres cabezas pierden el control',
+  'LEGIÓN': 'Todos sus módulos atacan a la vez', 'FÉNIX': 'Arde como nunca', 'KRAKEN': 'Sus tentáculos azotan sin parar', 'OMEGA': 'OMEGA usa toda la energía de la ciudad', 'MERCADER': 'Vende cara su derrota' };
 /* ═══════════════════════════ BASE DE JEFES ═══════════════════════════ */
 export class BossBase extends Enemy {
   constructor(M, wave, o, cfg) {
@@ -83,7 +86,7 @@ export class BossBase extends Enemy {
   goFury() {
     const G = this.G, P = this.group.position, c = this.center(_t); this.fury = true; this.tempo *= 1.18; this.furyT0 = G.stats ? G.stats.taken : 0;
     const rgb = this.rgb || [1, 0.3, 0.2], fc = [Math.min(1, 0.55 + rgb[0] * 0.45), 0.2 + rgb[1] * 0.3, 0.12 + rgb[2] * 0.3];   // el color de la furia mezcla el rojo con el del jefe
-    G.ui.toast('¡FURIA FINAL!', 1.9, (this.title || 'EL JEFE') + ' lo da todo: busca los huecos'); G.ui.flash('#ff3a2a', 0.3); this.shake(0.45); G.audio.play('boss');
+    G.ui.toast('¡FURIA FINAL!', 1.9, (FURY_TXT[this.title] || (this.title || 'EL JEFE') + ' lo da todo') + ': busca los huecos'); G.ui.flash('#ff3a2a', 0.3); this.shake(0.45); G.audio.play('boss');
     const bb = G.ui.el.bossBar; if (bb) bb.classList.add('fury'); G.fx.ring(c, 1, 16, fc, 1.1); G.fx.mark(P.x, P.z, 3.2, 0.9, fc);
     const pa = Math.atan2(G.head.z - P.z, G.head.x - P.x), s = Math.random() < 0.5 ? 1 : -1;
     this.later(0.95, () => {
