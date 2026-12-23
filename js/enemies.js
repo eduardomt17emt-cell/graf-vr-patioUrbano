@@ -711,6 +711,10 @@ export class Enemies {
       if (e.stun > 0 && e.type !== 'brute' && !e.stunImmune) { e.stun -= gdt; e.update(0); } else e.update(gdt * k * sk);
       if (e.lean && !e.dead) this.impactStep(e, gdt);
       if (e.bubbleT > 0) e.bubbleT -= gdt;
+      if (!e.isOrb && e.type !== 'boss' && !e.dead && G.state === 'playing' && (e.backT = (e.backT || 0) - gdt) <= 0) {   // 5.4: aviso ámbar si una máquina se te acerca por la espalda (a menos de 4.5 m)
+        const dx = P.x - G.head.x, dz = P.z - G.head.z, d = Math.hypot(dx, dz); e.backT = 0.35;
+        if (d < 4.5 && d > 0.3 && !e.cloaked) { G.camera.getWorldDirection(_t); if ((dx * _t.x + dz * _t.z) / (d * (Math.hypot(_t.x, _t.z) || 1)) < -0.25) { G.ui.damageFrom(P, true, 4); e.backT = 1.3; } }
+      }
       if (e.chillT > 0) { e.chillT -= gdt; if (Math.random() < gdt * 6) { const c = e.center(_t); G.fx.sparks(c.set(c.x + R.range(-0.4, 0.4) * e.radius, c.y + R.range(-0.4, 0.4), c.z + R.range(-0.4, 0.4) * e.radius), 1, { speed: 0.5, color: [0.7, 0.95, 1], size: 0.05, life: 0.6, grav: -0.3 }); } }
       if (e.elite === 'shock' || e.elite === 'frost' || e.elite === 'giant' || e.elite === 'stealth') eliteTick(G, e, gdt);
       if (e.elite === 'regen' && !e.dead && e.hp < e.maxHp && e.age - (e.lastHit || -9) > (e.type === 'boss' ? 3 : 1.6)) { e.hp = Math.min(e.maxHp, e.hp + e.maxHp * (e.type === 'boss' ? 0.008 : 0.04) * gdt); /* un jefe élite regenera más lento: se esconde, vuela o se entierra */ if (Math.random() < gdt * 10) { const c = e.center(_t); G.fx.add.emit(c.x + R.range(-0.5, 0.5), c.y, c.z + R.range(-0.5, 0.5), 0, 1.2, 0, 0.6, 0.12, 0.02, 0.3, 1, 0.5, 0.9, -0.3, 1, 1); } }
