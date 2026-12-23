@@ -10,6 +10,8 @@
 import * as THREE from 'three';
 import { CFG } from './config.js';
 import { clamp, R, TAU } from './util.js';
+import { ENEMY_NAMES } from './waves.js';
+import { ELITES } from './elites.js';
 import { grenadeGeometry } from './arsenal.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _up = new THREE.Vector3(0, 1, 0);
@@ -101,7 +103,7 @@ export class Play2 {
       else { const I = G.input; zoom = !!(I.mouse.right || I.keys.has('KeyC')); if (zoom) { s.grab[1] = false; s.grabPressed[1] = false; if (I.prev && I.prev.grab) I.prev.grab[1] = false; } }
     } else this.scopeOn = false;
     if (zoom) { G.zoomFov = 18; s.lookDX *= 0.3; s.lookDY *= 0.3; } else G.zoomFov = 0;
-    this.scopeEl.classList.toggle('on', zoom);
+    this.scopeEl.classList.toggle('on', zoom); if (zoom) this.scopeInfo();
     const sb = document.querySelector('.tb-scope'); if (sb) sb.style.display = G.touch && hold === 'sniper' && G.state === 'playing' ? 'flex' : 'none';
     if (G.state !== 'playing') return;
     // 56 · granadas en PC y teléfono
@@ -109,6 +111,16 @@ export class Play2 {
     if (vr && !G.arPhone) this.vrHands(dt, s);
   }
 
+  // 5.3: con la mira del rifle de precisión se ve qué tienes en la cruz: nombre, élite, vida, distancia y si es punto débil
+  scopeInfo() {
+    const G = this.G; let el = this.scopeTxt; if (!el) { el = this.scopeTxt = document.createElement('div'); el.className = 'scopeinfo'; this.scopeEl.appendChild(el); }
+    if ((this._sT = (this._sT || 0) + 1) % 3) return;                                                     // cada 3 cuadros basta
+    const o = G.camera.getWorldPosition(new THREE.Vector3()), d = G.camera.getWorldDirection(new THREE.Vector3()), h = G.enemies.raycast(o, d, 220, null, 0);
+    if (!h || !h.e || h.e.isOrb) { el.textContent = ''; el.className = 'scopeinfo'; return; }
+    const e = h.e, nm = e.title || ENEMY_NAMES[e.type] || e.type || '', hp = Math.max(0, Math.round((e.hp / (e.maxHp || 1)) * 100));
+    el.textContent = nm.toUpperCase() + (e.elite && ELITES[e.elite] ? ' · ÉLITE ' + ELITES[e.elite].name : '') + ' · ' + hp + '% · ' + Math.round(h.t) + ' m' + (h.weak ? ' · PUNTO DÉBIL' : '');
+    el.className = 'scopeinfo' + (h.weak ? ' weak' : '');
+  }
   vrHands(dt, s) {
     const G = this.G, I = G.input, H = I.hands, mi = G.settings.lefty ? 0 : 1, oi = 1 - mi, W = G.weapons;
     // 53 · dos manos

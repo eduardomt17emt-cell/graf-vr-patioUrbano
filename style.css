@@ -343,7 +343,7 @@ body.cb-rg #dmgDir .dd { filter: hue-rotate(-60deg) saturate(1.4); } body.cb-rg 
 body.cb-rg .hp-fill, body.cb-rg #hpBar i { filter: hue-rotate(110deg); }
 body.cb-by #dmgDir .dd { filter: hue-rotate(40deg); } body.cb-by .hp-fill, body.cb-by #hpBar i { filter: hue-rotate(-40deg); }
 #scope { position: fixed; inset: 0; pointer-events: none; display: none; z-index: 20; background: radial-gradient(circle at 50% 50%, transparent 0 31vmin, rgba(0, 0, 0, .96) 31.3vmin); }
-#scope.on { display: block; } #scope::before, #scope::after { content: ''; position: absolute; background: rgba(0, 0, 0, .85); }
+#scope.on { display: block; } #scope .scopeinfo { position: absolute; left: 50%; top: calc(50% + 6vmin); transform: translateX(-50%); font: 800 13px/1 Inter, system-ui, sans-serif; letter-spacing: .14em; color: #ffd9d2; text-shadow: 0 0 8px #000, 0 0 3px #000; white-space: nowrap; } #scope .scopeinfo.weak { color: #ff5a3c; } #scope::before, #scope::after { content: ''; position: absolute; background: rgba(0, 0, 0, .85); }
 #scope::before { left: 50%; top: 19vh; bottom: 19vh; width: 2px; margin-left: -1px; } #scope::after { top: 50%; left: calc(50% - 31vmin); right: calc(50% - 31vmin); height: 2px; margin-top: -1px; }
 #objective { position: fixed; top: 52px; left: 50%; transform: translateX(-50%); padding: 4px 12px; border-radius: 8px; background: rgba(5, 10, 24, .75); border: 1px solid #ffd34d; color: #ffd34d; font: 700 15px system-ui, sans-serif; display: none; z-index: 30; pointer-events: none; }
 #objective.on { display: block; }
