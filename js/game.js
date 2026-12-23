@@ -25,7 +25,7 @@ import { RunStats, mmss } from './stats.js';
 import { Progress, ACHIEVEMENTS, ACH_BY_ID, MODES } from './progress.js';
 import { SKINS_W, SKINS_G } from './weapons.js';
 import { Atmos } from './atmos.js';
-import { WaveEvents } from './events.js';
+import { WaveEvents, EVENTS } from './events.js';
 import { Defenses, DEFS } from './defenses.js';
 import { Destruct } from './destruct.js';
 import { MixedReality } from './mr.js';
@@ -468,7 +468,9 @@ export function createGame(base) {
     const T = G.tutorial, where = T.on ? 'Tutorial · paso ' + clamp(T.i + 1, 1, T.STEPS.length) + ' de ' + T.STEPS.length : G.rush ? 'Jefes seguidos · jefe ' + Math.max(1, G.waves.rushI) + ' de ' + RUSH.length + ' · tiempo ' + fmtT(G.rushT) : 'Oleada ' + G.wave + ' · ' + fmt(G.score.value) + ' pts';
     const why = G.pauseWhy === 'hands' ? [{ t: () => needCtrl() ? 'Soltaste los controles: tómalos para seguir jugando. Con las manos puedes usar este menú (apunta y junta el índice con el pulgar).' : 'Controles listos: elige CONTINUAR.', cls: 'warn' }]
       : G.pauseWhy === 'system' ? [{ t: 'Pausa automática: abriste el menú del visor o te lo quitaste.', cls: 'small' }] : [];
-    const def = { title: 'PAUSA', lines: [where + ' · ' + ARENA.name + (G.demo ? ' · DEMO' : ''), ...why, ...(up ? [{ t: 'Mejoras: ' + up, cls: 'small' }] : [])], primary: () => G.resume(), foot: vrOn() ? (G.settings.lefty ? 'Botón B para continuar' : 'Botón Y para continuar') : 'P o Esc para continuar',
+    const ev = G.events && G.events.cur && EVENTS[G.events.cur], mods = G.mods && G.mods.size ? [...G.mods] : null;   // 5.4: recuerda el evento en curso y los modificadores activos
+    const extra = [...(ev ? [{ t: 'Evento ' + ev.name + ': ' + ev.hint, cls: 'small' }] : []), ...(mods && !(G.story && G.story.active) ? [{ t: 'Modificadores: ' + modNames(mods) + ' · puntos ×' + modMult(mods).toFixed(2), cls: 'small' }] : [])];
+    const def = { title: 'PAUSA', grid: true, lines: [where + ' · ' + ARENA.name + (G.demo ? ' · DEMO' : ''), ...why, ...extra, ...(up ? [{ t: 'Mejoras: ' + up, cls: 'small' }] : [])], primary: () => G.resume(), foot: vrOn() ? (G.settings.lefty ? 'Botón B para continuar' : 'Botón Y para continuar') : 'P o Esc para continuar',
       items: [{ label: 'CONTINUAR', primary: true, onClick: () => G.resume() }, brightItem(), ...(T.on ? [{ label: 'SALTAR TUTORIAL', onClick: () => { G.resume(); T.finish(true); } }] : []), { label: 'MISIONES ' + G.missions.count + '/3', onClick: () => G.ui.push(missionsMenu()) }, { label: 'AJUSTES', onClick: () => G.ui.push(settingsMenu()) }, { label: 'LOGROS', onClick: () => G.ui.push(achievementsMenu()) },
         { label: 'PUNTUACIONES', onClick: () => G.ui.push(topMenu(G.rush ? 'jefes' : G.endless ? 'infinito' : 'normal')) }, { label: 'MODO FOTO', vr: false, onClick: () => G.capture.startPhoto() }, ...(G.mr ? [] : [{ label: 'LABORATORIO GRÁFICO', onClick: () => G.lab.open() }]), ...(G.touch ? [] : [{ label: () => G.coop.on ? 'QUITAR JUGADOR 2' : 'AGREGAR JUGADOR 2 (DRON)', onClick: () => { G.coop.set(!G.coop.on); G.ui.refresh(); } }]), { label: 'REINICIAR PARTIDA', onClick: () => G.restartRun() }, { label: 'SALIR AL MENÚ', onClick: () => G.toMenu() }] };
     return G.story && G.story.active ? G.story.patchPause(def) : def;
