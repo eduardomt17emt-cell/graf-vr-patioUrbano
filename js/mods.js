@@ -13,6 +13,9 @@ export const MODS = [
   { id: 'glass', name: 'CAÑÓN DE CRISTAL', desc: 'Haces 50% más daño, pero recibes el doble.', x: 1.35 },
   { id: 'armored', name: 'BLINDADOS', desc: 'Las máquinas tienen 60% más vida (los jefes, 30%).', x: 1.4 },
   { id: 'nomed', name: 'SIN BOTIQUINES', desc: 'Nadie suelta vida y no hay botiquines en el escenario.', x: 1.3 },
+  // 5.3
+  { id: 'elites', name: 'ÉLITES', desc: 'Desde la oleada 3 muchos más élites (hasta 4 a la vez).', x: 1.35 },
+  { id: 'storm', name: 'TORMENTA', desc: 'Caen rayos cerca de ti: sal de los círculos (también les pegan a las máquinas).', x: 1.2 },
 ];
 export const MOD_BY = Object.fromEntries(MODS.map((m) => [m.id, m]));
 export const modMult = (ids) => Math.round([...ids].reduce((k, id) => k * (MOD_BY[id] ? MOD_BY[id].x : 1), 1) * 100) / 100;

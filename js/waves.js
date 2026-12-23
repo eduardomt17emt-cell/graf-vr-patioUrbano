@@ -185,9 +185,18 @@ export class Waves {
     return G.enemies.spawn(type, this.pickGate(), { elite: this.eliteFor(type) });
   }
 
+  // rayo al azar cerca del jugador: círculo de aviso y, 1.2 s después, la descarga (daña a todos dentro, máquinas incluidas)
+  stormTick(dt) {
+    const G = this.G; this.stormT = (this.stormT === undefined ? 4 : this.stormT) - dt; if (this.stormT > 0) return; this.stormT = R.range(3.2, 5.5);
+    const a = R.range(0, Math.PI * 2), r = R.range(0, 7), x = G.head.x + Math.cos(a) * r, z = G.head.z + Math.sin(a) * r; if (Math.hypot(x, z) > CFG.ARENA_R - 2) return;
+    G.fx.mark(x, z, 1.8, 1.2, [0.55, 0.85, 1]); G.audio.play('charge', { dur: 1.1, vol: 0.45, pitch: 1.7 });
+    G.enemies.delayed.push({ t: 1.2, fn: () => { if (G.state !== 'playing') return; const p = { x, y: 0.3, z }; G.fx.beam(x, 40, z, x, 0.05, z, 0.22, [0.6, 0.9, 1], 0.28, 1); G.fx.flare(p, 5, [0.7, 0.9, 1], 0.2, 3); G.audio.play('strike', { vol: 0.9 });
+      const ps = G.srcE; G.srcE = { type: 'storm', label: 'Rayo de la tormenta' }; G.physics.explode(p, 1.8, 28, { big: false, playerScale: 0.45 }); G.srcE = ps; } });
+  }
   update(dt) {
     const G = this.G; if (G.state !== 'playing' || !G.player.alive) return;
     if (this.phase === 'intro') { this.t -= dt; if (this.t <= 0) { this.phase = 'fight'; this.spawnT = 0.2; } return; }
+    if (this.phase === 'fight' && G.mods && G.mods.has('storm')) this.stormTick(dt);                     // 5.3: modificador TORMENTA ELÉCTRICA
     if (this.phase === 'fight') {
       const n = G.wave, blitz = G.events.cur === 'blitz', cap = blitz ? 22 : Math.min(CFG.MAX_ENEMIES, 5 + 2 * n), interval = blitz ? 0.26 : Math.max(0.5, 1.9 - 0.1 * n);
       this.spawnT -= dt;
