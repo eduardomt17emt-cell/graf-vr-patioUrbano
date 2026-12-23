@@ -34,8 +34,14 @@ export class UI {
   }
 
   /* ───── mensajes ───── */
+  // 5.4: si llegan dos avisos casi juntos, el segundo espera su turno (antes tapaba al primero al instante)
   toast(text, secs = 1.4, sub = '') {
-    if (!text) return; const t = this.el.toast; t.querySelector('b').textContent = text; t.querySelector('small').textContent = sub || '';
+    if (!text) return; const now = performance.now(); this.tq = this.tq || [];
+    if (this.tNow && now - this.tNow < 1000 && this.tLast !== text) { if (this.tq.length < 3 && !this.tq.some((q) => q[0] === text)) this.tq.push([text, secs, sub]); return; }
+    this._toast(text, secs, sub);
+  }
+  _toast(text, secs, sub) {
+    this.tNow = performance.now(); this.tLast = text; const t = this.el.toast; t.querySelector('b').textContent = text; t.querySelector('small').textContent = sub || '';
     t.style.setProperty('--tt', secs + 's'); t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
     this.vr.toast(text, secs, sub);
   }
@@ -184,6 +190,7 @@ export class UI {
   update(dt, rdt, s) {
     const G = this.G, E = this.el, L = this.last, vr = G.renderer.xr.isPresenting; this.t += rdt;
     if (this.hintT > 0 && (this.hintT -= rdt) <= 0) E.hint.classList.remove('on');
+    if (this.tq && this.tq.length && performance.now() - this.tNow >= 1000) { const q = this.tq.shift(); this._toast(q[0], q[1], q[2]); }   // cola de avisos
     // logros: uno a la vez
     if (this.achT > 0) { if ((this.achT -= rdt) <= 0) E.ach.classList.remove('on'); }
     else if (this.achQ.length) { const a = this.achQ.shift(); this.achT = 3.4; E.ach.style.setProperty('--bc', a.c); E.ach.querySelector('.badge').textContent = a.g; E.ach.querySelector('strong').textContent = a.title; E.ach.querySelector('span').textContent = a.desc; E.ach.classList.remove('on'); void E.ach.offsetWidth; E.ach.classList.add('on'); this.vr.achievement(a); }
