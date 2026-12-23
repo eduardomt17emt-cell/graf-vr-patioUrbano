@@ -42,6 +42,8 @@ float dE = 1.0 - smoothstep(0.0, 0.07, dN - uDis); totalEmissiveRadiance += uEdg
 }
 
 /* ───── 74 · simplificación por agrupación de vértices (rápida; conserva los colores de la paleta) ───── */
+const NO_LOD = new Set(['medusa', 'weaver', 'pulsar', 'swarm', 'phantom', 'mole']);
+const lodD = (G) => (G.renderer.xr.isPresenting || G.touch || G.isPhone ? 27 : 40);
 function clusterLOD(geo, cell) {
   const P = geo.attributes.position, N = geo.attributes.normal, U = geo.attributes.uv, n = P.count, pos = [], nor = [], uv = [], q = (v) => Math.round(v / cell) * cell;
   if (geo.index || n % 3) return null;
@@ -158,11 +160,13 @@ void main(){ vec2 d = vUv - 0.5; float r = length(d) * 2.0; if (r > 1.0 || vF <=
   tickLOD(dt) {
     this.lodT -= dt; if (this.lodT > 0) return; this.lodT = 0.25; const G = this.G, H = G.head, cache = this.lodCache || (this.lodCache = new WeakMap());
     for (const e of G.enemies.list) {
-      if (e.type === 'boss' || e.dead || !e.meshes) continue; const P = e.group.position, d = Math.hypot(P.x - H.x, P.z - H.z), far = e._far ? d > 22 : d > 27;
+      // 5.3: las piezas delgadas y brillantes (jaula de la medusa, patas, anillos) se volvían manchas sólidas que brillaban de lejos:
+      // esos enemigos no usan el modelo simplificado, y en PC el cambio ocurre más lejos (en el visor y el teléfono sigue a 27 m)
+      if (e.type === 'boss' || e.dead || !e.meshes || NO_LOD.has(e.type) || e.mini) continue; const P = e.group.position, d = Math.hypot(P.x - H.x, P.z - H.z), D = lodD(G), far = e._far ? d > D - 5 : d > D;
       if (far === !!e._far) continue; e._far = far;
       for (const m of e.meshes) {
         if (!m.geometry) continue;
-        if (far) { let lo = cache.get(m.geometry); if (lo === undefined) { lo = null; try { lo = clusterLOD(m.geometry, 0.09 * Math.max(1, (e.group.scale.x || 1))); } catch (er) { G.report('LOD', er); } cache.set(m.geometry, lo); if (lo) cache.set(lo, null); } if (lo) { m.userData.geo0 = m.geometry; m.geometry = lo; } m.userData.sh0 = m.castShadow; m.castShadow = false; }
+        if (far) { let lo = cache.get(m.geometry); if (lo === undefined) { lo = null; try { lo = clusterLOD(m.geometry, 0.07 * Math.max(1, (e.group.scale.x || 1))); } catch (er) { G.report('LOD', er); } cache.set(m.geometry, lo); if (lo) cache.set(lo, null); } if (lo) { m.userData.geo0 = m.geometry; m.geometry = lo; } m.userData.sh0 = m.castShadow; m.castShadow = false; }
         else { if (m.userData.geo0) { m.geometry = m.userData.geo0; m.userData.geo0 = null; } if (m.userData.sh0 !== undefined) m.castShadow = m.userData.sh0; }
       }
     }
