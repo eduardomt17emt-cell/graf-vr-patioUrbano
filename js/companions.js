@@ -11,7 +11,7 @@ import { addRim } from './rim.js';
 import { damp, clamp, TAU } from './util.js';
 import { CFG } from './config.js';
 
-const HP = Math.PI / 2, _v = new THREE.Vector3(), _f = new THREE.Vector3();
+const HP = Math.PI / 2, _v = new THREE.Vector3(), _f = new THREE.Vector3(), _w = new THREE.Vector3();
 
 const geos = lazy(() => {
   const g = {};
@@ -121,6 +121,14 @@ export class Companions {
     const ob = G.play2 && G.play2.obj, hk = ob && ob.k === 'hack' && !cut;                         // 5.4: HACKEO: Chispa vuela a la terminal y la conecta con un rayo
     if (hk) { _v.set(ob.p.x + 0.4, 2.0 + Math.sin(this.t * 3) * 0.08, ob.p.z + 0.4); if (Math.random() < rdt * 20) G.fx.streaks.add(C.p.x, C.p.y, C.p.z, ob.p.x, 1.05, ob.p.z, 0.02, 0.3, 1, 0.6, 0.8, 1, 2.0); }
     C.p.x = damp(C.p.x, _v.x, ev.scout > 0 || hk ? 2.2 : 4, rdt); C.p.y = damp(C.p.y, _v.y, 4, rdt); C.p.z = damp(C.p.z, _v.z, ev.scout > 0 || hk ? 2.2 : 4, rdt);
+    // 5.4: CHISPA ayuda en la pelea: cada tanto le lanza una descarga a la máquina más cercana a ella (poco daño, la aturde un instante)
+    if (!cut && ph === 'fight' && G.state === 'playing' && P.alive) {
+      ev.zap = (ev.zap === undefined ? 3 : ev.zap) - rdt; if (ev.zapT > 0) { ev.zapT -= rdt; const z = ev.zapE; if (z && !z.dead) G.fx.arc(C.p, z.center(_w), 0.035, [0.45, 0.95, 1], 1, 6, 0.4, 7); }
+      if (ev.zap <= 0) {
+        ev.zap = 4.5; let best = null, bd = 13; for (const e of G.enemies.list) { if (e.dead || !e.hittable || e.isOrb || e.cloaked || e.phased) continue; const q = e.group.position, d = Math.hypot(q.x - C.p.x, q.z - C.p.z); if (d < bd) { bd = d; best = e; } }
+        if (best) { ev.zapE = best; ev.zapT = 0.22; const c = best.center(_w); G.enemies.damage(best, 10 + Math.min(G.wave, 25) * 0.6, c.clone(), { kind: 'chain' }); if (best.type !== 'boss' && !best.mini) best.stun = Math.max(best.stun || 0, 0.35); G.audio.play('zap', { pos: C.p, vol: 0.5, pitch: 1.4 }); G.fx.sparks(c, 8, { speed: 4, color: [0.45, 0.95, 1], size: 0.05, life: 0.35, grav: 2 }); }
+      }
+    }
     C.talk = damp(C.talk, who === 'C' ? 1 : 0, 8, rdt); const tk = C.talk * (0.5 + 0.5 * Math.sin(this.t * 14));
     C.g.position.copy(C.p); if (ev.shake > 0) C.g.position.x += Math.sin(this.t * 60) * 0.04 * ev.shake * 2;
     const want = Math.atan2(-_f.x, -_f.z) + (C.talk > 0.3 ? 0.5 : 0); C.yaw += (((want - C.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI) * Math.min(1, rdt * 5);
