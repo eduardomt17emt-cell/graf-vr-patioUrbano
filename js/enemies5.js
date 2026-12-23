@@ -154,8 +154,6 @@ class Mole extends Enemy {
     G.fx.puff(p, 1.4, 1.4, [0.3, 0.28, 0.26], 0.6);
   }
   onDeath() { this.hideGlow(); const P = this.G.progress; if (P && P.unlock && !this.G.demo) P.unlock('topo'); }
-  // 5.3: al caer se hunde en una nube de tierra con piedras y chispas del motor
-  deathFx(p) { const G = this.G, P = this.group.position, k = this.group.scale.x; G.fx.explosion(p, 1.1 * k, { color: [1, 0.6, 0.2], shake: 0.18 }); G.fx.chunks(_v.set(P.x, 0.4, P.z), 9, 0.75 * k, [0.36, 0.27, 0.19]); G.fx.puff(_v, 2.2 * k, 1.8, [0.3, 0.24, 0.17], 0.5); G.fx.ring(_v.set(P.x, 0.08, P.z), 0.5, 3.2 * k, [0.85, 0.55, 0.25], 0.5); G.fx.sparks(p, 16, { speed: 6, color: [1, 0.7, 0.3], size: 0.06, life: 0.5 }); }
 }
 
 /* ───────── TEJEDORA: guarda distancia, rodea y lanza telarañas en arco ───────── */
@@ -205,8 +203,6 @@ class Weaver extends Enemy {
     dropWeb(G, p.x, p.z, 1.3, 3);
   }
   onDeath() { this.hideGlow(); }
-  // 5.3: la tejedora deja su última red en el piso y suelta hilos brillantes
-  deathFx(p) { const G = this.G, P = this.group.position; G.fx.explosion(p, 1.0 * this.group.scale.x, { color: [0.85, 0.75, 1], shake: 0.12 }); if (!this.weak) dropWeb(G, P.x, P.z, 1.3, 5); G.fx.sparks(p, 20, { speed: 5, color: [0.9, 0.95, 1], size: 0.05, life: 0.7, grav: 3 }); }
 }
 
 /* ───────── PULSAR: flota, se carga y suelta un pulso electromagnético por el piso ───────── */
@@ -261,8 +257,6 @@ class Pulsar extends Enemy {
     G.fx.sparks(_v, 30, { speed: 8, color: [0.75, 0.55, 1], size: 0.07, life: 0.8, grav: 6 }); G.fx.chunks(_w.copy(_v), 6, 0.7, [0.55, 0.58, 0.66]);
   }
   onDeath() { this.hideGlow(); this.pulse = null; }
-  // 5.3: al morir suelta un último destello violeta inofensivo (con rayitos al piso)
-  deathFx(p) { const G = this.G; G.fx.explosion(p, 1.2 * this.group.scale.x, { color: [0.7, 0.45, 1], shake: 0.15 }); G.fx.ring(p, 0.5, 4, [0.7, 0.5, 1], 0.45); for (let i = 0; i < 4; i++) G.fx.beam(p.x, p.y, p.z, p.x + R.range(-2.5, 2.5), 0.05, p.z + R.range(-2.5, 2.5), 0.04, [0.75, 0.6, 1], 0.25, 1); }
 }
 
 export const EXTRA5 = { mole: Mole, weaver: Weaver, pulsar: Pulsar };
