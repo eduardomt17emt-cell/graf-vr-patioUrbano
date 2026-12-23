@@ -180,6 +180,7 @@ export class Physics {
     }
   }
   explode(pos, radius, dmg, { fromBarrel = null, playerScale = 0.5, big = true, wid = undefined } = {}) {
+    if (this.G.burnWebs && pos.y < 2.5) this.G.burnWebs(pos.x, pos.z, radius * 0.8);                       // 5.3: las explosiones queman telarañas
     const G = this.G, v = new THREE.Vector3();
     G.fx.explosion(pos, radius / 4.2, { shake: big ? 0.6 : 0.35 });
     G.audio.play(big ? 'bigBoom' : 'boom', { pos, vol: 1 });

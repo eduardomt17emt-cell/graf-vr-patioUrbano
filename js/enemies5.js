@@ -75,6 +75,9 @@ function webField(G) {
     m.position.y = 0.045; m.renderOrder = 4; m.visible = false; m.name = 'telarana'; G.scene.add(m); list.push({ m, t: 0, life: 0, r: 1.5, on: false });
   }
   WEB = { G, list, tip: false };
+  // 5.3: el fuego y las explosiones queman las telarañas del piso (se encogen en chispas)
+  G.burnWebs = (x, z, r) => { for (const w of list) if (w.on && w.t < w.life * 0.8 && Math.hypot(x - w.m.position.x, z - w.m.position.z) < r + w.r * 0.8) {
+    w.t = w.life * 0.8; const p = w.m.position; for (let k = 0; k < 6; k++) G.fx.add.emit(p.x + R.range(-0.6, 0.6) * w.r, 0.1, p.z + R.range(-0.6, 0.6) * w.r, 0, R.range(1, 2.2), 0, 0.6, 0.22, 0.05, 1, 0.55, 0.15, 0.9, -1, 0.5, 0); } };
   G.world.anim.push((t, dt) => {
     const P = G.head; let inWeb = false;
     for (const w of list) {

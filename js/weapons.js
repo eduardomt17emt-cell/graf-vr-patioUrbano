@@ -581,6 +581,7 @@ export class Weapons {
       q.emit(muz.x, muz.y, muz.z, (_d.x + jx) * v, (_d.y + jy) * v, (_d.z + jz) * v, L / sp * R.range(0.8, 1.15), 0.12, R.range(0.7, 1.1), 1, hot ? 0.85 : 0.5, hot ? 0.4 : 0.12, 0.85, -2.5, 1.2, 0);
     }
     if (w.shots % 4 === 0) { _t.copy(muz).addScaledVector(_d, L * 0.9); G.fx.puff(_t, 0.5, 0.9, [0.2, 0.18, 0.17], 1.2); }
+    if (G.burnWebs && w.shots % 3 === 0) for (const f of [0.45, 0.8]) { _t.copy(muz).addScaledVector(_d, L * f); if (_t.y < 1.2) G.burnWebs(_t.x, _t.z, 0.9); }   // 5.3: el chorro quema telarañas
     G.audio.play('flame', { pos: muz, vol: 0.6 }); if (w.shots % 3 === 0) G.input.feel(i, 'flamer');
     if (w.shots % 2 === 0) G.fx.lightFlash(_t.copy(muz).addScaledVector(_d, 1.5), W.color, 6, 0.08);
     // daño: enemigos dentro del cono y con línea de vista
