@@ -220,7 +220,7 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 
 ## Novedades (versión 5.3)
 
-**33 cosas nuevas y 51 mejoras.** Todo se revisó con capturas en PC y en el visor, con el bot de prueba en las 6 arenas (0 errores) y con las pruebas automáticas.
+**33 cosas nuevas y 52 mejoras.** Todo se revisó con capturas en PC y en el visor, con el bot de prueba en las 6 arenas (0 errores) y con las pruebas automáticas.
 
 **Enemigos, élites y mini jefes nuevos**
 - **Topo** (oleada 7): excavadora que se entierra, te sigue como un montículo de tierra y sale debajo de ti; sal del círculo naranja y dispárale al motor de la espalda.
