@@ -344,7 +344,7 @@ export class Story {
     // 5.2: los capítulos son tarjetas (número, título, lugar y hora, estrellas o candado) en lugar de una lista de botones
     const items = [], cards = CHAPTERS.map((C, i) => {
       const ok = this.unlocked(i), s = this.starsOf(C.id), go = () => { if (ok) G.ui.push(this.brief(i)); else { G.audio.play('lock'); G.ui.toast('CAPÍTULO BLOQUEADO', 1.6, 'Termina el capítulo ' + (C.n - 1) + ' para abrirlo'); } };
-      return { tag: 'CAPÍTULO ' + C.n + (ok ? '' : ' · BLOQUEADO'), title: C.title, desc: ok ? C.place : 'Termina el capítulo ' + (C.n - 1) + ' para abrirlo', foot: ok ? s.map((v) => (v ? '★' : '☆')).join(' ') + '   ' + (this.save.btime[C.id] ? '⏱ ' + mmss(this.save.btime[C.id]) : C.time) : '🔒', col: ok ? C.accent : '#55607a', off: !ok, onClick: go };
+      return { tag: 'CAPÍTULO ' + C.n + (ok ? (s.some(Boolean) ? '' : ' · NUEVO') : ' · BLOQUEADO'), title: C.title, desc: ok ? C.place : 'Termina el capítulo ' + (C.n - 1) + ' para abrirlo', foot: ok ? s.map((v) => (v ? '★' : '☆')).join(' ') + '   ' + (this.save.btime[C.id] ? '⏱ ' + mmss(this.save.btime[C.id]) : C.time) : '🔒', col: ok ? C.accent : '#55607a', off: !ok, onClick: go };
     });
     items.push({ label: () => 'Dificultad  ' + this.diffK.name, dec: () => { this.save.diff = D[(D.indexOf(this.save.diff) + D.length - 1) % D.length]; this.store(); }, inc: () => { this.save.diff = D[(D.indexOf(this.save.diff) + 1) % D.length]; this.store(); } },
       { label: 'ARCHIVO  ' + this.save.chips.length + '/' + CHIP_TOTAL, onClick: () => G.ui.push(this.archiveMenu()) }, { label: 'PERSONAJES', onClick: () => G.ui.push(this.castMenu()) }, { label: 'VOLVER', onClick: () => { if (!G.ui.pop()) { G.ui.hideMenu(); document.body.classList.remove('covermenu'); if (G.renderer.xr.isPresenting && G.state === 'menu' && G.titleMenu) G.ui.showMenu(G.titleMenu()); } } });
@@ -424,7 +424,8 @@ export class Story {
     E.classList.toggle('on', on); if (!on) { this._trk = ''; return; }
     this._trkT = (this._trkT || 0) - rdt; if (this._trkT > 0) return; this._trkT = 0.25;
     const C = this.ch, S = this.step, n = C.steps.length, i = this.stepI, cid = S.chip != null ? C.id + '-' + S.chip : null;
-    const chip = cid == null ? '' : this.gotNow.includes(cid) ? '<em class="ok">◆ Chip de memoria recogido</em>' : '<em>◇ Chip de memoria en la arena · sigue la marca</em>';
+    const cn = this.ch ? this.chipsGot(this.ch) + '/' + this.ch.chips.length : '';                                  // 5.3: cuántos llevas del capítulo
+    const chip = cid == null ? '' : this.gotNow.includes(cid) ? '<em class="ok">◆ Chip de memoria recogido · ' + cn + '</em>' : '<em>◇ Chip de memoria en la arena · sigue la marca · ' + cn + '</em>';
     const seg = C.steps.map((_, k) => '<i class="' + (k < i ? 'd' : k === i ? 'c' : '') + '"></i>').join('');
     const h = '<small>CAPÍTULO ' + C.n + ' · ' + C.title + '</small><b><span>MISIÓN ' + (i + 1) + '/' + n + '</span>' + this.goalText(S) + '</b><div class="sseg">' + seg + '</div>' + chip;
     if (h !== this._trk) { this._trk = h; E.innerHTML = h; E.style.setProperty('--ac', C.accent); }

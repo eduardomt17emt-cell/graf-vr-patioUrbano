@@ -40,7 +40,9 @@ export function makeElite(G, e, kind) {
   if (kind === 'vamp') e.onDealt = (d) => { if (e.dead) return; e.heal(d * 1.5); G.fx.popup('+' + Math.round(d * 1.5), e.center(new THREE.Vector3()).add({ x: 0, y: 0.6, z: 0 }), '#ff5a8a', 0.8); };
   e.auraIdx = G.enemies.allocGlow();
   if (G.progress && G.progress.tot && !G.progress.tot['el_' + kind]) { G.progress.tot['el_' + kind] = 1; G.progress.save(); }   // 5.3: para la ficha de ÉLITES del bestiario
-  G.ui.hint('¡ÉLITE ' + E.name + '! ' + E.desc.charAt(0).toUpperCase() + E.desc.slice(1), 3.2); if (G.voice) G.voice.say('Enemigo élite', { key: 'elite', cool: 20 }); G.audio.play('charge', { vol: 0.5, pitch: 0.8, dur: 0.5 });
+  const seen = G._eliteHint || (G._eliteHint = new Set());                                          // 5.3: la explicación completa solo la primera vez de cada rasgo en la partida
+  if (!seen.has(kind)) { seen.add(kind); G.ui.hint('¡ÉLITE ' + E.name + '! ' + E.desc.charAt(0).toUpperCase() + E.desc.slice(1), 3.2); } else G.ui.toast('ÉLITE ' + E.name, 1.1);
+  if (G.voice) G.voice.say('Enemigo élite', { key: 'elite', cool: 20 }); G.audio.play('charge', { vol: 0.5, pitch: 0.8, dur: 0.5 });
 }
 
 // 5.3: habilidades de los élites que actúan cada cuadro (ELÉCTRICO: chispas de aviso y descarga si estás cerca; GÉLIDO: escarcha)
