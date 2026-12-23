@@ -16,9 +16,9 @@ Docente: M.T.I. Luis Alejandro Santana Valadez.
 
 La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges una de **6 arenas** (Patio, Azotea, Estacionamiento, Tianguis nocturno, Patio ferroviario o Subestación eléctrica) y con **un arma en cada mano** debes sobrevivir a **20 oleadas**: usa el entorno (agarra y lanza pelotas, cajas y barriles explosivos, revienta autos y vidrios), esquiva, ralentiza el tiempo, suelta el **PULSO** y derrota a **4 mini jefes** y **8 jefes distintos**. Las armas nuevas se desbloquean por oleada y se mejoran en el **taller**. Al ganar puedes seguir en **modo infinito**; también hay un modo **JEFES SEGUIDOS** contra el reloj.
 
-> **Versión 5.2.1.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 5.2](#novedades-versión-52-y-521), [Novedades 5.1](#novedades-versión-51), [Novedades 5.0](#novedades-versión-50), [Novedades 4.8](#novedades-versión-48), [Novedades 4.7](#novedades-versión-47), [Novedades 4.6](#novedades-versión-46), [Novedades 4.5](#novedades-versión-45), [Novedades 4.4](#novedades-versión-44), [Novedades 4.3](#novedades-versión-43), [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
+> **Versión 5.3.** El número aparece abajo de la barra de carga en la portada. Las novedades están en [Novedades 5.3](#novedades-versión-53), [Novedades 5.2](#novedades-versión-52-y-521), [Novedades 5.1](#novedades-versión-51), [Novedades 5.0](#novedades-versión-50), [Novedades 4.8](#novedades-versión-48), [Novedades 4.7](#novedades-versión-47), [Novedades 4.6](#novedades-versión-46), [Novedades 4.5](#novedades-versión-45), [Novedades 4.4](#novedades-versión-44), [Novedades 4.3](#novedades-versión-43), [Novedades 4.2](#novedades-versión-42), [Novedades 4.1](#novedades-versión-41) y [Novedades 4](#novedades-versión-4).
 
-- **12 tipos de enemigos** que van apareciendo conforme avanzan las oleadas:
+- **18 tipos de enemigos** que van apareciendo conforme avanzan las oleadas:
 
 | Enemigo | Aparece | Qué hace / cómo vencerlo |
 |---|---|---|
@@ -34,8 +34,14 @@ La ciudad duerme bajo la luna y las máquinas entran por seis compuertas. Eliges
 | **Enjambre** | 12 | Nube de 6 a 8 drones que vuela en círculos y dispara; el que se marca en rojo se lanza en picada. Cada dron cae de un tiro |
 | **Fantasma** | 16 | Casi invisible e inmune mientras se mueve (no sale en el radar); aparece a tu lado para cortar o lanzar esquirlas: ese es el momento de dispararle |
 | **Ladrón** | 17 | Te roba escudo (y luego tiempo bala) con un rayo y huye a una compuerta; esquivar corta el rayo y si lo derribas recuperas lo robado |
+| **Divisor** | 13 | Gota de metal líquido: al romperse se parte en pedazos más chicos que también se dividen; mejor con daño en área |
+| **Ingeniero** | 14 | Robot obrero que corre a un punto y suelda una torreta; derríbalo mientras trabaja |
+| **Mimo** | 10 | Se disfraza de caja como las del escenario y muerde si te acercas |
+| **Topo** | 7 | Se entierra, te sigue como montículo y sale debajo de ti: sal del círculo naranja; su motor de la espalda es el punto débil |
+| **Tejedora** | 9 | Araña que te rodea y lanza telarañas que te frenan; esquiva con impulso o quema la red |
+| **Pulsar** | 15 | Esfera flotante con anillos: su pulso EMP quita escudo y recalienta las armas; aléjate cuando se cargue |
 
-- **4 mini jefes** (oleadas 3, 8, 14 y 18): versiones gigantes con nombre, barra de vida, adornos propios, ataques especiales y premio asegurado: **Medusa Reina** (corona y halo; anillos eléctricos con hueco, crías y lluvia de rayos), **Coloso de Asedio** (lanzamorteros al hombro; bombardeo y pisotón con onda), **Cazador Alfa** (saltos dobles con onda y llama a la manada) y **Centinela** (láser giratorio y golpe de escudo).
+- **7 mini jefes** (oleadas 3, 6, 8, 11, 14, 16 y 18): versiones gigantes con nombre, barra de vida, adornos propios, ataques especiales y premio asegurado: **Medusa Reina** (corona y halo; anillos eléctricos con hueco, crías y lluvia de rayos), **Coloso de Asedio** (lanzamorteros al hombro; bombardeo y pisotón con onda), **Cazador Alfa** (saltos dobles con onda y llama a la manada) y **Centinela** (láser giratorio y golpe de escudo).
 - **8 jefes**, cada 5 oleadas, con modelo, puntos débiles y un repertorio de ataques que **cambia según baja su vida** (3 fases). En cada oleada de jefe hay un clásico y uno nuevo del mismo nivel, y **se alternan de una partida a la siguiente**: **Titán** o **Cérbero** (5), **Goliat** o **Legión** (10), **Matriarca** o **Fénix** (15), **Leviatán** o **Kraken** (20).
   - **Titán**: núcleo orbital con escudos y engranes; ondas con huecos, muro de rayos, pozo de gravedad, láser en cruz y supernova cuando su núcleo estalla.
   - **Goliat**: mecha con ametralladora, cañón, lanzallamas, misiles, morteros, pisotón, embestida y láser giratorio; en la fase final **purga su armadura** y deja el núcleo del pecho expuesto.
@@ -211,6 +217,41 @@ Peso total aproximado: **10.2 MB** (la música son 5 MB; el código, 0.95 MB). L
 | Portada web | Título, instrucciones e integrantes en `index.html` |
 | Estructura `assets` y peso | Ver árbol anterior (≈ 10.2 MB) |
 | Temas de Graficación a la vista | **Laboratorio gráfico**: malla de alambre, normales, Z-buffer, PBR, sombreado plano, Lambert y Phong, coordenadas UV, sobredibujo, matrices M · V · P, proyección ortográfica (en VR, maqueta con render-to-texture), mapa de sombras y luz direccional movible |
+
+## Novedades (versión 5.3)
+
+**33 cosas nuevas y 51 mejoras.** Todo se revisó con capturas en PC y en el visor, con el bot de prueba en las 6 arenas (0 errores) y con las pruebas automáticas.
+
+**Enemigos, élites y mini jefes nuevos**
+- **Topo** (oleada 7): excavadora que se entierra, te sigue como un montículo de tierra y sale debajo de ti; sal del círculo naranja y dispárale al motor de la espalda.
+- **Tejedora** (oleada 9): araña que te rodea y lanza telarañas; la red del piso te frena a la mitad. El impulso (esquivar) te zafa al instante, y el fuego y las explosiones queman las redes.
+- **Pulsar** (oleada 15): esfera flotante que suelta un pulso EMP por el piso: quita escudo y recalienta las armas.
+- **Mini jefes nuevos**: **Núcleo Tormenta** (oleada 6, pulsos con onda y rayos al piso, llama a dos pulsares), **Excavadora** (oleada 11, onda al salir, rocas y crías) y **Reina Tejedora** (oleada 16, abanicos de telaraña y crías). Ahora son 7 mini jefes.
+- **Élites nuevos**: **Gigante** (un tercio más grande, levanta polvo), **Eléctrico** (te electrocuta si te acercas; su anillo parpadea antes de descargar) y **Gélido** (sus golpes te congelan los pies). Ahora 10 tipos de máquina pueden salir como élite, el radar les pone un aro de su color, el HUD dice cuántos quedan y el BESTIARIO tiene una ficha de **ÉLITES**.
+- Modelos con más detalle: ingeniero (casco con lámpara, chaleco reflejante, tanques de soldar), sanador (cúpula, jeringas, cruces a los lados) y mimo (ahora se disfraza igual que las cajas de las arenas).
+
+**Jefes**
+- **FURIA FINAL**: al 20 % de vida cada jefe lanza un ataque desesperado (anillo de esferas y onda con huecos, del color del jefe), ataca 18 % más rápido y suelta brasas; la barra late en rojo, dice FURIA FINAL y tiene una marca en el 20 %. Cada jefe tiene su propia frase.
+- Presentación con su **punto débil** y tarjeta **JEFE DERROTADO** con el tiempo de la pelea y tu vida, en PC y en el visor.
+- La barra de los mini jefes también late en rojo en su furia; las explosiones pegadas a la cámara ya no dejan la pantalla en blanco y el golpe hace brillar a la máquina con sus propios colores.
+
+**Modo historia**
+- **Capítulo 7 · AMANECER**: epílogo jugable con Iván (personaje nuevo con retrato), topos, la Excavadora, una zona que defender y LEGIÓN, con 3 chips de memoria, escena final y su propio cielo de **amanecer**.
+- **CHISPA en 3D** vuela a tu lado, se ilumina cuando habla, explora hacia el chip de memoria dejando un rastro, festeja al limpiar la oleada y se sacude si te pegan. **Don Manuel** (con su puesto de tacos), **Valeria** e **Iván** aparecen en las arenas, te miran, gesticulan y festejan.
+- **Radio dinámica**: comentarios la primera vez que ves cada máquina y cada élite, con vida baja, al aparecer un mini jefe (por su nombre), con rachas de bajas, sin daño, en la FURIA FINAL y con cada chip.
+- **Diario de la operadora**: 7 páginas, una por capítulo, en el ARCHIVO y en la pantalla final del capítulo.
+- «ANTERIORMENTE…» al empezar cada capítulo, **mejor tiempo** por capítulo, marca NUEVO, la ficha dice qué mini jefes salen, el rastreador cuenta tus chips, cada capítulo empieza ya con su hora del día y, si una misión cuesta, puedes **reintentar en RELAJADO**.
+
+**Armas**
+- Modelos con más detalle para espada, arco, lanzagranadas, lanzadiscos, lanzallamas, rifle de precisión y arma de rayos.
+- **Lanzagranadas con vista previa** del arco y del círculo de la explosión (choca con muros y cajas).
+- La **mira del rifle de precisión** dice qué apuntas: nombre, élite, vida, distancia y PUNTO DÉBIL.
+- Tres mejoras nuevas para elegir: **Suelas antiadherentes**, **Aislante** y **Cazador de élites**.
+
+**Más**
+- Modificadores nuevos: **ÉLITES** (×1.35) y **TORMENTA** (×1.2, rayos con aviso que también dañan a las máquinas).
+- 5 logros nuevos (44 en total): Último turno, Desenterrado, Matagigantes, Sangre fría y Querido diario.
+- En los menús del visor el último botón suelto va centrado y las líneas pueden llevar color.
 
 ## Novedades (versión 5.2 y 5.2.1)
 

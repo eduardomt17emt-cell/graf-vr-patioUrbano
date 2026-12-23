@@ -142,6 +142,16 @@ for (const arena of ARENAS) {
       await page.evaluate(() => { const G = window.__game; G.input.mouse.right = true; }); r = await step(page, 120);
       const zf = await page.evaluate(() => { const G = window.__game; const z = { fov: G.zoomFov, wid: G.weapons.w[1].wid }; G.input.mouse.right = false; return z; });
       ok('rifle de precisión dispara y hace zoom sin errores', r.errors === 0 && (zf.wid !== 'sniper' || zf.fov > 0), JSON.stringify({ sn, zf, r }));
+      // 5.3: élites nuevos (gigante, eléctrico, gélido), mini jefe NÚCLEO TORMENTA, FURIA FINAL de un jefe y modificadores nuevos
+      await page.evaluate(() => { const G = window.__game; G.startDemo({ wave: 12 }); for (const el of ['giant', 'shock', 'frost']) G.enemies.spawn('brute', 0, { elite: el }); });
+      r = await step(page, 240); ok('élites gigante, eléctrico y gélido sin errores', r.errors === 0, JSON.stringify(r));
+      await page.evaluate(() => { const G = window.__game; G.startDemo({ wave: 6, mini: 'tormenta' }); });
+      r = await step(page, 450); const mt = await page.evaluate(() => window.__game.enemies.list.some((e) => e.mini === 'tormenta' && !e.dead));
+      ok('mini jefe NÚCLEO TORMENTA aparece y pelea sin errores', r.errors === 0 && mt, JSON.stringify({ r, mt }));
+      await page.evaluate(() => { const G = window.__game; G.startDemo({ wave: 5 }); });
+      for (let k = 0; k < 60; k++) { const on = await page.evaluate(() => { const G = window.__game; for (let i = 0; i < 10; i++) G.tick(1 / 30); return !!(G.ui.boss && G.ui.boss.state === 'fight'); }); if (on) break; }
+      const fu = await page.evaluate(() => { const G = window.__game, B = G.ui.boss; if (!B) return { boss: false }; B.hp = B.maxHp * 0.19; for (let i = 0; i < 90; i++) G.tick(1 / 30); return { boss: true, fury: !!B.fury, errors: G.errors }; });
+      ok('FURIA FINAL del jefe al 20 % sin errores', fu.boss && fu.fury && fu.errors === 0, JSON.stringify(fu));
       // galería de tiro: 60 s completos
       await page.evaluate(() => { const G = window.__game; G.play2.startGallery(); G.input.mouse.left = true; });
       r = await step(page, 1900);
