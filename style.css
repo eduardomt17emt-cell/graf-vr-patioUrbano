@@ -183,6 +183,8 @@ body.pad .mbtn:focus, body.pad .ucard:focus, body.pad #cover button:focus, body.
 #wbar div.on { border-color: var(--wc, #38d4ff); box-shadow: 0 0 14px -4px var(--wc, #38d4ff); color: #fff; background: rgba(20, 40, 80, .75); }
 #wbar div.lock { opacity: .38; } #wbar div.lock small { color: var(--dim); }
 .scrapc { display: flex; align-items: baseline; gap: 8px; } .scrapc b { font-size: 20px; color: #ffcf6a; font-variant-numeric: tabular-nums; text-shadow: 0 0 10px rgba(255, 180, 60, .5); } .scrapc span { font-size: 9px; letter-spacing: .14em; color: var(--dim); font-weight: 700; }
+#pullFx { position: absolute; inset: 0; pointer-events: none; display: none; background: radial-gradient(ellipse at center, rgba(0,0,0,0) 48%, rgba(255,70,60,.42) 78%, rgba(70,120,255,.62) 100%); }
+#pullFx.on { display: block; animation: pullbeat .45s ease-in-out infinite alternate; } @keyframes pullbeat { from { opacity: .7; } to { opacity: 1; } }   /* 5.4: te jala un IMÁN */
 #buffTag { position: absolute; left: 22px; top: 172px; padding: 4px 10px; border-radius: 6px; font: 900 12px/1.4 "Segoe UI", sans-serif; letter-spacing: .18em; color: #fff; background: rgba(255, 60, 160, .45); border: 1px solid rgba(255, 170, 220, .75); }   /* 5.4: efectos activos */
 #evTag { position: absolute; left: 22px; top: 140px; padding: 4px 10px; border-radius: 6px; font: 900 12px/1.4 "Segoe UI", sans-serif; letter-spacing: .22em; color: #fff; background: rgba(120, 80, 255, .55); border: 1px solid rgba(190, 160, 255, .7); }
 #demoTag { position: absolute; left: 22px; top: 112px; padding: 3px 10px; border-radius: 6px; font: 900 12px/1.4 "Segoe UI", sans-serif; letter-spacing: .3em; color: #1b0d02; background: #ffb23a; }

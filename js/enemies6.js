@@ -174,7 +174,7 @@ class Magnet extends Enemy {
       if (this.st_t <= 0) { this.st = 'pull'; this.st_t = 1.7; if (!G._magnetTip) { G._magnetTip = 1; G.ui.hint('¡IMÁN! Te está jalando: corre de lado o usa el impulso para zafarte antes de que golpee el piso', 4); } }
     } else if (this.st === 'pull') {                                                                    // te jala hacia él y dibuja las líneas del campo
       const f = play && pl.dashT <= 0 && d > 3.4 && d < 22 ? (3.4 + Math.min(this.wave, 30) * 0.04) * this.pullK * (G.perks.soles ? 0.6 : 1) : 0; if (this.onPull) this.onPull(dt);
-      if (f) { pl.vel.x -= dx / d * f * 14 * dt * 0.5; pl.vel.z -= dz / d * f * 14 * dt * 0.5; }
+      if (f) { pl.vel.x -= dx / d * f * 14 * dt * 0.5; pl.vel.z -= dz / d * f * 14 * dt * 0.5; G._pullT = G.time; }   // _pullT: el HUD muestra que te están jalando
       const str = G.fx.streaks; for (let i = 0; i < 3; i++) { const u = ((this.age * 1.6 + i / 3) % 1), x = H.x - dx * u, z = H.z - dz * u; str.add(x, 1.2 + Math.sin(u * Math.PI) * 0.8, z, x - dx / d * 0.9, 1.2 + Math.sin(u * Math.PI) * 0.8, z - dz / d * 0.9, 0.04, i & 1 ? 0.35 : 1, i & 1 ? 0.6 : 0.3, i & 1 ? 1 : 0.3, 0.7, 1, 2.0); }
       this.arm.rotation.x = -0.35; this.setGlow(cxx, cyy, czz, 2 + Math.sin(this.age * 20) * 0.3, [1, 0.6, 0.5], 0.55);
       if (this.st_t <= 0) { this.st = 'slam'; this.st_t = 0.5; }

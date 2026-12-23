@@ -221,6 +221,7 @@ export class UI {
       set('ev', $('evTag'), et, (e, v) => { e.textContent = v; e.classList.toggle('hidden', !v); });
       const bt = [P.overT > 0 ? 'SOBRECARGA ' + Math.ceil(P.overT) + ' s' : '', P.counterT > 0 ? 'CONTRAATAQUE' : '', P.adrOn ? 'ADRENALINA' : ''].filter(Boolean).join(' · ');   // 5.4: efectos activos
       set('buff', $('buffTag'), bt, (e, v) => { e.textContent = v; e.classList.toggle('hidden', !v); });
+      set('pull', $('pullFx'), G.time - (G._pullT || -9) < 0.2 && G.time >= (G._pullT || 0) && G.state === 'playing' && !G.settings.calm, (e, v) => e.classList.toggle('on', v));
       const I = G.input; set('kDash', $('kDash'), I.label('dash'), (e, v) => (e.textContent = v)); set('kSlow', $('kSlow'), I.label('slowmo'), (e, v) => (e.textContent = v)); set('kPulse', $('kPulse'), I.padActive ? 'R3' : I.label('pulse'), (e, v) => (e.textContent = v));
       $('hDash').style.width = (100 - clamp(P.dashCd / (CFG.DASH_CD * P.dashCdMult), 0, 1) * 100).toFixed(0) + '%';
       E.vig.style.opacity = clamp(G.fx.hurt * 0.95 + (P.hp < 30 && P.alive ? 0.22 + 0.12 * Math.sin(this.t * 6) : 0), 0, 1);
