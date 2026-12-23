@@ -277,6 +277,7 @@ export class Weapons {
       if (vr && active && w.group.visible && w.wid === 'bow' && w.draw) { this.bowRay(w, _o, _d); G.bolts.sight(w.i, _o, _d, WBY.bow.color, 0.35 + 0.65 * w.draw.p); }
       else if (vr && active && w.group.visible && w.wid !== 'sword' && w.wid !== 'bow') { this.aim(w.i, _o, _d); G.bolts.sight(w.i, _o, _d, w.lock > 0 ? [1, 0.2, 0.15] : (WBY[w.wid].color || w.color), w.venting > 0 ? 0.2 : 1); } else G.bolts.hideSight(w.i);
     }
+    { const o = G.player.overT > 0 ? 0.6 + 0.4 * Math.sin(G.rtime * 10) : 0; this.rim.value.setRGB(0.16 + o * 0.7, 0.22 - o * 0.1, 0.34 + o * 0.15); }   // 5.4: armas en rosa durante la SOBRECARGA
     if (active) G.player.drawTeleport();
     if (active) for (const w of this.w) if (w.wid === 'launcher' && w.group.visible && w.lock <= 0 && this.ammo.launcher > 0) this.grenadeArc(w);   // 5.3: arco de la granada
     // espada: la hoja se revisa cada cuadro (corta y desvía aunque no se apriete nada)
@@ -302,7 +303,7 @@ export class Weapons {
   }
   spread(d, s) { d.x += R.range(-1, 1) * s; d.y += R.range(-1, 1) * s; d.z += R.range(-1, 1) * s; return d.normalize(); }
   heatUp(w, amount) {
-    const G = this.G; w.heat += amount;
+    const G = this.G; w.heat += amount * (G.player.overT > 0 ? 0.6 : 1);   // 5.4: con SOBRECARGA se calienta menos
     if (w.heat >= 100) { w.heat = 100; w.lock = CFG.HEAT_LOCK * G.perks.lockMult; w.burst = 0; w.ray = 0; G.abilities.onOverheat(); G.audio.play('overheat'); G.input.haptic(w.i, 0.7, 150); G.ui.toast('SOBRECALENTADO', 0.8); G.fx.puff(w.muzzle.getWorldPosition(_e), 0.5, 0.9, [0.5, 0.52, 0.56], 1.2); }
   }
 

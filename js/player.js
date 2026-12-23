@@ -15,7 +15,7 @@ export class Player {
     const G = this.G;
     this.hpMax = CFG.HP_MAX; this.hp = this.hpMax; this.shield = 0; this.shieldMax = 100; this.alive = true;
     this.yaw = CFG.START_YAW; this.pitch = 0; this.iframes = 0; this.dashT = 0; this.dashCd = 0; this.dashVel = new THREE.Vector3();
-    this.energy = 100; this.pulse = 0; this.slow = false; this.stepDist = 0; this.heartT = 0; this.bob = 0; this.vel.set(0, 0, 0); this.turnRate = 0; this.mire = 0;
+    this.energy = 100; this.pulse = 0; this.slow = false; this.stepDist = 0; this.heartT = 0; this.bob = 0; this.vel.set(0, 0, 0); this.turnRate = 0; this.mire = 0; this.overT = 0; this.counterT = 0;
     this.regenMult = 1; this.drainMult = 1; this.dashCdMult = 1; this.tp = { aim: false, ok: false, n: 0, x: 0, z: 0, cd: 0, pts: this.tp ? this.tp.pts : Array.from({ length: TP_N }, () => new THREE.Vector3()) };
     this.stats = { dmgTaken: 0, shots: 0, hits: 0, headshots: 0, thrownKills: 0, dashes: 0 };
     G.rig.position.set(CFG.START[0], 0, CFG.START[1]); G.rig.rotation.set(0, this.yaw, 0); G.camera.rotation.set(0, 0, 0); G.camera.position.set(0, CFG.EYE_H, 0);
@@ -52,7 +52,7 @@ export class Player {
     if (vr && G.mr) { mx = 0; mz = 0; this.tp.aim = false; }                                                 // realidad mixta: caminas de verdad (si no, los hologramas se despegan del cuarto)
     else if (vr && G.settings.teleport) { this.teleport(mx, mz, rdt); mx = 0; mz = 0; } else this.tp.aim = false;          // modo teletransporte: la palanca apunta en vez de caminar
     const mag = Math.min(1, Math.hypot(mx, mz));
-    this.mireFree = Math.max(0, (this.mireFree || 0) - rdt); if (this.mireFree > 0) this.mire = 0; this.mire = Math.max(0, (this.mire || 0) - rdt); const speed = (s.sprint ? CFG.SPRINT : CFG.WALK) * G.perks.speed * (this.mire > 0 && !G.perks.soles ? 0.5 : 1);     // 'mire' = pegado en una telaraña
+    this.overT = Math.max(0, (this.overT || 0) - rdt); this.counterT = Math.max(0, (this.counterT || 0) - rdt); this.mireFree = Math.max(0, (this.mireFree || 0) - rdt); if (this.mireFree > 0) this.mire = 0; this.mire = Math.max(0, (this.mire || 0) - rdt); const speed = (s.sprint ? CFG.SPRINT : CFG.WALK) * G.perks.speed * (this.mire > 0 && !G.perks.soles ? 0.5 : 1);     // 'mire' = pegado en una telaraña
     _c.set(0, 0, 0).addScaledVector(fwd, -mz).addScaledVector(right, mx);
     if (_c.lengthSq() > 1e-6) _c.normalize().multiplyScalar(speed * mag);
     this.vel.x = damp(this.vel.x, _c.x, 14, rdt); this.vel.z = damp(this.vel.z, _c.z, 14, rdt);
@@ -60,7 +60,7 @@ export class Player {
     /* ── esquiva (dash) ── */
     if (s.dash && this.dashCd <= 0 && !(vr && G.mr)) {
       const dir = _c.lengthSq() > 0.01 ? _c.clone().normalize() : fwd.clone();
-      this.dashVel.copy(dir).multiplyScalar(CFG.DASH_DIST / 0.14); this.dashT = 0.14; if (this.mire > 0.05) { this.mire = 0; this.mireFree = 0.6; G.fx.sparks(G.head, 10, { speed: 3, color: [0.9, 0.95, 1], size: 0.04, life: 0.4, grav: 4 }); }   /* 5.3: el impulso te zafa de la telaraña */ this.dashCd = CFG.DASH_CD * this.dashCdMult; this.iframes = 0.45 + G.perks.ghost; this.stats.dashes++; G.abilities.onDash();
+      this.dashVel.copy(dir).multiplyScalar(CFG.DASH_DIST / 0.14); this.dashT = 0.14; if (G.perks.counter) this.counterT = 1.5; if (this.mire > 0.05) { this.mire = 0; this.mireFree = 0.6; G.fx.sparks(G.head, 10, { speed: 3, color: [0.9, 0.95, 1], size: 0.04, life: 0.4, grav: 4 }); }   /* 5.3: el impulso te zafa de la telaraña */ this.dashCd = CFG.DASH_CD * this.dashCdMult; this.iframes = 0.45 + G.perks.ghost; this.stats.dashes++; G.abilities.onDash();
       G.audio.play('dash'); G.input.hapticBoth(0.4, 60); G.fx.sparks(G.head, 8, { speed: 3, color: [0.4, 0.8, 1], size: 0.05, life: 0.4, grav: 0, spread: 1 });
     }
     let dx = this.vel.x * rdt, dz = this.vel.z * rdt;

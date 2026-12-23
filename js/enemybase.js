@@ -67,7 +67,7 @@ export class Enemy {
   faceTo(target, rate, dt) { const dx = target.x - this.group.position.x, dz = target.z - this.group.position.z, want = Math.atan2(-dx, -dz); let d = ((want - this.group.rotation.y + Math.PI * 3) % TAU) - Math.PI; this.group.rotation.y += clamp(d, -rate * dt, rate * dt); }
   // movimiento por el suelo con rodeo de obstáculos: si algo lo frena (edificio, contenedor), da un paso lateral hasta pasar de largo
   slide(dt, dx, dz, sp, rad, lim = 0) {
-    const P = this.group.position, G = this.G; if (sp === 0) { this._blk = 0; return 0; }
+    const P = this.group.position, G = this.G; if (sp === 0) { this._blk = 0; return 0; } if (this.chillT > 0) sp *= this.type === 'boss' ? 0.85 : 0.65;   // 5.4: BALAS CRIOGÉNICAS
     const sg = Math.sign(sp), a = Math.abs(sp); let l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
     // vigilante de progreso: si en ~1.3 s casi no se ha desplazado (roza una pared o auto sin quedar "bloqueado" del todo), fuerza un rodeo largo y, si se repite, lo reubica
     if (this.age - (this._wLast === undefined ? -9 : this._wLast) > 0.4) { this._wT = 0; this._wx = P.x; this._wz = P.z; this._wf = 0; } this._wLast = this.age;

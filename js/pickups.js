@@ -15,6 +15,7 @@ const TYPES = {
   energy:  { glow: [0.8, 0.4, 1], label: '+TIEMPO BALA', col: '#cf8dff' },
   scrap:   { glow: [1, 0.72, 0.25], label: 'CHATARRA', col: '#ffcf6a', cap: 40, small: true },      // se gasta en el TALLER entre oleadas
   ammo:    { glow: [1, 0.85, 0.3], label: '+MUNICIÓN', col: '#ffd84a' },
+  core:    { glow: [1, 0.3, 0.62], label: '¡SOBRECARGA!', col: '#ff6aa8', cap: 4 },       // 5.4: núcleo de élite: +30 % de daño y menos calor 8 s
 };
 const CAP = 10;
 // chatarra que suelta cada enemigo
@@ -30,6 +31,7 @@ function geometry(kind) {
   if (kind === 'coolant') return mk([[new THREE.CylinderGeometry(0.1, 0.1, 0.3, 12), 'eyeCyan'], [new THREE.CylinderGeometry(0.115, 0.115, 0.05, 12), 'metalLight', 0, 0.16, 0], [new THREE.CylinderGeometry(0.115, 0.115, 0.05, 12), 'metalLight', 0, -0.16, 0], [new THREE.TorusGeometry(0.17, 0.012, 6, 20).rotateX(Math.PI / 2), 'neon']]);
   if (kind === 'shield') return mk([[new THREE.OctahedronGeometry(0.2, 0), 'blue'], [new THREE.TorusGeometry(0.26, 0.014, 6, 24).rotateX(Math.PI / 2), 'neon']]);
   if (kind === 'scrap') { const teeth = []; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; teeth.push([new THREE.BoxGeometry(0.05, 0.05, 0.06).rotateZ(a), 'metalLight', Math.cos(a) * 0.12, Math.sin(a) * 0.12, 0]); } return mk([[new THREE.TorusGeometry(0.1, 0.035, 6, 16), 'metalLight'], [new THREE.CylinderGeometry(0.035, 0.035, 0.07, 8).rotateX(Math.PI / 2), 'yellow'], ...teeth]); }
+  if (kind === 'core') return mk([[new THREE.OctahedronGeometry(0.19, 0), 'pink'], [new THREE.TorusGeometry(0.26, 0.02, 6, 24), 'gold'], [new THREE.TorusGeometry(0.26, 0.02, 6, 24).rotateY(Math.PI / 2), 'gold']]);
   if (kind === 'ammo') return mk([[B(0.3, 0.2, 0.2), 'green'], [B(0.32, 0.05, 0.21), 'yellow'], [new THREE.CylinderGeometry(0.03, 0.03, 0.14, 8), 'yellow', -0.07, 0.17, 0], [new THREE.CylinderGeometry(0.03, 0.03, 0.14, 8), 'yellow', 0.07, 0.17, 0]]);
   return mk([[new THREE.IcosahedronGeometry(0.17, 0), 'purple'], [new THREE.TorusGeometry(0.25, 0.012, 6, 24), 'pink']]);
 }
@@ -82,6 +84,7 @@ export class Pickups {
     else if (it.kind === 'coolant') { G.weapons.coolDown(); G.audio.play('vent', { vol: 0.7 }); }
     else if (it.kind === 'shield') { P.addShield(45); G.audio.play('pickup', { vol: 0.9 }); }
     else if (it.kind === 'scrap') { G.scrap += it.value; G.scrapEarned = (G.scrapEarned || 0) + it.value; G.audio.play('scrap', { vol: 0.6 }); G.fx.popup('+' + it.value, _h, t.col, 0.6); this._hide(it); it.dead = true; G.input.hapticBoth(0.15, 25); return; }
+    else if (it.kind === 'core') { P.overT = 8; G.audio.play('pickup', { vol: 1, pitch: 0.8 }); G.ui.flash('#ff4f9a', 0.18); G.ui.toast('¡SOBRECARGA!', 1.4, '+30% de daño y menos calor durante 8 s'); }
     else if (it.kind === 'ammo') { const got = G.weapons.ammoBox(); G.audio.play('equip', { vol: 0.8 }); if (!got) G.weapons.coolDown(); }
     else { P.energy = Math.min(100, P.energy + 55); G.audio.play('pickup', { vol: 0.9, pitch: 1.3 }); }
     G.fx.popup(t.label, _h, t.col, 0.85); G.fx.ring(_h, 0.2, 1.6, t.glow, 0.4); G.fx.sparks(_h, 10, { speed: 3, color: t.glow, size: 0.05, life: 0.5, grav: 0 });

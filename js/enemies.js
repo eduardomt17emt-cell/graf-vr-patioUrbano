@@ -565,6 +565,9 @@ export class Enemies {
     if (crit && info.kind === 'bullet') dmg *= G.perks.crit;
     if (info.kind === 'bullet') dmg *= G.abilities.bulletMult(e);
     if (G.perks.hunter && (e.elite || e.mini)) dmg *= 1 + 0.35 * G.perks.hunter;             // 5.3: CAZADOR DE ÉLITES
+    if (G.player.overT > 0 && (info.kind === 'bullet' || info.kind === 'melee')) dmg *= 1.3;          // 5.4: NÚCLEO DE SOBRECARGA
+    if (G.perks.counter && G.player.counterT > 0 && info.kind === 'bullet') dmg *= 1.5;              // 5.4: CONTRAATAQUE
+    if (G.perks.crio && info.kind === 'bullet') e.chillT = 2;                                        // 5.4: BALAS CRIOGÉNICAS
     if (e.bubbleT > 0 && e.type !== 'boss') { dmg *= 0.4; if (Math.random() < 0.5) G.fx.sparks(point, 3, { speed: 3, color: [0.4, 0.9, 1], size: 0.05, life: 0.25, grav: 0 }); }   // 5.4: dentro de la cúpula del PROTECTOR
     dmg = e.filterDamage(dmg, info, point, crit);                           // escudos / partes de jefes
     if (dmg <= 0) { if (info.kind === 'bullet') G.ui.hitMarker(false); return; }
@@ -613,7 +616,7 @@ export class Enemies {
     const head = !!(info && (info.weak || info.zone === 'head' || info.zone === 'core' || info.zone === 'lente' || info.zone === 'ojo'));
     if (info && info.kind !== 'chain') { G.stats.kill(e, info.wid); G.progress.onKill(e, info, info.wid); } if (e.type === 'boss') { const t0 = G.stats._boss.get(e); G.stats.bossDown(e); if (G.ui.bossOutro && !e.noOutro) G.ui.bossOutro(e, t0 !== undefined ? G.rtime - t0 : null); }
     G.score.kill(e, p, info || {}, head);
-    G.pickups.drop(e, p); G.player.energy = Math.min(100, G.player.energy + (e.type === 'boss' ? 40 : 4));
+    G.pickups.drop(e, p); if ((e.elite && (G.perks.loot || Math.random() < 0.3)) || e.mini) G.pickups.spawn('core', p); if (e.elite && G.perks.loot) G.pickups.spawn('health', p); G.player.energy = Math.min(100, G.player.energy + (e.type === 'boss' ? 40 : 4));   // 5.4: núcleo de sobrecarga de los élites
     if (e.weak && G.events && G.events.cur === 'blitz') G.score.add(50, null, '', true);                    // RELÁMPAGO: bono por baja
     if (e.elite === 'twin' && G.state === 'playing') for (const sd of [-1, 1]) {                      // 5.4: élite DUPLICADOR: se parte en dos copias más chicas
       const c = this.spawn(e.type, 0, { at: { x: p.x + sd * 0.9, z: p.z + sd * 0.4 }, weak: true, quiet: true }); if (!c) continue;
@@ -702,6 +705,7 @@ export class Enemies {
       if (e.stun > 0 && e.type !== 'brute' && !e.stunImmune) { e.stun -= gdt; e.update(0); } else e.update(gdt * k * sk);
       if (e.lean && !e.dead) this.impactStep(e, gdt);
       if (e.bubbleT > 0) e.bubbleT -= gdt;
+      if (e.chillT > 0) { e.chillT -= gdt; if (Math.random() < gdt * 6) { const c = e.center(_t); G.fx.sparks(c.set(c.x + R.range(-0.4, 0.4) * e.radius, c.y + R.range(-0.4, 0.4), c.z + R.range(-0.4, 0.4) * e.radius), 1, { speed: 0.5, color: [0.7, 0.95, 1], size: 0.05, life: 0.6, grav: -0.3 }); } }
       if (e.elite === 'shock' || e.elite === 'frost' || e.elite === 'giant' || e.elite === 'stealth') eliteTick(G, e, gdt);
       if (e.elite === 'regen' && !e.dead && e.hp < e.maxHp && e.age - (e.lastHit || -9) > (e.type === 'boss' ? 3 : 1.6)) { e.hp = Math.min(e.maxHp, e.hp + e.maxHp * (e.type === 'boss' ? 0.008 : 0.04) * gdt); /* un jefe élite regenera más lento: se esconde, vuela o se entierra */ if (Math.random() < gdt * 10) { const c = e.center(_t); G.fx.add.emit(c.x + R.range(-0.5, 0.5), c.y, c.z + R.range(-0.5, 0.5), 0, 1.2, 0, 0.6, 0.12, 0.02, 0.3, 1, 0.5, 0.9, -0.3, 1, 1); } }
       if (e.dead) continue;
