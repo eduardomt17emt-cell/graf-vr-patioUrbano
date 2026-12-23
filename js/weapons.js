@@ -16,7 +16,7 @@ import { WEAPONS, WBY, WIDS, weaponGeometries, COSTS, WORKSHOP } from './arsenal
 import { addRim } from './rim.js';
 
 const COLORS = [[1.0, 0.36, 0.85], [0.3, 0.92, 1.0]], HALF = Math.PI / 2;      // izquierda magenta, derecha cian
-const _o = new THREE.Vector3(), _d = new THREE.Vector3(), _m = new THREE.Vector3(), _n = new THREE.Vector3(), _e = new THREE.Vector3(), _t = new THREE.Vector3(), _c = new THREE.Vector3();
+const _o = new THREE.Vector3(), _d = new THREE.Vector3(), _m = new THREE.Vector3(), _n = new THREE.Vector3(), _e = new THREE.Vector3(), _t = new THREE.Vector3(), _c = new THREE.Vector3(), _m2 = new THREE.Vector3();
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _pa = new THREE.Vector3(), _pb = new THREE.Vector3(), _q = new THREE.Quaternion(), _z = new THREE.Vector3(0, 0, -1);
 const BLADE_Y = 0.026, BLADE_Z = -0.13, BLADE_L = 0.95, NOCK_Z = 0.14, TIP_Y = 0.515;
 // distancia de un punto p al segmento a–b
@@ -278,6 +278,7 @@ export class Weapons {
       else if (vr && active && w.group.visible && w.wid !== 'sword' && w.wid !== 'bow') { this.aim(w.i, _o, _d); G.bolts.sight(w.i, _o, _d, w.lock > 0 ? [1, 0.2, 0.15] : (WBY[w.wid].color || w.color), w.venting > 0 ? 0.2 : 1); } else G.bolts.hideSight(w.i);
     }
     if (active) G.player.drawTeleport();
+    if (active) for (const w of this.w) if (w.wid === 'launcher' && w.group.visible && w.lock <= 0 && this.ammo.launcher > 0) this.grenadeArc(w);   // 5.3: arco de la granada
     // espada: la hoja se revisa cada cuadro (corta y desvía aunque no se apriete nada)
     for (const w of this.w) { if (w.wid === 'sword' && w.group.visible && active) this.swordTick(w, rdt, vr); else { w.swingOn = false; w.tipSp = 0; w.fresh = true; } w.trail.update(G.rtime); w.waveCd -= rdt; }
     if (!active) { for (const w of this.w) this.endDraw(w); return; }
@@ -558,6 +559,27 @@ export class Weapons {
     G.audio.play('launcher', { pos: muz, vol: 1 }); G.input.feel(i, 'launcher'); this.muzzleFx(muz, W.color, 0.42); G.fx.puff(muz, 0.5, 0.9, [0.4, 0.4, 0.44], 0.4);
     G.bolts.fire(_o, _d, muz, W.color, i, 1, { wid: 'launcher', speed: S.speed, range: W.range, grav: W.grav, dmg: S.dmg, boom: S.radius, boomDmg: S.dmg, cluster: S.sp, noAssist: true, grenade: true });
     return true;
+  }
+  // 5.3: vista previa del arco de la granada (línea punteada hasta donde cae y círculo del radio de la explosión)
+  grenadeArc(w) {
+    const G = this.G, W = WBY.launcher, S = this.stat('launcher'), str = G.fx.streaks, c = W.color, vr = G.renderer.xr.isPresenting;
+    const muz = this.aim(w.i, _o, _d); _d.y += 0.07; _d.normalize(); const sp = S.speed || W.speed, g = W.grav, dt = 0.045, a = vr ? 0.45 : 0.6, pts = this._arcP || (this._arcP = []);
+    let px = _o.x, py = _o.y, pz = _o.z, vx = _d.x * sp, vy = _d.y * sp, vz = _d.z * sp, n = 0, hit = false; pts.length = 0; pts.push(px, py, pz);
+    for (let k = 0; k < 70 && !hit; k++) {                                                               // trayectoria real (la de la bala: sale de la mira)
+      let nx = px + vx * dt, ny = py + vy * dt, nz = pz + vz * dt; vy -= g * dt;
+      if (ny <= 0.05) { const f = (py - 0.05) / Math.max(1e-4, py - ny); nx = px + (nx - px) * f; ny = 0.05; nz = pz + (nz - pz) * f; hit = true; }
+      if (k > 1) { _t.set(nx - px, ny - py, nz - pz); const L = _t.length(); _t.divideScalar(L || 1); _m2.set(px, py, pz); const tw = G.world.raycast(_m2, _t, L, this._arcO || (this._arcO = {})); if (tw >= 0) { nx = px + _t.x * tw; ny = py + _t.y * tw; nz = pz + _t.z * tw; hit = true; } }   // choca con muros y cajas
+      pts.push(nx, ny, nz); px = nx; py = ny; pz = nz; n++; if (Math.hypot(px - _o.x, pz - _o.z) > W.range) break;
+    }
+    if (!hit) return;
+    const ox = muz.x - _o.x, oy = muz.y - _o.y, oz = muz.z - _o.z;                                        // se dibuja saliendo del cañón y se junta con la real
+    for (let k = 0; k < n; k++) {
+      if (k & 1) continue; const u0 = Math.min(1, k / (n * 0.6)), u1 = Math.min(1, (k + 1) / (n * 0.6)), b0 = 1 - u0, b1 = 1 - u1, A = k * 3, B = A + 3;
+      str.add(pts[A] + ox * b0, pts[A + 1] + oy * b0, pts[A + 2] + oz * b0, pts[B] + ox * b1, pts[B + 1] + oy * b1, pts[B + 2] + oz * b1, 0.034, c[0], c[1], c[2], a * (0.5 + 0.5 * u0), 1, 2.0);
+    }
+    const lx = px, lz = pz, ly = py + 0.07, r = S.radius || W.radius, seg = 24, pk = 0.85 + 0.15 * Math.sin(G.rtime * 6); this._arc = { lx, lz };
+    for (let k = 0; k < seg; k += 2) { const a0 = (k / seg) * Math.PI * 2, a1 = ((k + 1) / seg) * Math.PI * 2; str.add(lx + Math.cos(a0) * r, ly, lz + Math.sin(a0) * r, lx + Math.cos(a1) * r, ly, lz + Math.sin(a1) * r, 0.075, c[0], c[1], c[2], a * pk, 1, 2.0); }
+    str.add(lx - 0.35, ly, lz, lx + 0.35, ly, lz, 0.05, 1, 1, 1, a, 1, 2.0); str.add(lx, ly, lz - 0.35, lx, ly, lz + 0.35, 0.05, 1, 1, 1, a, 1, 2.0);
   }
   // lanzadiscos: un disco que rebota (ver bolts.js: bounce / home)
   discShot(w, S) {
