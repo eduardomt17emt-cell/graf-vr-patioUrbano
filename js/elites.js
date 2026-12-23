@@ -1,5 +1,6 @@
 // elites.js — enemigos ÉLITE (desde la oleada 8): un enemigo común con aura de color, anillo en el piso y una habilidad extra.
 //   BLINDADO (escudo extra) · VELOZ (todo más rápido) · EXPLOSIVO (estalla al morir) · REGENERADOR (se cura) · VAMPÍRICO (se cura al herirte)
+//   5.3: GIGANTE (un tercio más grande y aguanta el doble) · ELÉCTRICO (te electrocuta si te le acercas) · GÉLIDO (sus golpes te congelan los pies)
 // Máximo 2 a la vez; sueltan el doble de chatarra y dan el doble de puntos.
 import * as THREE from 'three';
 import { R } from './util.js';
@@ -10,8 +11,14 @@ export const ELITES = {
   volatile: { name: 'EXPLOSIVO', col: [1, 0.42, 0.12], desc: 'estalla al morir: ¡aléjate!' },
   regen: { name: 'REGENERADOR', col: [0.3, 1, 0.5], desc: 'se cura si dejas de dispararle' },
   vamp: { name: 'VAMPÍRICO', col: [0.95, 0.15, 0.45], desc: 'se cura cuando te hace daño' },
+  giant: { name: 'GIGANTE', col: [0.85, 0.55, 1], desc: 'es enorme y aguanta el doble: apunta a su punto débil' },
+  shock: { name: 'ELÉCTRICO', col: [0.45, 0.85, 1], desc: 'electrocuta todo lo que tiene cerca: mantén la distancia' },
+  frost: { name: 'GÉLIDO', col: [0.7, 0.95, 1], desc: 'sus golpes te congelan los pies un momento' },
 };
-const ALLOWED = { medusa: ['armored', 'swift', 'regen', 'vamp'], mine: ['armored', 'swift'], brute: ['armored', 'swift', 'volatile', 'regen', 'vamp'], leaper: ['armored', 'swift', 'volatile', 'regen', 'vamp'], guardian: ['swift', 'volatile', 'regen', 'vamp'] };
+// 5.3: más máquinas pueden salir como élite (y con los tres rasgos nuevos)
+const ALLOWED = { medusa: ['armored', 'swift', 'regen', 'vamp', 'frost'], mine: ['armored', 'swift'], brute: ['armored', 'swift', 'volatile', 'regen', 'vamp', 'giant', 'shock', 'frost'],
+  leaper: ['armored', 'swift', 'volatile', 'regen', 'vamp', 'giant', 'shock', 'frost'], guardian: ['swift', 'volatile', 'regen', 'vamp', 'giant', 'shock'], medic: ['armored', 'swift', 'giant'],
+  thief: ['armored', 'swift', 'shock'], weaver: ['armored', 'swift', 'regen', 'giant', 'frost'], mole: ['armored', 'swift', 'volatile', 'shock'], splitter: ['swift', 'regen', 'shock', 'frost'], pulsar: ['armored', 'regen'] };;
 export const MAX_ELITES = 2;
 
 // ¿sale élite este enemigo? (probabilidad que crece con las oleadas)
@@ -24,10 +31,32 @@ export function rollElite(G, type) {
 export function makeElite(G, e, kind) {
   const E = ELITES[kind]; if (!E) return; e.elite = kind; e.maxHp = e.hp = Math.round(e.maxHp * 1.7); e.score = Math.round(e.score * 2);
   if (kind === 'armored') e.eSh = e.eShMax = Math.round(e.maxHp * 0.6);
+  if (kind === 'giant') {                                                                          // GIGANTE: todo crece un tercio (también sus esferas de impacto)
+    const f = 1.33, P = e.group.position; e.group.scale.multiplyScalar(f); if (e.type === 'medusa') e.S *= f; e.cy *= f; e.radius *= f; e.maxHp = e.hp = Math.round(e.maxHp * 1.45); e.score = Math.round(e.score * 1.3);
+    const sg = e.setGlow.bind(e); e.setGlow = (x, y, z, sz, c, a) => sg(P.x + (x - P.x) * f, P.y + (y - P.y) * f, P.z + (z - P.z) * f, sz * f, c, a);
+  }
+  if (kind === 'frost') e.onDealt = () => { if (e.dead || !G.player.alive) return; G.player.mire = Math.max(G.player.mire || 0, 1.6); G.camera.getWorldDirection(_h); G.fx.popup('¡CONGELADO!', _h.multiplyScalar(1.6).add(G.head).add({ x: 0, y: -0.3, z: 0 }), '#bff4ff', 0.8); G.ui.flash('#9fe8ff', 0.16); G.audio.play('shieldHit', { vol: 0.5, pitch: 1.6 }); };
+  if (kind === 'shock') e.zapCd = 1.5;
   if (kind === 'vamp') e.onDealt = (d) => { if (e.dead) return; e.heal(d * 1.5); G.fx.popup('+' + Math.round(d * 1.5), e.center(new THREE.Vector3()).add({ x: 0, y: 0.6, z: 0 }), '#ff5a8a', 0.8); };
   e.auraIdx = G.enemies.allocGlow();
   G.ui.hint('¡ÉLITE ' + E.name + '! ' + E.desc.charAt(0).toUpperCase() + E.desc.slice(1), 3.2); if (G.voice) G.voice.say('Enemigo élite', { key: 'elite', cool: 20 }); G.audio.play('charge', { vol: 0.5, pitch: 0.8, dur: 0.5 });
 }
+
+// 5.3: habilidades de los élites que actúan cada cuadro (ELÉCTRICO: chispas de aviso y descarga si estás cerca; GÉLIDO: escarcha)
+export function eliteTick(G, e, dt) {
+  if (e.elite === 'shock') {
+    const c = e.center(_c), H = G.head, d = Math.hypot(H.x - c.x, H.z - c.z), R0 = 3.1 + (e.radius || 0.6);
+    if (e._zap > 0) { e._zap -= dt; G.fx.arc(c, _h.set(H.x, H.y - 0.35, H.z), 0.05, [0.55, 0.9, 1], 1, 8, 0.45, e.seed || 1); }
+    e.zapCd -= dt;
+    if (e.zapCd < 0.5 && d < R0 + 0.6 && Math.random() < dt * 30) G.fx.sparks(c, 1, { speed: 3, color: [0.55, 0.9, 1], size: 0.05, life: 0.25, grav: 0 });     // aviso: chisporrotea antes de descargar
+    if (e.zapCd <= 0) {
+      e.zapCd = 2.3;
+      if (d < R0 && G.player.alive && G.state === 'playing') { e._zap = 0.22; const ps = G.srcE; G.srcE = e; G.player.hurt(7, c); G.srcE = ps; G.audio.play('zap', { pos: c, vol: 0.7 }); G.fx.sparks(_h, 8, { speed: 5, color: [0.55, 0.9, 1], size: 0.06, life: 0.35, grav: 2 }); }
+      else G.fx.ring(_h.set(c.x, 0.08, c.z), 0.3, R0, [0.45, 0.85, 1], 0.35);                     // descarga al aire: muestra hasta dónde llega
+    }
+  } else if (e.elite === 'frost' && Math.random() < dt * 4) { const c = e.center(_c); G.fx.sparks(_h.set(c.x + R.range(-0.5, 0.5) * e.radius, c.y + R.range(-0.3, 0.5) * e.radius, c.z + R.range(-0.5, 0.5) * e.radius), 1, { speed: 0.6, color: [0.8, 0.97, 1], size: 0.05, life: 0.7, grav: -0.4 }); }
+}
+const _c = new THREE.Vector3(), _h = new THREE.Vector3();
 
 /* anillos en el piso bajo cada élite (una sola llamada de dibujo) */
 export class EliteFX {

@@ -17,7 +17,7 @@ const EXTRA = { ...EXTRA2, ...EXTRA3, ...EXTRA4, ...EXTRA5 };
 // los jefes (≈100 KB de código) se descargan aparte: después de que el juego ya cargó y siempre antes de su oleada
 let BOSSES = null, WARM_B = null, bossP = null;
 export const loadBosses = () => bossP || (bossP = import('./bosses.js').then((m) => { BOSSES = m.BOSSES; WARM_B = m.WARM; return BOSSES; }).catch((e) => { bossP = null; throw e; }));
-import { EliteFX, makeElite, ELITES } from './elites.js';
+import { EliteFX, makeElite, ELITES, eliteTick } from './elites.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _t = new THREE.Vector3(), _s = new THREE.Vector3();
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -693,6 +693,7 @@ export class Enemies {
       const sk = e._stag > 0 ? 0.3 : 1; if (e._stag > 0) e._stag -= gdt;                                    // tambaleo: un golpe fuerte lo frena un instante
       if (e.stun > 0 && e.type !== 'brute' && !e.stunImmune) { e.stun -= gdt; e.update(0); } else e.update(gdt * k * sk);
       if (e.lean && !e.dead) this.impactStep(e, gdt);
+      if (e.elite === 'shock' || e.elite === 'frost') eliteTick(G, e, gdt);
       if (e.elite === 'regen' && !e.dead && e.hp < e.maxHp && e.age - (e.lastHit || -9) > (e.type === 'boss' ? 3 : 1.6)) { e.hp = Math.min(e.maxHp, e.hp + e.maxHp * (e.type === 'boss' ? 0.008 : 0.04) * gdt); /* un jefe élite regenera más lento: se esconde, vuela o se entierra */ if (Math.random() < gdt * 10) { const c = e.center(_t); G.fx.add.emit(c.x + R.range(-0.5, 0.5), c.y, c.z + R.range(-0.5, 0.5), 0, 1.2, 0, 0.6, 0.12, 0.02, 0.3, 1, 0.5, 0.9, -0.3, 1, 1); } }
       if (e.dead) continue;
       if (gdt > 1e-5 && e.type !== 'boss') { e.idleFx(gdt); this.wearFx(e, gdt); }
