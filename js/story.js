@@ -3,6 +3,7 @@
 // tarjeta de título con barras de cine y cámara que sobrevuela la arena (PC/teléfono), panel de diálogo propio en VR,
 // chips de memoria para coleccionar (ARCHIVO), estrellas por capítulo, 3 dificultades, final con epílogo y créditos.
 import * as THREE from 'three';
+import { Companions } from './companions.js';
 import { ARENA, ARENAS, CFG, chooseArena } from './config.js';
 import { CAST, CHAPTERS, DIFFS, EPILOGUE, CHIP_TOTAL } from './storydata.js';
 import { BOSS_NAMES } from './waves.js';
@@ -146,7 +147,7 @@ export class Story {
     if (this.radioCur) { this.radioCur.t += dt; if (this.radioCur.t >= this.radioCur.dur) { this.radioCur = null; this.E.radio.classList.remove('on'); this.vrRadio = null; if (!this.dlg) this.drawVR(); } return; }
     if (!this.radioQ.length || this.dlg) return;
     const [who, text] = this.radioQ.shift(), P = CAST[who] || CAST.N, E = this.E;
-    this.radioCur = { t: 0, dur: Math.max(3.2, text.length * 0.065) };
+    this.radioCur = { t: 0, dur: Math.max(3.2, text.length * 0.065), who };
     E.radio.style.setProperty('--pc', P.color); E.rname.textContent = P.short || 'RADIO'; E.rtext.textContent = text; drawPortrait(E.rpor.getContext('2d'), who, 160, this.t, 1); this.el.classList.add('on'); E.radio.classList.add('on'); E.radio.classList.toggle('omega', who === 'O');
     this.say(who);
     if (this.G.renderer.xr.isPresenting) { this.vrRadio = { who, text, shown: text, block: false }; this.drawVR(); }
@@ -201,6 +202,7 @@ export class Story {
     this.active = true; this.ch = C; this.chI = ch; this.stepI = step; this.retries = 0; this.gotNow = []; this.t0 = G.rtime; this.radioQ = []; this.radioCur = null;
     G.beginRun({ story: true });
     G.atmos.setTime(C.tod); if (C.rain) G.atmos.setRain(C.rain);
+    try { (this.comp || (this.comp = new Companions(G))).start(C); } catch (e) { G.report('personajes', e); }   // 5.3: CHISPA y los personajes en 3D
     G.state = 'cutscene'; this.cineStart();
     G.audio.setMusic('calm', 1.0);
     this.play(step === 0 ? C.intro : [], () => this.stepStart(), { card: true });
@@ -244,7 +246,7 @@ export class Story {
     G.atmos.setTime(this.ch.tod); if (this.ch.rain) G.atmos.setRain(this.ch.rain);
     G.ui.hideMenu(); this.stepStart(true);
   }
-  stop() { this.active = false; this.ch = null; this.seq = null; this.closeDlg(true); this.el.classList.remove('on'); this.radioQ = []; this.radioCur = null; this.E.radio.classList.remove('on'); this.vrRadio = null; this.removeChip(); this.drawVR(); this.E.obj.classList.remove('on'); }
+  stop() { if (this.comp) this.comp.stop(); this.active = false; this.ch = null; this.seq = null; this.closeDlg(true); this.el.classList.remove('on'); this.radioQ = []; this.radioCur = null; this.E.radio.classList.remove('on'); this.vrRadio = null; this.removeChip(); this.drawVR(); this.E.obj.classList.remove('on'); }
 
   /* ───── chips de memoria ───── */
   spawnChip() {
@@ -423,6 +425,7 @@ export class Story {
     }
     if (this.vr.m.visible) this.vrFollow(rdt);
     this.radioTick(rdt); this.cineTick(rdt); this.chipTick(rdt);
+    if (this.comp && this.comp.on) { try { this.comp.update(rdt, this); } catch (e) { this.G.report('personajes', e); this.comp.stop(); } }
     this.trackTick(rdt);
     if (!this.active || G.state !== 'playing') return;
     const S = this.step, W = G.waves; if (!S) return;

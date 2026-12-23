@@ -365,6 +365,8 @@ export const PALETTE = {
   gold: ['#b8862a'], flame: ['#ffc04a', '#ff9d1c'], magenta: ['#c21ccb', '#ff2bf2'], ice: ['#c8f7ff', '#8ef0ff'], crimson: ['#5a1220'], abyss: ['#1d1630'], bone: ['#cfc6b0'], toxic: ['#46ff86', '#2cff70'], chrome: ['#9aa6b8'],
   // 5.3: enemigos nuevos (topo, tejedora, pulsar) y detalles de armas
   dirt: ['#5c4630'], rust: ['#8a4320'], violet: ['#6a32e0', '#a066ff'], web: ['#dfe9f2', '#3e4c5c'], steel: ['#56616f'], amber: ['#ff9a1a', '#ffb43a'],
+  // 5.3: personajes de la historia (piel, cabello, mezclilla, caqui)
+  skin: ['#c98d63'], skinDark: ['#8b5a3c'], hair: ['#1d1512'], gray: ['#9a9a9a'], denim: ['#2c4877'], khaki: ['#7b6a48'],
 };
 const PAL_NAMES = Object.keys(PALETTE);
 export function makePalette() {

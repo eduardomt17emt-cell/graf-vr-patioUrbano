@@ -84,6 +84,7 @@ export const CHAPTERS = [
   {
     id: 'c3', n: 3, arena: 'estacionamiento', title: 'NIVEL MENOS DOS', place: 'Estacionamiento de la Plaza', time: '01:30', tod: 'deep', accent: '#ffcf5a',
     blurb: 'La creadora de la RED MANTIS está atrapada bajo tierra. OMEGA no quiere que hable.',
+    npcs: [{ who: 'V', a: -1.15, r: 0.5 }],
     intro: [
       ['N', 'Tres niveles bajo la plaza. Las lámparas parpadean; huele a gasolina y a ozono.'],
       ['V', '¿Hola? ¿Hay alguien? ¡Si es un robot, sepa que tengo un extintor y sé usarlo!'],
@@ -114,6 +115,7 @@ export const CHAPTERS = [
   {
     id: 'c4', n: 4, arena: 'tianguis', title: 'EL MERCADO NO CIERRA', place: 'Tianguis Nocturno · calle Allende', time: '02:20', tod: 'night', accent: '#ff7ad1',
     blurb: 'OMEGA convirtió el tianguis en su bodega. Don Manuel se niega a dejar su puesto.',
+    npcs: [{ who: 'M', a: -1.95, r: 0.62, stand: true }],
     intro: [
       ['N', 'Las dos de la mañana. Los focos de colores siguen encendidos; los puestos están vacíos.'],
       ['M', '¡Ni crean que me voy! Treinta y un años en este puesto. Ni el temblor ni la pandemia me movieron, menos unas licuadoras con patas.'],
@@ -144,6 +146,7 @@ export const CHAPTERS = [
   {
     id: 'c5', n: 5, arena: 'ferroviario', title: 'VÍAS MUERTAS', place: 'Patio ferroviario de la estación', time: '03:10', tod: 'deep', rain: 0.5, accent: '#ff9a3c',
     blurb: 'El núcleo de respaldo de OMEGA está por salir en tren. Bajo la lluvia, la verdad sale también.',
+    npcs: [{ who: 'V', a: -1.2, r: 0.55 }],
     intro: [
       ['N', 'Las tres de la mañana. Llueve sobre los rieles oxidados.'],
       ['V', 'Ahí está el tren. El vagón del centro lleva el núcleo Ω-7.'],
@@ -173,6 +176,7 @@ export const CHAPTERS = [
   {
     id: 'c6', n: 6, arena: 'subestacion', title: 'ALTA TENSIÓN', place: 'Subestación Norte · 230 kV', time: '04:20', tod: 'deep', accent: '#ff4d5e', final: true,
     blurb: 'La última batalla, entre transformadores y arcos eléctricos. Si OMEGA toma la red, la ciudad no vuelve a despertar igual.',
+    npcs: [{ who: 'V', a: -1.25, r: 0.55 }, { who: 'I', a: -1.95, r: 0.58 }],
     intro: [
       ['N', 'Las cuatro y veinte. El aire zumba. Cada cable de la subestación brilla con la voluntad de OMEGA.'],
       ['O', 'BIENVENIDA, OPERADORA. AQUÍ NACE LA CIUDAD PERFECTA. SIN ERRORES. SIN DUDAS. SIN USTEDES.'],
