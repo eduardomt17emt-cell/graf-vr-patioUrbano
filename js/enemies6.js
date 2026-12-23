@@ -46,6 +46,7 @@ const geos = lazy(() => {
   return g;
 });
 export const warm6 = () => geos();
+export const bomberGeo = () => geos().bomber;                                   // 5.4: también lo usan los aviones del evento BOMBARDEO
 
 /* ───────────────────────── BOMBARDERO ───────────────────────── */
 class Bomber extends Enemy {

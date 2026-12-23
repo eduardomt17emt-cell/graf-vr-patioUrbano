@@ -26,9 +26,10 @@ export const MAX_ELITES = 2;
 
 // ¿sale élite este enemigo? (probabilidad que crece con las oleadas)
 export function rollElite(G, type) {
-  const n = G.wave, kinds = ALLOWED[type], many = G.mods && G.mods.has('elites'); if (!kinds || n < (many ? 3 : 8)) return null;   // 5.3: modificador NOCHE DE ÉLITES
-  if (G.enemies.list.filter((e) => e.elite && !e.dead).length >= (many ? 4 : MAX_ELITES)) return null;
-  return Math.random() < (many ? Math.min(0.5, 0.3 + 0.015 * n) : Math.min(0.28, 0.09 + 0.012 * (n - 8))) ? R.pick(kinds) : null;
+  const n = G.wave, kinds = ALLOWED[type], many = (G.mods && G.mods.has('elites')) || (G.events && G.events.cur === 'elitewave');
+  if (!kinds || n < (many ? 3 : 8)) return null;                                                   // 5.3: modificador ÉLITES · 5.4: también en la RONDA DE ÉLITES
+  if (G.enemies.list.filter((e) => e.elite && !e.dead).length >= (many ? (G.events && G.events.cur === 'elitewave' ? 5 : 4) : MAX_ELITES)) return null;
+  return Math.random() < (many ? (G.events && G.events.cur === 'elitewave' ? 0.7 : Math.min(0.5, 0.3 + 0.015 * n)) : Math.min(0.28, 0.09 + 0.012 * (n - 8))) ? R.pick(kinds) : null;
 }
 
 export function makeElite(G, e, kind) {

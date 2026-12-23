@@ -6,11 +6,14 @@
 //   NIEBLA TÓXICA  nubes verdes que se arrastran hacia ti: adentro pierdes vida poco a poco
 //   GRAVEDAD BAJA  todo flota: objetos, granadas, chispas, escombros y botín caen despacio
 //   METEORITOS     caen rocas encendidas donde aparece un círculo naranja; dañan a todos, enemigos incluidos
+//   5.4: RONDA DE ÉLITES  casi todas las máquinas de la oleada salen como élite (valen el doble)
+//        BOMBARDEO        aviones cruzan el cielo soltando una fila de bombas sobre tu zona
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as TX from './textures.js';
 import { CFG } from './config.js';
 import { clamp, R, TAU, GRAV } from './util.js';
+import { bomberGeo } from './enemies6.js';
 
 export const EVENTS = {
   blackout: { name: 'APAGÓN', hint: 'Se fue la luz: los ojos de las máquinas brillan más · tu arma lleva linterna' },
@@ -20,9 +23,11 @@ export const EVENTS = {
   toxic: { name: 'NIEBLA TÓXICA', hint: 'Nubes verdes se arrastran hacia ti: dentro pierdes vida, muévete para salir' },
   lowgrav: { name: 'GRAVEDAD BAJA', hint: 'Todo flota: los objetos y las granadas vuelan más lejos y el botín cae despacio' },
   meteors: { name: 'LLUVIA DE METEORITOS', hint: 'Caen meteoritos donde ves un círculo naranja: también aplastan a las máquinas' },
+  elitewave: { name: 'RONDA DE ÉLITES', hint: 'Casi todas las máquinas de esta oleada salen como élite: valen el doble' },
+  raid: { name: 'BOMBARDEO', hint: 'Pasan aviones soltando una fila de bombas: sal de la línea de círculos naranjas' },
 };
 const LOWG = 0.3, TOXIC_SRC = { type: 'toxic', label: 'Niebla tóxica' }, METEOR_SRC = { type: 'meteor', label: 'Meteoritos' };
-const SCHEDULE = { 4: 'lowgrav', 6: 'toxic', 11: 'meteors', 7: 'pods', 9: 'blackout', 12: 'storm', 13: 'blitz', 16: 'pods', 17: 'blackout', 18: 'storm', 19: 'blitz' };
+const SCHEDULE = { 4: 'lowgrav', 6: 'toxic', 11: 'meteors', 7: 'pods', 9: 'blackout', 12: 'storm', 13: 'blitz', 14: 'elitewave', 16: 'pods', 17: 'blackout', 18: 'storm', 19: 'blitz', 21: 'raid' };
 const POD_TYPES = new Set(['medusa', 'mine', 'brute', 'leaper', 'guardian', 'medic']);
 const STRIKE_SRC = { type: 'storm', label: 'Rayos' }, POD_SRC = { type: 'pod', label: 'Cápsulas' };
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
@@ -50,6 +55,7 @@ export class WaveEvents {
     if (id === 'toxic') { G.atmos.setToxic(1); this.spawnClouds(); G.audio.play('lose', { vol: 0.3, pitch: 0.45 }); }
     if (id === 'lowgrav') { this.setGravity(LOWG); G.audio.play('wave', { vol: 0.5, pitch: 0.6 }); for (const p of G.physics.props) if (!p.dead && !p.held) { p.body.wakeUp(); p.body.velocity.y += R.range(1.5, 3.5); } }
     if (id === 'meteors') { this.meteorT = 2; G.atmos.lightning(200, false); }
+    if (id === 'raid') { this.raidT = 2; this.planes = this.planes || []; }
     G.ui.flash(id === 'blackout' ? '#000000' : id === 'storm' ? '#a7b4ff' : id === 'toxic' ? '#5cff3a' : id === 'lowgrav' ? '#b28cff' : '#ffb23a', 0.25);
     setTimeout(() => { if (this.cur === id) G.ui.hint(EVENTS[id].hint, 5); }, 2600);
   }
@@ -59,11 +65,29 @@ export class WaveEvents {
     if (id === 'blackout') G.atmos.setBlackout(false); if (id === 'storm') G.atmos.setRain(G.waves.weatherRain || 0);
     if (id === 'toxic') { G.atmos.setToxic(0); for (const c of this.clouds) c.fade = true; }
     if (id === 'lowgrav') this.setGravity(1);
+    if (id === 'raid') this.raidT = 0;
   }
-  reset() { this.cur = null; this.list.length = 0; this.arcs.length = 0; this.podQ.length = 0; this.clouds.length = 0; this.meteors.length = 0; this.setGravity(1); if (this.G.atmos) this.G.atmos.setToxic(0); for (const p of this.pods) { p.state = 'off'; p.m.visible = false; } }
+  reset() { if (this.planes) { for (const p of this.planes) this.G.scene.remove(p.m); this.planes.length = 0; } this.cur = null; this.list.length = 0; this.arcs.length = 0; this.podQ.length = 0; this.clouds.length = 0; this.meteors.length = 0; this.setGravity(1); if (this.G.atmos) this.G.atmos.setToxic(0); for (const p of this.pods) { p.state = 'off'; p.m.visible = false; } }
   pending() { return this.podQ.length + this.pods.reduce((s, p) => s + (p.state === 'fall' ? p.types.length : 0), 0); }
 
   /* ───── cápsulas ───── */
+  // BOMBARDEO: cada 5–7 s un avión cruza alto sobre tu zona y suelta una fila de 6 bombas (círculos naranjas)
+  updateRaid(dt, playing) {
+    const G = this.G; this.planes = this.planes || [];
+    if (this.cur === 'raid' && playing && (this.raidT -= dt) <= 0) {
+      this.raidT = R.range(5, 7); const a = R.range(0, TAU), fx = Math.cos(a), fz = Math.sin(a), off = R.range(-2.5, 2.5), cx = G.head.x - fz * off, cz = G.head.z + fx * off;
+      const m = new THREE.Mesh(bomberGeo(), G.world.palMat); m.scale.setScalar(1.6); m.rotation.y = Math.atan2(fx, fz) + Math.PI; G.scene.add(m);
+      const drops = [-7.5, -4.5, -1.5, 1.5, 4.5, 7.5].map((d) => ({ d, done: false }));
+      this.planes.push({ m, fx, fz, cx, cz, s: -34, drops }); G.audio.play('dash', { vol: 0.9, pitch: 0.4 });
+    }
+    for (let i = this.planes.length - 1; i >= 0; i--) {
+      const p = this.planes[i]; p.s += dt * 20; const x = p.cx + p.fx * p.s, z = p.cz + p.fz * p.s; p.m.position.set(x, 15, z);
+      if (Math.random() < dt * 30) G.fx.add.emit(x - p.fx * 1.5, 14.9, z - p.fz * 1.5, 0, 0, 0, 0.5, 0.5, 0.1, 1, 0.55, 0.2, 0.7, 0, 0, 0);
+      for (const q of p.drops) if (!q.done && p.s >= q.d - 10) { q.done = true; const tx = p.cx + p.fx * q.d, tz = p.cz + p.fz * q.d;
+        if (playing && Math.hypot(tx, tz) < CFG.ARENA_R - 1.5) G.enemies.shell(_v.set(x, 14.6, z), tx, tz, 1.2, 14, 1.9, [1, 0.5, 0.15], { r: 0.3, markColor: [1, 0.45, 0.1] }); }
+      if (p.s > 40) { G.scene.remove(p.m); this.planes.splice(i, 1); }
+    }
+  }
   wantsPod(type) { return this.cur === 'pods' && POD_TYPES.has(type) && Math.random() < 0.75; }
   queuePod(type) { this.podQ.push(type); if (this.podQ.length >= 3) this.dropPod(); }
   dropPod() {
@@ -172,6 +196,7 @@ export class WaveEvents {
     }
     for (let i = this.arcs.length - 1; i >= 0; i--) { const a = this.arcs[i]; a.t -= dt; if (a.t <= 0) { this.arcs.splice(i, 1); continue; } const top = _w.set(a.x + 3, 60, a.z - 2), bot = _v.set(a.x, 0.1, a.z); G.fx.arc(top, bot, 0.28, [0.65, 0.75, 1], a.t * 3.5, 12, 3.2, a.seed); G.fx.arc(top, bot, 0.09, [1, 1, 1], a.t * 3.5, 12, 3.2, a.seed); }
     if (this.cur === 'blitz') { this.blitzT -= dt; if (this.blitzT <= 0) this.finishBlitz(); }
+    if (this.cur === 'raid' || (this.planes && this.planes.length)) this.updateRaid(dt, playing);
   }
   // fin del RELÁMPAGO: el enjambre restante se disuelve y la oleada termina
   finishBlitz() {
