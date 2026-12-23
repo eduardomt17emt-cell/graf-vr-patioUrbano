@@ -208,7 +208,7 @@ export class Story {
     this.play(step === 0 ? (C.recap ? [['N', 'ANTERIORMENTE… ' + C.recap], ...C.intro] : C.intro) : [], () => this.stepStart(), { card: true });   // 5.3: «anteriormente» al empezar el capítulo
   }
   stepStart(retry = false) {
-    const G = this.G, S = this.step; if (!S) return;
+    const G = this.G, S = this.step; if (!S) return; this._bk = null;
     G.state = 'cutscene'; this.midSaid = false; this.bossSaid = false; this.lowSaid = false;
     if (S.boss) this.cineStart('boss');
     const lines = retry ? [['C', '¿Otra vez? Va. Esta vez con estilo.']] : S.start;
@@ -435,8 +435,43 @@ export class Story {
       if (!this.midSaid && frac >= 0.5 && S.mid) { this.midSaid = true; this.play(S.mid, null, { block: false }); }
       const B = G.ui.boss;
       if (B && !B.dead) { if (!this.bossSaid && S.bl) { this.bossSaid = true; this.play(S.bl, null, { block: false }); } if (!this.lowSaid && B.maxHp && B.hp / B.maxHp < 0.4 && S.low) { this.lowSaid = true; this.play(S.low, null, { block: false }); } }
+      this.barks(rdt);
     }
   }
+  // 5.3: comentarios por radio según lo que pasa en la pelea: la primera vez que ves cada tipo de máquina, vida baja,
+  // mini jefe a la vista, rachas de bajas y mucho tiempo sin daño (cada uno con su propio tiempo de espera)
+  barks(rdt) {
+    const G = this.G, b = this._bk || (this._bk = { t: 0, scan: 0, k0: G.score.kills, kt: [], low: false, mini: null, safe: 0, hp0: G.player.hp, multiCd: 0, safeSaid: false });
+    b.t -= rdt; b.scan -= rdt; b.multiCd -= rdt; const say = (lines) => { if (this.radioQ.length < 2) for (const l of lines) this.radioQ.push(l); b.t = 6; };
+    if (!this.save.seen) this.save.seen = [];
+    if (b.scan <= 0 && b.t <= 0) {                                                         // primera vez que aparece cada máquina
+      b.scan = 0.6; const seen = new Set(G.enemies.list.filter((e) => !e.dead && !e.weak).map((e) => e.type));
+      for (const ty of seen) if (BARKS[ty] && !this.save.seen.includes(ty)) { this.save.seen.push(ty); this.store(); say(BARKS[ty]); break; }
+      const mi = G.enemies.list.find((e) => e.mini && !e.dead); if (mi && b.mini !== mi && b.t <= 0) { b.mini = mi; say([['C', '¡Ese es enorme! Mini jefe a la vista: cuesta, pero suelta premios.']]); }
+    }
+    const P = G.player, hpF = P.hp / (P.hpMax || 100);
+    if (!b.low && hpF < 0.3 && P.alive) { b.low = true; say([[Math.random() < 0.5 ? 'R' : 'C', Math.random() < 0.5 ? 'Siete, tu vida está baja. Busca un botiquín o aléjate un momento.' : '¡Te están dando duro! Respira, muévete y busca algo verde.']]); }
+    if (hpF > 0.6) b.low = false;
+    if (G.score.kills > b.k0) { for (let i = b.k0; i < G.score.kills; i++) b.kt.push(G.rtime); b.k0 = G.score.kills; }
+    b.kt = b.kt.filter((t) => G.rtime - t < 1.4);
+    if (b.kt.length >= 3 && b.multiCd <= 0 && b.t <= 0) { b.multiCd = 45; b.kt.length = 0; say([['C', MULTI[Math.floor(Math.random() * MULTI.length)]]]); }
+    if (P.hp < b.hp0 - 0.5) b.safe = 0; else b.safe += rdt; b.hp0 = P.hp;
+    if (!b.safeSaid && b.safe > 40 && b.t <= 0) { b.safeSaid = true; say([['C', 'Cuarenta segundos sin un rasguño. ¿Segura que no eres un robot?']]); }
+  }
 }
+// primera vez que ves cada máquina (las que el guion ya presenta no llevan comentario)
+const BARKS = {
+  turret: [['R', 'Torretas saliendo del piso. Cuando te marquen con el láser rojo, ponte detrás de algo.']],
+  leaper: [['C', '¡Saltarines! Cuando se agachen con brillo rosa, muévete. Hablo muy en serio.']],
+  sniper: [['R', 'Francotirador en posición. Si el láser se queda fijo sobre ti, sal de su línea.']],
+  thief: [['C', 'Ese ladrón viene por tu escudo. Esquiva con impulso para cortar su rayo.']],
+  mimic: [['C', 'Esa caja me mira raro… ¡es un MIMO! Las cajas normales no tienen dientes, ¿verdad?']],
+  splitter: [['V', 'Divisores: metal líquido. Cada pedazo se vuelve a partir; algo que pegue en área te ayuda.']],
+  engineer: [['V', 'Un ingeniero de la red: si termina de soldar, arma una torreta. Derríbalo mientras trabaja.']],
+  mole: [['V', '¡Cuidado con el piso! Los TOPOS de mantenimiento viajan bajo tierra: sal del círculo naranja.'], ['C', 'Yo vuelo. Por fin una ventaja.']],
+  weaver: [['V', 'Esas TEJEDORAS tendían cable entre los postes. Ahora tienden redes para atraparte: no pises lo blanco.']],
+  pulsar: [['R', 'Detecto pulsos electromagnéticos. Ese PULSAR te recalienta las armas: aléjate cuando se cargue.'], ['C', 'Si me alcanza un pulso de esos, me reinicio. Otra vez.']],
+};
+const MULTI = ['¡Triple! Te estoy grabando para mi canal.', '¡Eso! Ni yo calculo tan rápido.', '¡Limpieza total! La RED MANTIS estaría orgullosa… bueno, no.', '¡Combo! Si esto fuera un videojuego, ya estarías en el récord.', '¡Uf! Ni tiempo me dio de gritar.'];
 const cap1 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const mmss = (t) => { t = Math.max(0, Math.round(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };

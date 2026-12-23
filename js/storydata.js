@@ -215,7 +215,7 @@ export const CHAPTERS = [
     blurb: 'Epílogo jugable. Un eco de OMEGA despierta en los túneles de mantenimiento y los robots que quedan se juntan para una última pelea.',
     npcs: [{ who: 'V', a: -1.22, r: 0.5 }, { who: 'I', a: -1.55, r: 0.5 }, { who: 'M', a: -1.98, r: 0.6, stand: true }],
     intro: [
-      ['N', 'Las seis y diez. El sol pinta de naranja los contenedores del patio.'],
+      ['N', 'Las seis y diez. El cielo apenas empieza a clarear sobre los contenedores del patio.'],
       ['M', '¡Pásenle, pásenle! Tacos de desayuno para los héroes de la noche. Hoy invita la casa.'],
       ['V', 'Iván y yo revisamos la red. Está apagada… pero algo sigue contestando desde los túneles de mantenimiento.'],
       ['I', 'Mucho gusto, operadora. Soy Iván. Gracias por… bueno, por todo. Y perdón por lo que viene.'],
