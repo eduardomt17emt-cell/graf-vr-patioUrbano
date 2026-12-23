@@ -1,6 +1,7 @@
 // bestiary.js — BESTIARIO: ficha de cada máquina (modelo 3D que gira, punto débil y consejo).
 // Cada ficha se desbloquea la primera vez que ese enemigo, mini jefe o jefe aparece en una partida (se guarda en este navegador).
 // El modelo se dibuja con el mismo renderer en una textura pequeña: en VR se ve en el panel; en PC/teléfono se copia a un <canvas> del menú.
+import { ELITES } from './elites.js';
 import * as THREE from 'three';
 import { MINIS, makeMini } from './minis.js';
 
@@ -126,8 +127,17 @@ export class Bestiary {
         { t: () => (got() ? B().desc : 'Aún no lo encuentras. Aparece desde la oleada ' + B().w + '.') },
         { t: () => (got() ? 'Punto débil: ' + B().weak : ''), cls: 'small' }, { t: () => (got() ? 'Consejo: ' + B().tip : ''), cls: 'small' }],
       grid: true,
-      items: [{ label: () => '◀  ' + (this.i + 1) + ' / ' + BEASTS.length + '  ▶', dec: () => go(-1), inc: () => go(1) }, { label: 'SIGUIENTE', primary: true, onClick: () => go(1) }, back],
+      items: [{ label: () => '◀  ' + (this.i + 1) + ' / ' + BEASTS.length + '  ▶', dec: () => go(-1), inc: () => go(1) }, { label: 'SIGUIENTE', primary: true, onClick: () => go(1) },
+        { label: 'ÉLITES', onClick: () => this.G.ui.push(this.elitesMenu()) }, back],
     };
+  }
+  // 5.3: ficha de los rasgos de élite (cuáles ya te tocaron)
+  elitesMenu() {
+    const G = this.G, T = (G.progress && G.progress.tot) || {}, ks = Object.keys(ELITES), seen = ks.filter((k) => T['el_' + k]).length;
+    const css = (c) => 'rgb(' + c.map((v) => Math.round(Math.min(1, v) * 255)).join(',') + ')';
+    return { title: 'ÉLITES · ' + seen + '/' + ks.length, lines: [{ t: 'Desde la oleada 8 algunas máquinas salen como ÉLITE: brillan con un aura y un anillo de su color, aguantan más y valen el doble.', cls: 'small' },
+      ...ks.flatMap((k) => { const E = ELITES[k], ok = T['el_' + k]; return [{ t: (ok ? '● ' : '○ ') + E.name, cls: 'big', color: css(E.col) }, { t: ok ? E.desc.charAt(0).toUpperCase() + E.desc.slice(1) + '.' : 'Aún no te toca uno así.', cls: 'small' }]; })],
+      items: [{ label: 'VOLVER', onClick: () => G.ui.pop() }] };
   }
   hide() { this.on = false; if (this.plane) this.plane.visible = false; }
 

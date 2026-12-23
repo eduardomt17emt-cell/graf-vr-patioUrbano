@@ -120,7 +120,7 @@ export class UI {
     const def = this.menu, E = this.el;
     E.title.textContent = str(def.title); E.lines.innerHTML = ''; E.cards.innerHTML = ''; E.items.innerHTML = ''; E.items.className = def.grid ? 'grid' : ''; E.cards.className = ((def.cards || []).length >= 5 ? 'five' : '') + (def.cardCols ? ' grid' + def.cardCols : '');
     if (def.view) E.lines.appendChild(def.view);                                    // visor 3D (bestiario)
-    for (const ln of def.lines || []) { if (ln && ln.pc === false) continue; const p = document.createElement('p'); const o = typeof ln === 'string' ? { t: ln } : ln; p.textContent = str(o.t); if (o.cls) p.className = o.cls; E.lines.appendChild(p); }
+    for (const ln of def.lines || []) { if (ln && ln.pc === false) continue; const p = document.createElement('p'); const o = typeof ln === 'string' ? { t: ln } : ln; p.textContent = str(o.t); if (o.cls) p.className = o.cls; if (o.color) p.style.color = o.color; E.lines.appendChild(p); }
     if (def.stats) { const d = document.createElement('div'); d.className = 'stats'; for (const [k, v] of def.stats) { const c = document.createElement('div'); c.append(k); const b = document.createElement('b'); b.textContent = v; c.appendChild(b); d.appendChild(c); } E.lines.appendChild(d); }
     if (def.badges) {                                                             // insignias de logros
       const d = document.createElement('div'); d.className = 'badges';
