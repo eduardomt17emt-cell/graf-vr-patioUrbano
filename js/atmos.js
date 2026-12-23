@@ -10,6 +10,8 @@ const TOD = {
   night: { name: 'NOCHE', tint: [1, 1, 1], hor: [0, 0, 0], moon: 1, warm: 1, env: 1, fog: [0.063, 0.235, 0.424], fogK: 1, stars: 1, fac: 1, mc: [0.66, 0.76, 1], exp: 1 },
   deep:  { name: 'NOCHE CERRADA', tint: [0.52, 0.6, 0.85], hor: [0, 0, 0.02], moon: 0.8, warm: 0.75, env: 0.62, fog: [0.03, 0.1, 0.22], fogK: 1.2, stars: 1.6, fac: 0.7, mc: [0.55, 0.66, 1], exp: 0.84 },
   dawn:  { name: 'MADRUGADA', tint: [1.0, 0.86, 1.03], hor: [0.32, 0.13, 0.24], moon: 0.85, warm: 1.2, env: 1.0, fog: [0.14, 0.105, 0.2], fogK: 0.92, stars: 0.35, fac: 0.5, mc: [0.82, 0.72, 0.92], exp: 0.96 },
+  // 5.3: AMANECER del epílogo — horizonte naranja, casi sin estrellas, luz cálida y menos ventanas encendidas
+  sunrise: { name: 'AMANECER', tint: [1.3, 1.02, 0.92], hor: [0.55, 0.25, 0.08], moon: 0.75, warm: 1.25, env: 1.1, fog: [0.2, 0.135, 0.15], fogK: 0.85, stars: 0.06, fac: 0.32, mc: [1, 0.8, 0.64], exp: 1.0 },
 };
 export const todFor = (n) => { const m = ((Math.max(1, n) - 1) % 20) + 1; return m <= 4 ? 'dusk' : m <= 12 ? 'night' : m <= 17 ? 'deep' : 'dawn'; };
 
@@ -67,6 +69,7 @@ export class Atmos {
 
   /* ───── órdenes ───── */
   setTime(k) { if (TOD[k]) this.want = k; }
+  snapTime(k) { if (TOD[k]) { this.want = k; this.cur = this.preset(k); } }                       // 5.3: sin transición (al empezar un capítulo)
   todName() { return TOD[this.want].name; }
   setBlackout(on) { this.bT = on ? 1 : 0; }
   setRain(v) { this.rT = clamp(v, 0, 1); }

@@ -201,7 +201,7 @@ export class Story {
     if (C.arena !== ARENA.id) { this.launch(ch); return; }
     this.active = true; this.ch = C; this.chI = ch; this.stepI = step; this.retries = 0; this.gotNow = []; this.t0 = G.rtime; this.radioQ = []; this.radioCur = null;
     G.beginRun({ story: true });
-    G.atmos.setTime(C.tod); if (C.rain) G.atmos.setRain(C.rain);
+    if (G.atmos.snapTime) G.atmos.snapTime(C.tod); else G.atmos.setTime(C.tod); if (C.rain) G.atmos.setRain(C.rain);   // 5.3: el capítulo ya empieza con su hora del día
     try { (this.comp || (this.comp = new Companions(G))).start(C); } catch (e) { G.report('personajes', e); }   // 5.3: CHISPA y los personajes en 3D
     G.state = 'cutscene'; this.cineStart();
     G.audio.setMusic('calm', 1.0);
@@ -286,8 +286,8 @@ export class Story {
     const P = G.progress; if (P) { if (ch.n === 1) P.unlock('hist1'); if (st.every(Boolean)) P.unlock('hist3');
       if (CHAPTERS.every((c) => c.chips.every((_, k) => this.save.chips.includes(c.id + '-' + k)))) P.unlock('chips'); if (ch.final) P.unlock('histfin'); }
     G.state = 'win'; G.audio.play('win'); G.audio.setMusic('calm', 2.0); try { G.gfx.fireworks(ch.final ? 14 : 8); } catch (e) { G.report('fuegos artificiales', e); }
-    if (ch.post && ch.outro) { if (P) P.unlock('hist7'); G.atmos.setTime('dawn'); this.cineStart(); this.play(ch.outro, () => { this.closeDlg(true); G.ui.showMenu(this.resultMenu()); }, { card: true }); }   // 5.3: cierre del epílogo jugable
-    else if (ch.final) { this.save.done = true; this.store(); G.atmos.setTime('dawn'); this.cineStart(); this.play(EPILOGUE, () => { this.closeDlg(true); G.extras.credits(() => G.ui.showMenu(this.resultMenu()), G.renderer.xr.isPresenting); }); }
+    if (ch.post && ch.outro) { if (P) P.unlock('hist7'); G.atmos.setTime('sunrise'); this.cineStart(); this.play(ch.outro, () => { this.closeDlg(true); G.ui.showMenu(this.resultMenu()); }, { card: true }); }   // 5.3: cierre del epílogo jugable
+    else if (ch.final) { this.save.done = true; this.store(); G.atmos.setTime('sunrise'); this.cineStart(); this.play(EPILOGUE, () => { this.closeDlg(true); G.extras.credits(() => G.ui.showMenu(this.resultMenu()), G.renderer.xr.isPresenting); }); }
     else { this.closeDlg(true); G.ui.showMenu(this.resultMenu()); }
   }
   resultMenu() {

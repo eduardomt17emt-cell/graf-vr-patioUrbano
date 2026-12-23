@@ -216,7 +216,7 @@ export const CHAPTERS = [
     ],
   },
   {
-    id: 'c7', n: 7, arena: 'patio', title: 'AMANECER', place: 'Patio Urbano · colonia Centro', time: '06:10', tod: 'dawn', accent: '#ffb86b', post: true,
+    id: 'c7', n: 7, arena: 'patio', title: 'AMANECER', place: 'Patio Urbano · colonia Centro', time: '06:10', tod: 'sunrise', accent: '#ffb86b', post: true,
     diary: '07:30 — Ya salió el sol. Los topos que Iván programó dejaron de cavar y Chispa se quedó «en reposo» sobre mi hombro (dice que los drones no duermen). Firmo el reporte: turno nocturno, sin novedad. Bueno… casi sin novedad.',
     recap: 'Apagaste a OMEGA en la subestación al amanecer. Iván volvió con su papá y la ciudad por fin durmió tranquila… casi toda.',
     blurb: 'Epílogo jugable. Un eco de OMEGA despierta en los túneles de mantenimiento y los robots que quedan se juntan para una última pelea.',
