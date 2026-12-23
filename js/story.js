@@ -461,7 +461,7 @@ export class Story {
       b.scan = 0.6; const seen = new Set(G.enemies.list.filter((e) => !e.dead && !e.weak).map((e) => e.type));
       for (const ty of seen) if (BARKS[ty] && !this.save.seen.includes(ty)) { this.save.seen.push(ty); this.store(); say(BARKS[ty]); break; }
       if (b.t <= 0) for (const e of G.enemies.list) { const k = e.elite && !e.dead ? 'e_' + e.elite : null; if (k && ELITE_BARKS[e.elite] && !this.save.seen.includes(k)) { this.save.seen.push(k); this.store(); say(ELITE_BARKS[e.elite]); break; } }   // primera vez de cada élite
-      const mi = G.enemies.list.find((e) => e.mini && !e.dead); if (mi && b.mini !== mi && b.t <= 0) { b.mini = mi; say([['C', '¡Ese es enorme! Mini jefe a la vista: cuesta, pero suelta premios.']]); }
+      const mi = G.enemies.list.find((e) => e.mini && !e.dead); if (mi && b.mini !== mi && b.t <= 0) { b.mini = mi; say([['C', '¡Ese es enorme! ' + (mi.title || 'Mini jefe') + ' a la vista: cuesta, pero suelta premios.']]); }
     }
     const Bo = G.ui.boss; if (Bo && Bo.fury && !Bo.dead && b.fury !== Bo) { b.fury = Bo; if (this.radioQ.length < 2) this.radioQ.push(FURY_BARKS[Math.floor(Math.random() * FURY_BARKS.length)]); }   // el jefe entra en FURIA FINAL
     const P = G.player, hpF = P.hp / (P.hpMax || 100);

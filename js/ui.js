@@ -87,7 +87,7 @@ export class UI {
   bossBar(show, boss) {
     if (show) {
       if (this.boss !== boss) {
-        this.boss = boss; const el = this.el.bossBar; el.classList.toggle('fury', !!boss.fury); el.style.setProperty('--ac', boss.accent || '#b06bff'); el.style.setProperty('--ac2', boss.accent2 || '#ff4fd0');
+        this.boss = boss; const el = this.el.bossBar; el.classList.toggle('fury', !!boss.fury); el.classList.toggle('nofury', !!boss.mini || boss.type !== 'boss'); el.style.setProperty('--ac', boss.accent || '#b06bff'); el.style.setProperty('--ac2', boss.accent2 || '#ff4fd0');
         $('bbName').textContent = boss.title || 'JEFE'; $('bbSub').textContent = boss.subtitle || ''; const n = (boss.pips() || []).length; this.el.bbSh.innerHTML = '<i></i>'.repeat(n);
         this.last.bph = -1;
       }
@@ -194,7 +194,7 @@ export class UI {
       const P = G.player, S = G.score, set = (k, el, v, f) => { if (L[k] !== v) { L[k] = v; f(el, v); } };
       const tut = G.tutorial && G.tutorial.on;                                      // durante el tutorial no hay oleada: se muestra el paso
       set('wave', $('hWave'), tut ? '–' : G.wave, (e, v) => (e.textContent = v));
-      const left = tut ? 'TUTORIAL · ' + clamp(G.tutorial.i + 1, 1, G.tutorial.STEPS.length) + '/' + G.tutorial.STEPS.length : G.waves.phase === 'intro' ? 'PREPÁRATE' : G.waves.phase === 'fight' ? G.waves.remaining() + ' enemigos' : G.waves.phase === 'clear' ? 'ZONA LIMPIA' : '';
+      const left = tut ? 'TUTORIAL · ' + clamp(G.tutorial.i + 1, 1, G.tutorial.STEPS.length) + '/' + G.tutorial.STEPS.length : G.waves.phase === 'intro' ? 'PREPÁRATE' : G.waves.phase === 'fight' ? G.waves.remaining() + ' enemigos' + ((n) => (n ? ' · ' + n + ' élite' + (n > 1 ? 's' : '') : ''))(G.enemies.list.filter((e) => e.elite && !e.dead).length) : G.waves.phase === 'clear' ? 'ZONA LIMPIA' : '';
       set('left', $('hLeft'), left, (e, v) => (e.textContent = v));
       set('score', $('hScore'), Math.round(S.value), (e, v) => (e.textContent = fmt(v)));
       set('mult', $('hMult'), S.mult + '|' + (S.combo > 0), (e) => { e.textContent = '×' + S.mult; e.style.opacity = S.combo > 0 ? 1 : 0.35; });
