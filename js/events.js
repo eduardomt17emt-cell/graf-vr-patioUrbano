@@ -226,6 +226,7 @@ export class WaveEvents {
     const e = this.gold; if (!e) return; if (e.dead) { this.gold = null; return; }
     e.goldLeft -= dt; if (e.goldLeft <= 0 && e.st === 'flee' && !e._last) { e._last = 1; const P = e.group.position; let best = null, bd = 1e9; for (const g of G.world.gates) { const d = Math.hypot(g.outX - P.x, g.outZ - P.z); if (d < bd) { bd = d; best = g; } } e.gate = best; }
     if (e.st !== 'flee') e.flee();                                                                     // nunca se detiene a robar: solo corre
+    const step = Math.floor((1 - e.hp / e.maxHp) * 4); if (step > (e.goldStep || 0)) { e.goldStep = step; const P = e.group.position; G.pickups.spawn('scrap', _v.set(P.x, 0.8, P.z), 6); G.fx.sparks(_v, 14, { speed: 5, color: [1, 0.85, 0.3], size: 0.07, life: 0.6, grav: 8 }); G.audio.play('pickup', { pos: P, vol: 0.6, pitch: 1.3 }); }   // cada 25 % de vida que le quitas suelta monedas
     if (Math.random() < dt * 30) { const P = e.group.position; G.fx.sparks(_v.set(P.x, 0.9, P.z), 1, { speed: 1.5, color: [1, 0.85, 0.3], size: 0.06, life: 0.6, grav: -1 }); }
     if ((e.jingle = (e.jingle || 0) - dt) <= 0) { e.jingle = 0.85; G.audio.play('pickup', { pos: e.group.position, vol: 0.32, pitch: 1.7 }); }   // tintineo con sonido 3D: lo ubicas aunque no lo veas
   }
