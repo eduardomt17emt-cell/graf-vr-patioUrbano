@@ -33,7 +33,7 @@ export const MINIS = {
     tip: 'GRÚA MAGNÉTICA: te jala más fuerte y te avienta chatarra mientras jala · corre de lado y dispárale al núcleo dorado' },
   prisma: { wave: 7, base: 'espejo', name: 'PRISMA', say: 'Prisma', sub: 'Espejo blindado de la subestación', f: 1.5, hp: 5.5, accent: '#d8ecff', accent2: '#7fd6ff', col: [0.75, 0.92, 1],
     tip: 'PRISMA: te regresa tus balas partidas en tres y dispara en abanico · dale por la espalda, cuando levanta el espejo o con explosivos' },
-  baluarte: { wave: 13, base: 'warden', name: 'BALUARTE', say: 'Baluarte', sub: 'Torre de escudos de la cuadrilla', f: 1.4, hp: 6, accent: '#46e0ff', accent2: '#ffd23a', col: [0.3, 0.88, 1],
+  baluarte: { wave: 17, base: 'warden', name: 'BALUARTE', say: 'Baluarte', sub: 'Torre de escudos de la cuadrilla', f: 1.4, hp: 6, accent: '#46e0ff', accent2: '#ffd23a', col: [0.3, 0.88, 1],
     tip: 'BALUARTE: su cúpula gigante protege a todos, lanza burbujas de plasma y te empuja con ondas · derríbale el plato de arriba' },
   escuadra: { wave: 12, base: 'bomber', name: 'ALA DE ACERO', say: 'Ala de acero', sub: 'Bombardero pesado de la escuadrilla', f: 1.35, hp: 5.5, accent: '#ff9a3c', accent2: '#ffd23a', col: [1, 0.6, 0.2],
     tip: 'ALA DE ACERO: suelta bombas en abanico y en su furia lanza misiles a tu alrededor · su bodega de abajo es el punto débil' },

@@ -152,6 +152,20 @@ for (const arena of ARENAS) {
       for (let k = 0; k < 60; k++) { const on = await page.evaluate(() => { const G = window.__game; for (let i = 0; i < 10; i++) G.tick(1 / 30); return !!(G.ui.boss && G.ui.boss.state === 'fight'); }); if (on) break; }
       const fu = await page.evaluate(() => { const G = window.__game, B = G.ui.boss; if (!B) return { boss: false }; B.hp = B.maxHp * 0.19; for (let i = 0; i < 90; i++) G.tick(1 / 30); return { boss: true, fury: !!B.fury, errors: G.errors }; });
       ok('FURIA FINAL del jefe al 20 % sin errores', fu.boss && fu.fury && fu.errors === 0, JSON.stringify(fu));
+      // 5.4: ataque de furia propio del jefe, mini jefes PRISMA y BALUARTE, evento CAZA DORADA y modificadores nuevos
+      const fm = await page.evaluate(() => { const G = window.__game, B = G.ui.boss; if (!B || B.dead) return { boss: false }; for (let i = 0; i < 160; i++) { G.tick(1 / 30); B.hp = Math.max(B.hp, B.maxHp * 0.1); } return { boss: true, moved: B.fmT !== undefined && B.fmT > 5, errors: G.errors }; });
+      ok('ataque de FURIA propio del jefe sin errores', !fm.boss || (fm.moved && fm.errors === 0), JSON.stringify(fm));
+      for (const [mi, w] of [['prisma', 7], ['baluarte', 17]]) {
+        await page.evaluate(([mi, w]) => { const G = window.__game; G.startDemo({ wave: w, mini: mi }); }, [mi, w]);
+        r = await step(page, 450); const mp = await page.evaluate((mi) => window.__game.enemies.list.some((e) => e.mini === mi && !e.dead), mi);
+        ok('mini jefe ' + mi.toUpperCase() + ' aparece y pelea sin errores', r.errors === 0 && mp, JSON.stringify({ r, mp }));
+      }
+      await page.evaluate(() => { const G = window.__game; G.startDemo({ wave: 8 }); G.events.end(); G.events.begin('golden'); });
+      r = await step(page, 240); const gd = await page.evaluate(() => { const G = window.__game, e = G.events.gold; return { gold: !!e, mat: !!(e && e.meshes[0].material === G._goldMat) }; });
+      ok('evento CAZA DORADA: sale la máquina dorada sin errores', r.errors === 0 && gd.gold && gd.mat, JSON.stringify({ r, gd }));
+      await page.evaluate(() => { const G = window.__game; G.toMenu(); G.settings.mods = ['precise', 'chain']; G.newGame(); G.godMode = true; });
+      r = await step(page, 600); await page.evaluate(() => { const G = window.__game; G.settings.mods = []; });
+      ok('modificadores PUNTERÍA y REACCIÓN EN CADENA sin errores', r.errors === 0, JSON.stringify(r));
       // galería de tiro: 60 s completos
       await page.evaluate(() => { const G = window.__game; G.play2.startGallery(); G.input.mouse.left = true; });
       r = await step(page, 1900);
