@@ -59,6 +59,7 @@ export class Companions {
   mat() { if (!this._mat) { this.rim = { value: new THREE.Color(0.16, 0.22, 0.34) }; this._mat = addRim(this.G.world.palMat.clone(), this.rim, 'historia', 0.9); this._mat.name = 'historia'; } return this._mat; }
   // arranca con el capítulo: CHISPA y los personajes que salen en él
   start(C) {
+    this.ev = null;
     this.stop(); const G = this.G, gm = geos(), M = this.mat(); this.on = true; this.ch = C;
     const ch = new THREE.Group(); ch.name = 'chispa'; const body = new THREE.Mesh(gm.chispa, M); body.castShadow = true; ch.add(body); G.scene.add(ch);
     this.bb = new Billboards(6, { renderOrder: 16 }); G.scene.add(this.bb.mesh); for (let i = 0; i < 4; i++) this.bb.add(0, -200, 0, 0, 0, 0, 0, 0);
@@ -105,9 +106,23 @@ export class Companions {
     G.camera.getWorldDirection(_f); _f.y = 0; if (_f.lengthSq() < 1e-4) _f.set(0, 0, -1); _f.normalize(); const rx = -_f.z, rz = _f.x;
     const cut = G.state === 'cutscene', base = cut && S.cine ? S.cine.save.pos : H, fwd = cut ? 0.6 : vr ? 0.95 : 1.15, side = cut ? 0.7 : vr ? 0.78 : 1.05, up = cut ? 0.1 : vr ? 0.22 : 0.42;
     _v.set(base.x + rx * side + _f.x * fwd, (cut ? 1.75 : H.y) + up + Math.sin(this.t * 2.3) * 0.05, base.z + rz * side + _f.z * fwd);
-    C.p.x = damp(C.p.x, _v.x, 4, rdt); C.p.y = damp(C.p.y, _v.y, 4, rdt); C.p.z = damp(C.p.z, _v.z, 4, rdt);
+    // 5.3: reacciones de CHISPA — explora hacia el chip de memoria dejando un rastro, festeja al limpiar la oleada y se sacude si te pegan fuerte
+    const W = G.waves, ph = W && W.phase, P = G.player; this.ev = this.ev || { ph, hp: P.hp, spin: 0, shake: 0, cheer: 0, scout: 0, scoutCd: 4 }; const ev = this.ev;
+    if (ev.ph === 'fight' && ph !== 'fight' && G.state === 'playing' && P.alive) { ev.spin = 1.1; ev.cheer = 1.8; }
+    if (P.hp < ev.hp - 14) ev.shake = 0.5; ev.ph = ph; ev.hp = P.hp;
+    ev.spin = Math.max(0, ev.spin - rdt); ev.shake = Math.max(0, ev.shake - rdt); ev.cheer = Math.max(0, ev.cheer - rdt);
+    const chip = S.chip; ev.scoutCd -= rdt;
+    if (chip && !cut && ph === 'fight' && ev.scout <= 0 && ev.scoutCd <= 0 && Math.hypot(chip.p.x - H.x, chip.p.z - H.z) > 6) { ev.scout = 2.2; ev.scoutCd = 9; }
+    if (ev.scout > 0) {
+      ev.scout -= rdt; const u = 1 - ev.scout / 2.2, k = Math.sin(Math.PI * clamp(u, 0, 1)) * 0.55;
+      if (chip) { _v.x += (chip.p.x - _v.x) * k; _v.z += (chip.p.z - _v.z) * k; _v.y += (1.6 - _v.y) * k * 0.5; if (Math.random() < rdt * 30) G.fx.sparks(C.p, 1, { speed: 0.6, color: [0.4, 0.95, 1], size: 0.05, life: 0.9, grav: -0.2 }); }
+    }
+    if (ev.spin > 0) _v.y += Math.sin((1.1 - ev.spin) / 1.1 * Math.PI) * 0.35;
+    C.p.x = damp(C.p.x, _v.x, ev.scout > 0 ? 2.2 : 4, rdt); C.p.y = damp(C.p.y, _v.y, 4, rdt); C.p.z = damp(C.p.z, _v.z, ev.scout > 0 ? 2.2 : 4, rdt);
     C.talk = damp(C.talk, who === 'C' ? 1 : 0, 8, rdt); const tk = C.talk * (0.5 + 0.5 * Math.sin(this.t * 14));
-    C.g.position.copy(C.p); const want = Math.atan2(-_f.x, -_f.z) + (C.talk > 0.3 ? 0.5 : 0); C.yaw += (((want - C.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI) * Math.min(1, rdt * 5); C.g.rotation.set(Math.sin(this.t * 1.7) * 0.08 - tk * 0.12, C.yaw, Math.sin(this.t * 2.1) * 0.1);
+    C.g.position.copy(C.p); if (ev.shake > 0) C.g.position.x += Math.sin(this.t * 60) * 0.04 * ev.shake * 2;
+    const want = Math.atan2(-_f.x, -_f.z) + (C.talk > 0.3 ? 0.5 : 0); C.yaw += (((want - C.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI) * Math.min(1, rdt * 5);
+    C.g.rotation.set(Math.sin(this.t * 1.7) * 0.08 - tk * 0.12, C.yaw + (ev.spin > 0 ? (1.1 - ev.spin) / 1.1 * TAU : 0), Math.sin(this.t * 2.1) * 0.1 + (ev.shake > 0 ? Math.sin(this.t * 45) * 0.3 * ev.shake : 0));
     C.body.scale.setScalar(1 + tk * 0.06); C.g.visible = !(G.state === 'menu');
     const bb = this.bb; C.g.updateMatrixWorld(true);
     _v.set(0, 0.015, -0.13).applyMatrix4(C.g.matrixWorld); bb.set(0, _v.x, _v.y, _v.z, 0.32 + 0.25 * tk, 0.25, 0.85, 1, 0.22 + 0.4 * tk);
@@ -120,8 +135,10 @@ export class Companions {
       const dx = H.x - g.position.x, dz = H.z - g.position.z, aw = Math.atan2(-dx, -dz) - g.rotation.y, a = ((aw + Math.PI) % TAU + TAU) % TAU - Math.PI;
       n.head.rotation.y = damp(n.head.rotation.y, clamp(a, -0.9, 0.9), 3, rdt); n.head.rotation.x = Math.sin(t * (k > 0.3 ? 7 : 0.8)) * (0.03 + 0.07 * k);
       g.children[0].scale.y = 1 + Math.sin(t * 1.6) * 0.008;
-      n.armL.rotation.x = -0.05 + Math.sin(t * 0.9) * 0.04 - k * (0.5 + 0.35 * Math.sin(t * 4.2)); n.armL.rotation.z = 0.06 + k * 0.2;
-      if (!n.tablet) { n.armR.rotation.x = -0.05 + Math.sin(t * 0.9 + 1) * 0.04 - (n.stand ? 0.35 : 0) - k * 0.25 * (0.5 + 0.5 * Math.sin(t * 3.1)); n.armR.rotation.z = -0.06; }
+      const ch = ev.cheer > 0 ? Math.min(1, ev.cheer * 2) : 0;                                                     // 5.3: festejan cuando limpias la oleada
+      n.armL.rotation.x = -0.05 + Math.sin(t * 0.9) * 0.04 - k * (0.5 + 0.35 * Math.sin(t * 4.2)) - ch * (2.5 + 0.25 * Math.sin(t * 9)); n.armL.rotation.z = 0.06 + k * 0.2 + ch * 0.3;
+      if (!n.tablet) { n.armR.rotation.x = -0.05 + Math.sin(t * 0.9 + 1) * 0.04 - (n.stand ? 0.35 : 0) - k * 0.25 * (0.5 + 0.5 * Math.sin(t * 3.1)) - ch * (2.5 + 0.25 * Math.sin(t * 9 + 1)); n.armR.rotation.z = -0.06 - ch * 0.3; }
+      if (ch) g.position.y = Math.abs(Math.sin(t * 7)) * 0.08 * ch; else g.position.y = 0;
       if (n.stand && Math.random() < rdt * 6) G.fx.puff(g.localToWorld(_v.set(0.3, 1.02, -0.75)), 0.35, 1.4, [0.75, 0.75, 0.78], 0.9);   // vapor del comal
     }
   }
