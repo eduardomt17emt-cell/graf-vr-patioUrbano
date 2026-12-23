@@ -55,6 +55,8 @@ export function eliteTick(G, e, dt) {
       if (d < R0 && G.player.alive && G.state === 'playing') { e._zap = 0.22; const ps = G.srcE; G.srcE = e; G.player.hurt(G.perks.insul ? 2.8 : 7, c); G.srcE = ps; G.audio.play('zap', { pos: c, vol: 0.7 }); G.fx.sparks(_h, 8, { speed: 5, color: [0.55, 0.9, 1], size: 0.06, life: 0.35, grav: 2 }); }
       else G.fx.ring(_h.set(c.x, 0.08, c.z), 0.3, R0, [0.45, 0.85, 1], 0.35);                     // descarga al aire: muestra hasta dónde llega
     }
+  } else if (e.elite === 'giant') {                                                                 // GIGANTE: levanta polvo al caminar
+    const v = e.vw ? Math.hypot(e.vw.x, e.vw.z) : 0; if (v > 0.6 && Math.random() < dt * 5) { const P = e.group.position, r = e.radius || 0.8; G.fx.puff(_h.set(P.x + R.range(-0.6, 0.6) * r, 0.12, P.z + R.range(-0.6, 0.6) * r), 0.7 + r * 0.4, 1.0, [0.3, 0.28, 0.27], 0.5); }
   } else if (e.elite === 'frost' && Math.random() < dt * 4) { const c = e.center(_c); G.fx.sparks(_h.set(c.x + R.range(-0.5, 0.5) * e.radius, c.y + R.range(-0.3, 0.5) * e.radius, c.z + R.range(-0.5, 0.5) * e.radius), 1, { speed: 0.6, color: [0.8, 0.97, 1], size: 0.05, life: 0.7, grav: -0.4 }); }
 }
 const _c = new THREE.Vector3(), _h = new THREE.Vector3();
@@ -71,7 +73,8 @@ export class EliteFX {
   update(list, t) {
     let n = 0; const M = this.G.enemies;
     for (const e of list) {
-      if (!e.elite || e.dead || n >= this.N) continue; const E = ELITES[e.elite], P = e.group.position, r = (e.radius || 0.6) * 1.5 + 0.3, k = 0.85 + 0.15 * Math.sin(t * 5 + e.seed), c = E.col;
+      if (!e.elite || e.dead || n >= this.N) continue; const E = ELITES[e.elite], P = e.group.position, r = (e.radius || 0.6) * 1.5 + 0.3, warn = e.elite === 'shock' && e.zapCd < 0.55;   // 5.3: el ELÉCTRICO avisa antes de descargar
+      const k = warn ? 1.12 + 0.18 * Math.sin(t * 34) : 0.85 + 0.15 * Math.sin(t * 5 + e.seed), c = warn ? [0.85, 0.97, 1] : E.col;
       this._e.set(0, t * 1.2, 0); this._q.setFromEuler(this._e); this._m.compose(this._p.set(P.x, 0.06, P.z), this._q, this._s.set(r * k, 1, r * k)); this.mesh.setMatrixAt(n, this._m); this.mesh.setColorAt(n, this._c.setRGB(c[0], c[1], c[2])); n++;
       if (e.auraIdx >= 0) { const cc = e.center(this._p), sh = e.eSh > 0; M.glow.set(e.auraIdx, cc.x, cc.y, cc.z, (e.radius || 0.6) * (sh ? 2.6 : 2.2) * k, sh ? 0.4 : c[0], sh ? 0.7 : c[1], sh ? 1 : c[2], sh ? 0.24 : 0.16, 0); }   // 5.2: aura más chica y tenue (tapaba al enemigo)
     }

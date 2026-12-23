@@ -694,7 +694,7 @@ export class Enemies {
       const sk = e._stag > 0 ? 0.3 : 1; if (e._stag > 0) e._stag -= gdt;                                    // tambaleo: un golpe fuerte lo frena un instante
       if (e.stun > 0 && e.type !== 'brute' && !e.stunImmune) { e.stun -= gdt; e.update(0); } else e.update(gdt * k * sk);
       if (e.lean && !e.dead) this.impactStep(e, gdt);
-      if (e.elite === 'shock' || e.elite === 'frost') eliteTick(G, e, gdt);
+      if (e.elite === 'shock' || e.elite === 'frost' || e.elite === 'giant') eliteTick(G, e, gdt);
       if (e.elite === 'regen' && !e.dead && e.hp < e.maxHp && e.age - (e.lastHit || -9) > (e.type === 'boss' ? 3 : 1.6)) { e.hp = Math.min(e.maxHp, e.hp + e.maxHp * (e.type === 'boss' ? 0.008 : 0.04) * gdt); /* un jefe élite regenera más lento: se esconde, vuela o se entierra */ if (Math.random() < gdt * 10) { const c = e.center(_t); G.fx.add.emit(c.x + R.range(-0.5, 0.5), c.y, c.z + R.range(-0.5, 0.5), 0, 1.2, 0, 0.6, 0.12, 0.02, 0.3, 1, 0.5, 0.9, -0.3, 1, 1); } }
       if (e.dead) continue;
       if (gdt > 1e-5 && e.type !== 'boss') { e.idleFx(gdt); this.wearFx(e, gdt); }

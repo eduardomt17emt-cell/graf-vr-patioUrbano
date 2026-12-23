@@ -271,6 +271,7 @@ export class Story {
       this.gotNow.push(k.id); G.score.add(k.had ? 150 : 500, null, 'CHIP DE MEMORIA', true);
       G.fx.flare(_v.set(k.p.x, 1.3, k.p.z), 3, [1, 1, 1], 0.6, 2); G.audio.play('pickup', { vol: 1 }); G.input.hapticBoth && G.input.hapticBoth(0.6, 90);
       G.ui.toast('CHIP DE MEMORIA ' + this.chipsGot(ch) + '/3', 2.6, '«' + title + '» · léelo en el ARCHIVO');
+      if (this.radioQ.length < 2) this.radioQ.push(CHIP_BARKS[Math.min(CHIP_BARKS.length - 1, this.chipsGot(ch) - 1)]);   // 5.3: Chispa comenta cada chip
       this.removeChip();
     }
   }
@@ -500,6 +501,7 @@ const ELITE_BARKS = {
   frost: [['R', 'ÉLITE GÉLIDO: si te pega, te congela los pies. Mantén la distancia.']],
 };
 const FURY_BARKS = [['R', '¡Está en FURIA FINAL! Ya casi lo tienes, Siete: busca los huecos.'], ['C', '¡Se enojó! Eso significa que le queda poquito. ¿Verdad? ¿VERDAD?'], ['V', 'Sus sistemas están al límite: ataca más rápido, pero ya no aguanta mucho.']];
+const CHIP_BARKS = [['C', '¡Chip recuperado! Lo descifro y lo guardo en el ARCHIVO.'], ['C', 'Otro chip. Esto empieza a parecer un rompecabezas… y a mí me encantan.'], ['V', 'Ese es el último del capítulo. Con esto entiendo un poco más lo que hizo OMEGA.']];
 const MULTI = ['¡Triple! Te estoy grabando para mi canal.', '¡Eso! Ni yo calculo tan rápido.', '¡Limpieza total! La RED MANTIS estaría orgullosa… bueno, no.', '¡Combo! Si esto fuera un videojuego, ya estarías en el récord.', '¡Uf! Ni tiempo me dio de gritar.'];
 const cap1 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const mmss = (t) => { t = Math.max(0, Math.round(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
