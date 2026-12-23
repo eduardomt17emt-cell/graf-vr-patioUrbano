@@ -60,6 +60,10 @@ export const warm6 = () => geos();
 export const bomberGeo = () => geos().bomber;                                   // 5.4: también lo usan los aviones del evento BOMBARDEO
 
 /* ───────────────────────── BOMBARDERO ───────────────────────── */
+// 5.4: sombra suave en el piso bajo lo que vuela alto (se lee a qué altura y dónde va)
+const blobMat = lazy(() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 31); g.addColorStop(0, 'rgba(0,0,0,0.8)'); g.addColorStop(0.55, 'rgba(0,0,0,0.45)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); x.strokeStyle = 'rgba(255,140,50,0.55)'; x.lineWidth = 2.5; x.beginPath(); x.ellipse(32, 32, 27, 27, 0, 0, 7); x.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); });
+const blobGeo = lazy(() => new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
 class Bomber extends Enemy {
   constructor(M, gate, wave) {
     super(M, 'bomber'); const gm = geos(); this.gateColor = [1, 0.55, 0.2]; this.wave = wave;
@@ -67,6 +71,7 @@ class Bomber extends Enemy {
     this.maxHp = this.hp = Math.round(95 * hpScale(wave, 0.1)); this.score = 300; this.cy = 6; this.radius = 1.2; this.armor = 0.9;
     this.defs = [{ x: 0, y: 6, z: 0, r: 1.0, zone: 'armor' }, { x: 0.95, y: 6, z: 0.2, r: 0.6, zone: 'armor' }, { x: -0.95, y: 6, z: 0.2, r: 0.6, zone: 'armor' }, { x: 0, y: 5.75, z: 0.05, r: 0.32, mult: 2.2, zone: 'bodega', weak: true }];
     const g = M.G.world.gates[gate]; this.group.position.set(g.outX, 0, g.outZ); this.body.position.y = 6;
+    this.blob = new THREE.Mesh(blobGeo(), blobMat()); this.blob.scale.set(3.8, 1, 3.0); this.blob.position.y = 0.04; this.blob.renderOrder = 2; this.group.add(this.blob);
     this.hd = Math.atan2(-g.outX, -g.outZ); this.st = 'turn'; this.spd = 6.5 + Math.min(wave, 30) * 0.05; this.bombT = 0; this.passed = 0; this.roll = 0;
   }
   update(dt) {
@@ -206,7 +211,7 @@ class Espejo extends Enemy {
   filterDamage(dmg, info, point) {
     if (!info || info.zone !== 'mirror' || this.lift > 0.4) return dmg;
     if (info.kind === 'explosion' || info.kind === 'melee' || info.kind === 'prop' || info.kind === 'chain') return dmg;
-    const G = this.G; this.glint = 0.18; G.fx.flare(point, 0.8, [0.8, 0.95, 1], 0.08, 3); G.fx.sparks(point, 4, { speed: 3, color: [0.85, 0.95, 1], size: 0.04, life: 0.2, grav: 0 });
+    const G = this.G; this.glint = 0.18; this._refl = true; G.fx.flare(point, 0.8, [0.8, 0.95, 1], 0.08, 3); G.fx.sparks(point, 4, { speed: 3, color: [0.85, 0.95, 1], size: 0.04, life: 0.2, grav: 0 });
     if (this.refl <= 0 && G.state === 'playing') {                                                    // devuelve la bala (como mucho 4 por segundo: la escopeta no te borra)
       this.refl = 0.25; _w.copy(G.head).sub(point); _w.y -= 0.15; _w.normalize(); _u.set(R.range(-1, 1), R.range(-0.5, 0.5), R.range(-1, 1)).multiplyScalar(0.07); _w.add(_u).normalize();
       const ps = G.srcE; G.srcE = this; this.M.orb(point, _w, 10, 4 + Math.min(this.wave, 30) * 0.12, [0.75, 0.92, 1], 0.1, { style: 'bullet', nofx: true }); if (this.onReflect) this.onReflect(point, _w); G.srcE = ps;

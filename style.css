@@ -156,7 +156,7 @@ body.pad .mbtn:focus, body.pad .ucard:focus, body.pad #cover button:focus, body.
 #hitmark { position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; opacity: 0; }
 #hitmark::before, #hitmark::after { content: ""; position: absolute; left: 14px; top: -3px; width: 3px; height: 36px; background: #fff; transform: rotate(45deg); box-shadow: 0 0 6px rgba(0, 0, 0, .8); }
 #hitmark::after { transform: rotate(-45deg); }
-#hitmark.on { animation: hm .22s ease-out; } #hitmark.crit::before, #hitmark.crit::after { background: #ffd23a; } #hitmark.kill::before, #hitmark.kill::after { background: #ff3d4a; }
+#hitmark.on { animation: hm .22s ease-out; } #hitmark.crit::before, #hitmark.crit::after { background: #ffd23a; } #hitmark.kill::before, #hitmark.kill::after { background: #ff3d4a; } #hitmark.refl::before, #hitmark.refl::after { background: #9fe3ff; height: 22px; top: 4px; box-shadow: 0 0 8px rgba(120, 220, 255, .9); }
 @keyframes hm { 0% { opacity: 1; transform: scale(.6); } 100% { opacity: 0; transform: scale(1.5); } }
 #hudBL { position: absolute; left: 22px; bottom: 22px; width: min(320px, 38vw); display: flex; flex-direction: column; gap: 10px; }
 .meter { position: relative; height: 22px; border-radius: 6px; background: rgba(0, 0, 0, .5); border: 1px solid rgba(255, 255, 255, .22); overflow: hidden; }

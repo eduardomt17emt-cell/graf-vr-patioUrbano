@@ -45,7 +45,7 @@ export class UI {
     const k = (G.settings.keys && G.settings.keys.map) || 'KeyG'; this.bm.cap.textContent = (G.touch || G.isPhone) ? 'toca para cerrar' : k.replace('Key', '') + ' para cerrar · arriba = norte';
   }
   hint(text, secs = 4) { const h = this.el.hint; h.textContent = text; h.classList.add('on'); this.hintT = secs; this.vr.hint(text, secs); }
-  hitMarker(kill = false, crit = false) { const h = this.el.hit; h.className = ''; void h.offsetWidth; h.className = 'on' + (kill ? ' kill' : crit ? ' crit' : ''); }
+  hitMarker(kill = false, crit = false, refl = false) { const h = this.el.hit; h.className = ''; void h.offsetWidth; h.className = 'on' + (kill ? ' kill' : crit ? ' crit' : refl ? ' refl' : ''); }   // 5.4: refl = la bala rebotó en un espejo
   // indicador de daño direccional: un arco rojo en el borde de la vista que señala de dónde vino el golpe (ámbar = aviso, p. ej. francotirador)
   damageFrom(from, warn = false, amount = 10) {
     const G = this.G; if (!from || from.x === undefined) return; G.camera.getWorldDirection(_a); let fx = _a.x, fz = _a.z; const l = Math.hypot(fx, fz) || 1; fx /= l; fz /= l;

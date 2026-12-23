@@ -573,7 +573,7 @@ export class Enemies {
     if (G.player.adrOn && (info.kind === 'bullet' || info.kind === 'melee')) dmg *= 1.35;            // 5.4: ADRENALINA
     if (e.bubbleT > 0 && e.type !== 'boss') { dmg *= 0.4; if (Math.random() < 0.5) G.fx.sparks(point, 3, { speed: 3, color: [0.4, 0.9, 1], size: 0.05, life: 0.25, grav: 0 }); }   // 5.4: dentro de la cúpula del PROTECTOR
     dmg = e.filterDamage(dmg, info, point, crit);                           // escudos / partes de jefes
-    if (dmg <= 0) { if (info.kind === 'bullet') G.ui.hitMarker(false); return; }
+    if (dmg <= 0) { if (info.kind === 'bullet') G.ui.hitMarker(false, false, !!e._refl); e._refl = false; return; }   // 5.4: marca cian si rebotó en el ESPEJO
     if (!crit) dmg *= e.armor;
     e.lastHit = e.age;
     if (e.eSh > 0) {                                                                                  // élite BLINDADO: el escudo absorbe primero
