@@ -459,8 +459,10 @@ export class Story {
     if (b.scan <= 0 && b.t <= 0 && this.radioQ.length < 2 && !this.radioCur) {                                                         // primera vez que aparece cada máquina
       b.scan = 0.6; const seen = new Set(G.enemies.list.filter((e) => !e.dead && !e.weak).map((e) => e.type));
       for (const ty of seen) if (BARKS[ty] && !this.save.seen.includes(ty)) { this.save.seen.push(ty); this.store(); say(BARKS[ty]); break; }
+      if (b.t <= 0) for (const e of G.enemies.list) { const k = e.elite && !e.dead ? 'e_' + e.elite : null; if (k && ELITE_BARKS[e.elite] && !this.save.seen.includes(k)) { this.save.seen.push(k); this.store(); say(ELITE_BARKS[e.elite]); break; } }   // primera vez de cada élite
       const mi = G.enemies.list.find((e) => e.mini && !e.dead); if (mi && b.mini !== mi && b.t <= 0) { b.mini = mi; say([['C', '¡Ese es enorme! Mini jefe a la vista: cuesta, pero suelta premios.']]); }
     }
+    const Bo = G.ui.boss; if (Bo && Bo.fury && !Bo.dead && b.fury !== Bo) { b.fury = Bo; if (this.radioQ.length < 2) this.radioQ.push(FURY_BARKS[Math.floor(Math.random() * FURY_BARKS.length)]); }   // el jefe entra en FURIA FINAL
     const P = G.player, hpF = P.hp / (P.hpMax || 100);
     if (!b.low && hpF < 0.3 && P.alive) { b.low = true; say([[Math.random() < 0.5 ? 'R' : 'C', Math.random() < 0.5 ? 'Siete, tu vida está baja. Busca un botiquín o aléjate un momento.' : '¡Te están dando duro! Respira, muévete y busca algo verde.']]); }
     if (hpF > 0.6) b.low = false;
@@ -484,6 +486,18 @@ const BARKS = {
   weaver: [['V', 'Esas TEJEDORAS tendían cable entre los postes. Ahora tienden redes para atraparte: no pises lo blanco.']],
   pulsar: [['R', 'Detecto pulsos electromagnéticos. Ese PULSAR te recalienta las armas: aléjate cuando se cargue.'], ['C', 'Si me alcanza un pulso de esos, me reinicio. Otra vez.']],
 };
+// 5.3: la primera vez que aparece cada tipo de élite
+const ELITE_BARKS = {
+  armored: [['R', 'Ese brilla en azul: ÉLITE BLINDADO. Rómpele el escudo antes de buscar el daño.']],
+  swift: [['C', '¡Ese va en turbo! ÉLITE VELOZ. No le des la espalda.']],
+  volatile: [['R', 'ÉLITE EXPLOSIVO: cuando caiga, aléjate. Va a reventar.']],
+  regen: [['V', 'ÉLITE REGENERADOR: se repara si dejas de dispararle. No lo sueltes.']],
+  vamp: [['C', 'Ese se cura cuando te pega. Qué asco. ÉLITE VAMPÍRICO.']],
+  giant: [['C', '¿Ese siempre fue tan grande? ¡ÉLITE GIGANTE! Apunta a su punto débil, que también creció.']],
+  shock: [['V', 'ÉLITE ELÉCTRICO: descarga todo lo que tiene cerca. Pelea a distancia.']],
+  frost: [['R', 'ÉLITE GÉLIDO: si te pega, te congela los pies. Mantén la distancia.']],
+};
+const FURY_BARKS = [['R', '¡Está en FURIA FINAL! Ya casi lo tienes, Siete: busca los huecos.'], ['C', '¡Se enojó! Eso significa que le queda poquito. ¿Verdad? ¿VERDAD?'], ['V', 'Sus sistemas están al límite: ataca más rápido, pero ya no aguanta mucho.']];
 const MULTI = ['¡Triple! Te estoy grabando para mi canal.', '¡Eso! Ni yo calculo tan rápido.', '¡Limpieza total! La RED MANTIS estaría orgullosa… bueno, no.', '¡Combo! Si esto fuera un videojuego, ya estarías en el récord.', '¡Uf! Ni tiempo me dio de gritar.'];
 const cap1 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const mmss = (t) => { t = Math.max(0, Math.round(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
