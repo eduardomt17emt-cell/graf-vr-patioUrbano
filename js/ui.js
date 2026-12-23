@@ -62,7 +62,7 @@ export class UI {
   bossIntro(boss) {
     const G = this.G, vr = G.renderer.xr.isPresenting, el = $('bossIntro');
     if (G.voice) G.voice.say('Jefe entrante. ' + cap(boss.title), { urgent: true });
-    if (vr || !el) this.toast(boss.title, 2.8, boss.subtitle);
+    if (vr || !el) { const B = BEAST_BY[boss.kind] || BEAST_BY[(boss.title || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')]; if (vr) this.vr.bossCard('intro', 'JEFE · OLEADA ' + G.wave, boss.title, boss.subtitle || '', B && B.weak ? 'PUNTO DÉBIL · ' + B.weak.replace(/\.$/, '') : '', boss.accent || '#ff5a3c', 3); else this.toast(boss.title, 2.8, boss.subtitle); }
     else {
       el.querySelector('.bi-k').textContent = 'JEFE · OLEADA ' + G.wave; el.querySelector('.bi-n').textContent = boss.title; el.querySelector('.bi-s').textContent = boss.subtitle || '';
       { const B = BEAST_BY[boss.kind] || BEAST_BY[(boss.title || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')], w = el.querySelector('.bi-w'); if (w) w.textContent = B && B.weak ? 'PUNTO DÉBIL · ' + B.weak.replace(/\.$/, '') : ''; }   // 5.3
@@ -77,7 +77,7 @@ export class UI {
   // 5.3: tarjeta de jefe DERROTADO (nombre tachado por una franja, tiempo de la pelea y vida que te quedó)
   bossOutro(boss, t) {
     const G = this.G, vr = G.renderer.xr.isPresenting, el = $('bossOutro'), hp = Math.max(0, Math.round(G.player.hp)), sub = (t ? 'en ' + Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0') : '') + ' · te quedó ' + hp + ' de vida';
-    if (vr || !el) { this.toast((boss.title || 'JEFE') + ' DERROTADO', 2.6, sub); return; }
+    if (vr || !el) { if (vr) this.vr.bossCard('outro', 'JEFE · OLEADA ' + G.wave, boss.title || 'JEFE', '', sub, boss.accent || '#ff5a3c', 2.8); else this.toast((boss.title || 'JEFE') + ' DERROTADO', 2.6, sub); return; }
     el.querySelector('.bo-k').textContent = 'JEFE · OLEADA ' + G.wave; el.querySelector('.bo-n').textContent = boss.title || 'JEFE'; el.querySelector('.bo-s').textContent = sub;
     el.style.setProperty('--acc', boss.accent || '#ff5a3c'); el.classList.remove('hidden', 'go'); void el.offsetWidth; el.classList.add('go');
     clearTimeout(this.boT); this.boT = setTimeout(() => el.classList.add('hidden'), 3300);

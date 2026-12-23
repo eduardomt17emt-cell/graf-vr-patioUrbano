@@ -73,6 +73,18 @@ export class VRUI {
     if (sub) { c.font = `700 40px ${FONT}`; c.lineWidth = 8; c.strokeText(sub, 512, 202, 1000); c.fillStyle = '#ffd27a'; c.fillText(sub, 512, 202, 1000); }
     this.tt.tx.needsUpdate = true; this.toastT = secs; this.toastDur = secs; this.toastS.userData.placed = false;
   }
+  // 5.3: tarjeta de jefe en el visor (presentación con punto débil, o DERROTADO con la franja que tacha el nombre)
+  bossCard(k, label, name, sub, foot, acc = '#ff5a3c', secs = 3) {
+    const c = this.tt.c, out = k === 'outro'; c.clearRect(0, 0, 1024, 256); c.textAlign = 'center'; c.textBaseline = 'middle';
+    const g = c.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.18, 'rgba(2,6,16,.82)'); g.addColorStop(0.82, 'rgba(2,6,16,.82)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 1024, 256);
+    c.fillStyle = acc; c.fillRect(140, 30, 744, 3); c.fillRect(140, 223, 744, 3);
+    c.font = `800 26px ${FONT}`; c.fillStyle = acc; c.fillText(label.split('').join(' '), 512, 56, 900);
+    c.font = `900 ${name.length > 10 ? 74 : 92}px ${FONT}`; c.shadowColor = acc; c.shadowBlur = 26; c.fillStyle = out ? 'rgba(255,255,255,.6)' : '#fff'; c.fillText(name, 512, 118, 960); c.shadowBlur = 0;
+    if (out) { const w = Math.min(960, c.measureText(name).width) + 40; c.fillStyle = acc; c.shadowColor = acc; c.shadowBlur = 16; c.fillRect(512 - w / 2, 114, w, 10); c.shadowBlur = 0; }
+    c.font = `${out ? 900 : 700} ${out ? 40 : 32}px ${FONT}`; c.fillStyle = out ? '#fff' : '#d6e2f5'; c.fillText(out ? 'D E R R O T A D O' : sub, 512, 172, 960);
+    if (foot) { c.font = `700 24px ${FONT}`; c.fillStyle = out ? '#c9d8f2' : '#ffd27a'; c.fillText(foot, 512, 204, 960); }
+    this.tt.tx.needsUpdate = true; this.toastT = secs; this.toastDur = secs; this.toastS.userData.placed = false;
+  }
   // aviso en el visor: el texto se acomoda en hasta 4 renglones (antes era uno solo y los mensajes largos se cortaban con «…»)
   hint(text, secs) {
     const c = this.ht.c, L = []; c.clearRect(0, 0, 1024, 256); c.font = `600 36px ${FONT}`;
