@@ -570,6 +570,7 @@ export class Enemies {
     if (G.perks.counter && G.player.counterT > 0 && info.kind === 'bullet') dmg *= 1.5;              // 5.4: CONTRAATAQUE
     if (G.perks.crio && info.kind === 'bullet') e.chillT = 2;                                        // 5.4: BALAS CRIOGÉNICAS
     if (info.kind === 'bullet' && !crit && G.mods && G.mods.has('precise')) dmg *= 0.45;             // 5.4: modificador PUNTERÍA
+    if (G.player.adrOn && (info.kind === 'bullet' || info.kind === 'melee')) dmg *= 1.35;            // 5.4: ADRENALINA
     if (e.bubbleT > 0 && e.type !== 'boss') { dmg *= 0.4; if (Math.random() < 0.5) G.fx.sparks(point, 3, { speed: 3, color: [0.4, 0.9, 1], size: 0.05, life: 0.25, grav: 0 }); }   // 5.4: dentro de la cúpula del PROTECTOR
     dmg = e.filterDamage(dmg, info, point, crit);                           // escudos / partes de jefes
     if (dmg <= 0) { if (info.kind === 'bullet') G.ui.hitMarker(false); return; }

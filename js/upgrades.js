@@ -40,6 +40,7 @@ export const UPGRADES = [
   // 5.4
   { id: 'crio', tag: 'ARMAS', r: 2, title: 'Balas criogénicas', desc: 'Tus balas congelan: la máquina que golpeas se mueve 35% más lento 2 s.', max: 1, apply: (G) => P(G, 'crio', () => 1) },
   { id: 'loot', tag: 'EXTRA', r: 1, title: 'Botín de élite', desc: 'Los élites siempre sueltan un NÚCLEO DE SOBRECARGA y un botiquín.', max: 1, apply: (G) => P(G, 'loot', () => 1) },
+  { id: 'adren', tag: 'DEFENSA', r: 2, title: 'Adrenalina', desc: 'Con menos de 35% de vida haces +35% de daño y corres 15% más rápido.', max: 1, apply: (G) => P(G, 'adren', () => 1) },
   { id: 'counter', tag: 'MOVIMIENTO', r: 2, title: 'Contraataque', desc: 'Durante 1.5 s después de esquivar haces +50% de daño.', max: 1, apply: (G) => P(G, 'counter', () => 1) },
   { id: 'dash', tag: 'MOVIMIENTO', r: 1, title: 'Propulsores', desc: 'La esquiva se recarga un 30% más rápido.', max: 2, apply: (G) => { G.player.dashCdMult *= 0.7; } },
   { id: 'speed', tag: 'MOVIMIENTO', r: 1, title: 'Zancada', desc: '+12% de velocidad al caminar y correr.', max: 3, apply: (G) => P(G, 'speed', (v) => v * 1.12) },

@@ -11,7 +11,7 @@ import { clamp, R, TAU } from './util.js';
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
 const BIGT = new Set(['brute', 'guardian', 'artillery', 'turret', 'sniper', 'medic', 'phantom', 'thief', 'swarm']);
 export const DEFAULT_PERKS = () => ({ crit: 1, execute: 0, taken: 1, speed: 1, magnet: 1, luck: 1, comboT: 1, scoreMult: 1, lockMult: 1, multishot: 0, ghost: 0, revive: 0, vamp: 0, regen: 0, sregen: 0, focus: 0,
-  burn: 0, arc: 0, nova: 0, reactive: 0, dashnova: 0, dilat: 0, grenade: 0, drone: 0, aura: 0, orbital: 0, rage: 0, chain: 0, soles: 0, insul: 0, hunter: 0, crio: 0, loot: 0, counter: 0 });
+  burn: 0, arc: 0, nova: 0, reactive: 0, dashnova: 0, dilat: 0, grenade: 0, drone: 0, aura: 0, orbital: 0, rage: 0, chain: 0, soles: 0, insul: 0, hunter: 0, crio: 0, loot: 0, counter: 0, adren: 0 });
 
 export class Abilities {
   constructor(G) {
