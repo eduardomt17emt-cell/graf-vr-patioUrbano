@@ -52,7 +52,7 @@ export class Player {
     if (vr && G.mr) { mx = 0; mz = 0; this.tp.aim = false; }                                                 // realidad mixta: caminas de verdad (si no, los hologramas se despegan del cuarto)
     else if (vr && G.settings.teleport) { this.teleport(mx, mz, rdt); mx = 0; mz = 0; } else this.tp.aim = false;          // modo teletransporte: la palanca apunta en vez de caminar
     const mag = Math.min(1, Math.hypot(mx, mz));
-    this.mire = Math.max(0, (this.mire || 0) - rdt); const speed = (s.sprint ? CFG.SPRINT : CFG.WALK) * G.perks.speed * (this.mire > 0 && !G.perks.soles ? 0.5 : 1);     // 'mire' = pegado en una telaraña
+    this.mireFree = Math.max(0, (this.mireFree || 0) - rdt); if (this.mireFree > 0) this.mire = 0; this.mire = Math.max(0, (this.mire || 0) - rdt); const speed = (s.sprint ? CFG.SPRINT : CFG.WALK) * G.perks.speed * (this.mire > 0 && !G.perks.soles ? 0.5 : 1);     // 'mire' = pegado en una telaraña
     _c.set(0, 0, 0).addScaledVector(fwd, -mz).addScaledVector(right, mx);
     if (_c.lengthSq() > 1e-6) _c.normalize().multiplyScalar(speed * mag);
     this.vel.x = damp(this.vel.x, _c.x, 14, rdt); this.vel.z = damp(this.vel.z, _c.z, 14, rdt);
@@ -60,7 +60,7 @@ export class Player {
     /* ── esquiva (dash) ── */
     if (s.dash && this.dashCd <= 0 && !(vr && G.mr)) {
       const dir = _c.lengthSq() > 0.01 ? _c.clone().normalize() : fwd.clone();
-      this.dashVel.copy(dir).multiplyScalar(CFG.DASH_DIST / 0.14); this.dashT = 0.14; this.dashCd = CFG.DASH_CD * this.dashCdMult; this.iframes = 0.45 + G.perks.ghost; this.stats.dashes++; G.abilities.onDash();
+      this.dashVel.copy(dir).multiplyScalar(CFG.DASH_DIST / 0.14); this.dashT = 0.14; if (this.mire > 0.05) { this.mire = 0; this.mireFree = 0.6; G.fx.sparks(G.head, 10, { speed: 3, color: [0.9, 0.95, 1], size: 0.04, life: 0.4, grav: 4 }); }   /* 5.3: el impulso te zafa de la telaraña */ this.dashCd = CFG.DASH_CD * this.dashCdMult; this.iframes = 0.45 + G.perks.ghost; this.stats.dashes++; G.abilities.onDash();
       G.audio.play('dash'); G.input.hapticBoth(0.4, 60); G.fx.sparks(G.head, 8, { speed: 3, color: [0.4, 0.8, 1], size: 0.05, life: 0.4, grav: 0, spread: 1 });
     }
     let dx = this.vel.x * rdt, dz = this.vel.z * rdt;

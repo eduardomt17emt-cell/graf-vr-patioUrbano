@@ -86,7 +86,7 @@ function webField(G) {
       if (Math.hypot(P.x - w.m.position.x, P.z - w.m.position.z) < w.r && G.state === 'playing') inWeb = true;
       if (k >= 1 || G.state === 'menu') { w.on = false; w.m.visible = false; }
     }
-    if (inWeb && G.player.alive) { G.player.mire = Math.max(G.player.mire || 0, 0.3); if (!WEB.tip) { WEB.tip = true; G.ui.hint('¡Pisaste una telaraña! Caminas a la mitad de velocidad: sal de ella', 3); } }
+    if (inWeb && G.player.alive) { G.player.mire = Math.max(G.player.mire || 0, 0.3); if (!WEB.tip) { WEB.tip = true; G.ui.hint('¡Pisaste una telaraña! Caminas a la mitad de velocidad: usa el impulso (esquivar) para zafarte', 3.4); } }
   });
   return WEB;
 }
